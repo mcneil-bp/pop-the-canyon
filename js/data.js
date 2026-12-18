@@ -1,0 +1,46 @@
+// ================= GAME DATA =================
+// Shared tiers; each area scales values (vm) and costs (cm) and renames tools/helpers.
+const BASE={
+  pop:{val:[4,12,30,80,220,650,2000,6000],cost:[0,150,1200,9000,60000,400000,2.5e6,15e6],range:[14,14,16,18,24,30,40,50]},
+  kpc:{names:['Bare hands','Corn gloves','Shucking claws','Golden gloves','Corn whisperer','Kernel magnet','Cob crusher'],val:[15,30,60,120,240,500,1000],cost:[0,50,500,4000,30000,250000,2e6]},
+  rad:{names:['One cob at a time','Scythe','Rake of many','Corn vacuum','Combine backpack','Corn tornado'],val:[0,2.5,5,8,12,25],cost:[0,300,5000,50000,400000,3e6]},
+  bag:{names:['Pockets','Bucket','Wheelbarrow','Grain sack','Silo backpack','Truck bed','Pocket dimension','Black hole bag'],val:[60,200,600,2000,6000,20000,80000,300000],cost:[0,80,700,6000,45000,350000,2.5e6,15e6]},
+  boots:{names:['Sneakers','Butter boots','Rocket boots','Teleport toes'],val:[6,8,10,13],cost:[0,500,20000,600000]},
+  price:{names:['Plain','Salted','Butter','Caramel','Cheddar','Kettle corn','Truffle'],val:[1,1.5,2.5,4,6,9,14],cost:[0,800,8000,70000,500000,3.5e6,20e6]},
+  help:[{c:100,r:2},{c:1400,r:12},{c:18000,r:90},{c:250000,r:700},{c:3e6,r:5000}],
+  hupCost:[25,400,6000],hupAt:[5,15,30],hupNames:['Overtime','Turbo','Gold plated']
+};
+const AREAS=[
+  {id:'gulch',name:'Sunset Gulch',zN:64,zS:-62,Z:10,goal:2e9,goalTxt:'2,000,000,000',vm:1,cm:1,gk:25,
+   bands:[0xb8482c,0xd4663a,0xe98d55,0xc85436,0xf3b27a,0xae3f28,0xdc7a46],rimA:0x5a8a30,rimB:0x8f9a48,sand:0xd9a06a,floor:0x9a5a34,cob:0xffcf3a,husk:0x9cc25a,
+   tools:['Magnifying glass','Hair dryer','Heat lamp','Microwave ray gun','Kettle cannon','Lava hose','Orbital laser','Pocket sun'],toolModel:[0,1,2,3,4,5,6,7],
+   helpers:[['Popcorn cart','Pops away on the rim'],['Corn robot','Harvests and pops by itself'],['Crop duster','Bombs the canyon from above'],['Volcano vent','Erupts pure popcorn'],['Popcorn blimp','Rains popcorn from the sky']],helperModel:['cart','robot','duster','volcano','blimp'],
+   finds:{kind:'Souvenir',verb:'Pick up',hold:0,gk:3,items:['Lost camera','Flip-flop','Sunglasses','Tour map','Selfie stick','Snow globe','Rubber duck','Foam finger']},
+   miles:[{p:.03,t:'The river is buttered',s:'Nobody will ever swim there again.'},{p:.14,t:'Tour bus: lost',s:'It was a lovely tour.'},{p:.25,t:'Knee deep for a giant',s:'Keep going.'},
+     {p:.37,t:'The balloon escaped!',s:'Popcorn reached the basket. It panicked.',fx:'balloon'},{p:.5,t:'Halfway up the walls',s:'The whole state smells like a movie theater.'},
+     {p:.64,t:'Goodbye, giant cactus',s:'It died doing what it loved: standing there.'},{p:.76,t:'Canyon Lodge: snowed in',s:'Well, popcorned in.'},
+     {p:.89,t:'The arch is buried',s:'The rim is in sight!'},{p:.96,t:'Almost overflowing',s:'One last push.'}]},
+  {id:'badlands',name:'Dinosaur Badlands',zN:-62,zS:-190,Z:-126,goal:1e11,goalTxt:'100,000,000,000',vm:40,cm:120,gk:40,
+   bands:[0x8f7f8a,0xb8a38f,0x6f6574,0xd9c2a2,0x9e8070,0x5f5868,0xc4b0a0],rimA:0x8f9a52,rimB:0xb3a866,sand:0xcbb08a,floor:0x6a5a5a,cob:0xb46ae0,husk:0x7aa850,
+   tools:['Flint and steel','Tar pit torch','Dino breath bellows','Lava lamp blaster','Meteor chunk','Geyser cannon','Volcano in a jar','Extinction button'],toolModel:[8,9,10,11,12,13,14,15],
+   helpers:[['Popcorn raptor','Sprints to the edge and kicks popcorn in'],['Pterodactyl bomber','Dive-bombs the canyon'],['Triceratops popper','Headbutts kernels until they pop'],['Brachiosaurus','Sneezes popcorn across the canyon'],['Meteor shower','Hot rocks pop everything they hit']],helperModel:['raptor','ptero','trike','brachio','meteor'],
+   finds:{kind:'Fossil',verb:'Dig up',hold:1.4,gk:4,items:['Raptor claw','Trilobite','Ammonite','T-rex tooth','Pterodactyl wing','Dino egg shard','Triceratops horn','Stegosaurus plate','Fossil fern','Mystery skull']},
+   miles:[{p:.03,t:'Tar pit: sealed',s:'The mammoth inside says thanks.'},{p:.16,t:'The giant egg is buried',s:'Hope it was not about to hatch.'},{p:.3,t:'Ankle deep for a T-rex',s:'It would not have been able to reach anyway.'},
+     {p:.43,t:'T-rex: re-extinct',s:'Gone again. Delicious this time.'},{p:.55,t:'Past halfway',s:'Paleontologists are furious.'},{p:.68,t:'The great ribcage is gone',s:'Something very big ate something very big.'},
+     {p:.85,t:'Fossil cliffs buried',s:'Future paleontologists will be very confused.'},{p:.96,t:'Almost to the rim',s:'One last push.'}]}
+];
+const UPKEYS=['pop','kpc','rad','bag','boots','price'];
+const UPCAT={pop:'Tools',kpc:'Harvest',rad:'Harvest',bag:'Harvest',boots:'Harvest',price:'Flavors'};
+const PERKS=[
+  {id:'hot',n:'Hot hands',d:'+20% popping speed',max:10,base:5},
+  {id:'arms',n:'Strong arms',d:'+20% kernels from every cob',max:10,base:5},
+  {id:'union',n:'Helper union',d:'+15% helper output',max:10,base:6},
+  {id:'pockets',n:'Deep pockets',d:'+30% bag size',max:6,base:4},
+  {id:'thumb',n:'Green thumb',d:'Corn regrows 12% faster',max:5,base:3},
+  {id:'lucky',n:'Lucky kernel',d:'Events happen 10% more often',max:5,base:4},
+  {id:'sneak',n:'Fresh sneakers',d:'+8% run speed',max:3,base:3},
+  {id:'head',n:'Head start',d:'Start each new area with spending money',max:5,base:5}
+];
+const SUF=['','K','M','B','T','Qa','Qi'];
+function fmt(n){n=Math.max(0,n);if(n<1000)return n<10&&n%1?n.toFixed(1).replace(/\.0$/,''):Math.floor(n).toLocaleString();let i=0;while(n>=1000&&i<SUF.length-1){n/=1000;i++}return(n<10?n.toFixed(2):n<100?n.toFixed(1):Math.floor(n))+SUF[i]}
+const money$=n=>'$'+fmt(n);

@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pop the Canyon Full</title>
+<meta name="claude:search" content="Pop the Canyon Full is a first-person 3D active incremental game about filling a giant canyon with popcorn, one section at a time. Harvest corn on the rim, pop kernels over the edge with ever sillier tools, hire helpers like popcorn carts, crop duster planes, raptors and pterodactyls, find souvenirs and dig up fossils for Golden Kernel perks, then unlock the Dinosaur Badlands. Cartoony sunset look, like Quadrillion Carrots or Put Out The Sun.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--ink:#2a1408;--gold:#ffd23a;--red:#e2362a;--cream:#fff3dc}
+[hidden]{display:none!important}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:#2a1408;color:#fff;font:16px/1.45 Nunito,system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+h1,h2,h3,.lil{font-family:"Lilita One",system-ui,sans-serif;font-weight:400;line-height:1.05;margin:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#view{position:fixed;inset:0}
+#view canvas{display:block;width:100%;height:100%}
+.hud{position:fixed;inset:0;pointer-events:none}
+.stats{position:absolute;left:16px;top:14px;display:flex;flex-direction:column;gap:6px}
+.pill{display:flex;align-items:center;gap:8px;background:#2a1408d9;border-radius:14px;padding:6px 14px 6px 8px;width:max-content}
+.pill i{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font-style:normal;font-weight:900}
+.pill b{font:400 24px "Lilita One",sans-serif}
+.pill small{color:#ffe6c2;font-weight:800;font-size:13px}
+.money b{color:#7ee06a}
+.gkp b{color:var(--gold);font-size:20px}
+.bagbar{width:120px;height:8px;background:#ffffff22;border-radius:9px;overflow:hidden}
+.bagbar span{display:block;height:100%;background:var(--gold);width:0}
+.bagbar.full span{background:#ff5a4a}
+.fillwrap{position:absolute;left:50%;top:14px;transform:translateX(-50%);width:min(540px,calc(100% - 360px));min-width:240px;background:#2a1408d9;border-radius:16px;padding:7px 14px 10px;text-align:center}
+.fillwrap .area{display:block;font:900 11px Nunito,sans-serif;letter-spacing:.02em;color:#ffb98a}
+.fillwrap .lil{font-size:19px;color:var(--gold)}
+.fillwrap small{display:block;font-size:12px;color:#ffe6c2;font-weight:800}
+.fillbar{position:relative;height:14px;background:#ffffff1f;border-radius:9px;overflow:hidden;margin-top:5px}
+.fillbar span{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#fff3dc,#ffd23a);width:0}
+.fillbar em{position:absolute;top:2px;bottom:2px;width:4px;margin-left:-2px;border-radius:2px;background:#2a1408aa}
+.fillbar em.done{background:#e2362a}
+.goal{position:absolute;right:16px;top:14px;max-width:290px;background:#2a1408d9;border-radius:14px;padding:8px 14px}
+.goal small{display:block;color:var(--gold);font-weight:900;font-size:12px}
+.goal span{font-weight:800;font-size:14px;display:block}
+.goal em{font-style:normal;font-weight:800;font-size:12px;color:#ffe6c2}
+#cross{position:absolute;left:50%;top:50%;width:22px;height:22px;transform:translate(-50%,-50%)}
+#cross::before,#cross::after{content:"";position:absolute;background:#fff;box-shadow:0 0 3px #000a;border-radius:2px}
+#cross::before{left:10px;top:3px;width:2px;height:16px}#cross::after{top:10px;left:3px;width:16px;height:2px}
+#cross.on::before,#cross.on::after{background:var(--gold)}
+body.cursormode #view{cursor:none}
+#prompt{position:absolute;left:50%;top:calc(50% + 34px);transform:translateX(-50%);background:#2a1408d9;padding:5px 14px;border-radius:99px;font-weight:800;font-size:15px;white-space:nowrap}
+kbd{display:inline-block;background:var(--cream);color:var(--ink);border-radius:6px;padding:0 7px;font:900 13px/20px Nunito,sans-serif;box-shadow:0 2px 0 #a07a50;margin-right:4px}
+.tool{position:absolute;right:16px;bottom:14px;background:#2a1408d9;border-radius:14px;padding:8px 14px;text-align:right}
+.tool small{display:block;color:#ffe6c2;font-weight:800;font-size:12px}
+.tool b{font:400 20px "Lilita One",sans-serif;color:var(--gold)}
+#saved{position:absolute;left:16px;bottom:14px;background:#2a1408d9;padding:4px 12px;border-radius:99px;font-weight:900;font-size:13px;color:#7ee06a;opacity:0}
+#saved.on{animation:sv 1.6s ease-out}
+@keyframes sv{0%{opacity:0}15%{opacity:1}70%{opacity:1}100%{opacity:0}}
+.fps{position:fixed;left:16px;bottom:46px;background:#2a1408d9;padding:4px 10px;border-radius:10px;font:800 13px Nunito,sans-serif;pointer-events:none}
+#fx{position:absolute;inset:0;overflow:hidden}
+.fl{position:absolute;font:22px "Lilita One",sans-serif;color:#7ee06a;text-shadow:0 2px 0 #2a1408,0 0 6px #000a;animation:up 1s ease-out forwards;translate:-50% -50%;white-space:nowrap}
+.fl.k{color:var(--gold)}
+@keyframes up{to{transform:translateY(-70px);opacity:0}}
+#toasts{position:absolute;left:50%;bottom:90px;transform:translateX(-50%);display:flex;flex-direction:column-reverse;gap:6px;align-items:center}
+.toast{background:#2a1408ee;border:2px solid var(--gold);padding:8px 16px;border-radius:14px;font-weight:800;animation:tin .25s ease-out;max-width:min(90vw,540px);text-align:center}
+@keyframes tin{from{transform:translateY(10px);opacity:0}}
+#banner{position:absolute;left:50%;top:24%;transform:translateX(-50%);text-align:center;animation:ban 3.6s ease-out forwards;width:min(92vw,760px)}
+#banner h2{font-size:clamp(32px,5.5vw,60px);color:var(--gold);text-shadow:0 4px 0 #6a2408,0 0 24px #000a}
+#banner p{margin:6px 0 0;font-weight:900;font-size:18px;text-shadow:0 2px 4px #000}
+#banner .gkgain{display:inline-block;margin-top:8px;background:#2a1408e0;border:2px solid var(--gold);color:var(--gold);font-weight:900;padding:4px 12px;border-radius:99px}
+@keyframes ban{0%{opacity:0;transform:translate(-50%,10px) scale(.9)}10%{opacity:1;transform:translate(-50%,0) scale(1)}80%{opacity:1}100%{opacity:0}}
+</style>
+<div id="view"></div>
+<div class="hud" id="hud">
+  <div class="stats">
+    <div class="pill money"><i style="background:#3a7a2a">$</i><b id="money">0</b><small id="rate"></small></div>
+    <div class="pill" id="buff" hidden><i style="background:#e2362a">!</i><small id="bufftxt" style="font-size:14px;color:#ffd23a"></small></div>
+    <div class="pill"><i style="background:#c98a1a"><svg width="16" height="18" viewBox="0 0 16 18" aria-hidden="true"><path d="M8 1c4 0 6.5 4 6.5 8.5S12 17 8 17 1.5 14 1.5 9.5 4 1 8 1z" fill="#ffd23a" stroke="#7a4a10" stroke-width="1.5"/></svg></i><span><b id="kern">0</b><small id="kcap"> / 60 kernels</small><div class="bagbar" id="bagbar"><span id="bagfill"></span></div></span></div>
+    <div class="pill gkp"><i style="background:#ffd23a;color:#7a4a10">G</i><b id="gk">0</b><small>Golden Kernels</small></div>
+  </div>
+  <div class="fillwrap"><span class="area" id="area">Sunset Gulch</span><span class="lil" id="fillpct">Canyon 0% full</span><small id="fillnum"></small><div class="fillbar"><span id="fillbar"></span><em></em><em></em><em></em><em></em><em></em><em></em><em></em><em></em><em></em></div></div>
+  <div class="goal"><small>NEXT</small><span id="goal">Walk to the cornfield behind you and click a cob</span><em id="finds"></em></div>
+  <div id="cross"></div>
+  <div id="prompt" hidden></div>
+  <div class="tool"><small>Popping tool</small><b id="toolname">Magnifying glass</b></div>
+  <div id="saved">Saved</div>
+  <div id="coopHud" hidden></div>
+  <div id="fx"></div>
+  <div id="toasts"></div>
+</div>
+
+<style>
+.over{position:fixed;inset:0;display:grid;place-items:center;background:#2a140899;padding:16px;overflow:auto}
+.card{background:var(--cream);color:var(--ink);border-radius:24px;padding:24px;width:min(580px,100%);box-shadow:0 20px 60px #0008}
+.card h1{font-size:clamp(36px,6vw,54px);color:var(--red);text-shadow:0 3px 0 #ffd23a}
+.card h2{font-size:28px;color:var(--red)}
+.card p{margin:8px 0}
+.cta{border:0;background:var(--red);color:#fff;font:400 22px "Lilita One",sans-serif;min-height:52px;padding:10px 26px;border-radius:16px;box-shadow:0 4px 0 #8a1a12;margin-top:10px}
+.cta:active{transform:translateY(2px);box-shadow:0 2px 0 #8a1a12}
+.ghost{border:2px solid #2a140833;background:#fff;color:var(--ink);font-weight:900;min-height:44px;padding:8px 16px;border-radius:12px}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:14px 0;font-weight:700;font-size:15px}
+.set{display:grid;grid-template-columns:150px minmax(0,1fr);gap:10px;align-items:center;margin:8px 0;font-weight:800}
+.set input[type=range]{width:100%;accent-color:var(--red)}
+.seg2{display:flex;gap:6px;flex-wrap:wrap}
+.seg2 button{border:2px solid #2a140833;background:#fff;border-radius:10px;padding:6px 12px;font-weight:900;min-height:40px}
+.seg2 button[aria-pressed=true]{background:var(--ink);color:var(--gold);border-color:var(--ink)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.muted{color:#7a4a22;font-size:14px}
+.cont{background:#fff;border:2px solid #e8c88a;border-radius:14px;padding:10px 14px;font-weight:900;margin:12px 0 0}
+.coop{margin-top:16px;border-top:2px dashed #e8c88a;padding-top:12px}
+.coop h3{font:400 22px "Lilita One",sans-serif;color:var(--ink)}
+.hosts{display:grid;gap:8px;margin:8px 0}
+.hostrow{display:flex;align-items:center;gap:10px;background:#fff;border:2px solid #e8c88a;border-radius:14px;padding:8px 10px}
+.hostrow img{width:34px;height:34px;border-radius:50%;flex:none}
+.hostrow span{flex:1;min-width:0;font-weight:900}
+.hostrow small{display:block;font-weight:700;color:#7a4a22}
+.hostrow .cta{margin:0;font-size:18px;min-height:44px;padding:6px 18px}
+#hostBtn[aria-pressed=true]{background:var(--ink);color:var(--gold);border-color:var(--ink)}
+#nick{border:2px solid #e8c88a;border-radius:12px;padding:8px 12px;font:800 16px Nunito,sans-serif;min-height:44px;width:100%}
+.invite{display:flex;gap:8px;margin:8px 0}
+.invite input{flex:1;min-width:0;border:2px solid #e8c88a;border-radius:12px;padding:8px 10px;font:700 14px Nunito,sans-serif;background:#fff}
+.invite .cta{margin:0;font-size:18px;min-height:44px;padding:6px 16px}
+#coopHud{position:absolute;left:16px;top:210px;background:#2a1408d9;border-radius:14px;padding:8px 12px;font-weight:800;font-size:14px;display:grid;gap:4px;min-width:150px}
+#coopHud b{font:400 15px "Lilita One",sans-serif;color:var(--gold);letter-spacing:.3px}
+#coopHud div{display:flex;align-items:center;gap:7px}
+#coopHud i{width:12px;height:12px;border-radius:50%;flex:none;border:2px solid #fff8}
+#coopHud em{font-style:normal;color:#ffd23a99;font-size:12px}
+</style>
+<div class="over" id="start">
+  <div class="card">
+    <h1>Pop the Canyon Full</h1>
+    <p><b>The job:</b> fill an entire canyon with popcorn, one section at a time. You have a magnifying glass.</p>
+    <div class="keys">
+      <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span>Walk (<kbd>Shift</kbd> to run, <kbd>Space</kbd> to jump)</span>
+      <span><kbd>Mouse</kbd></span><span>Look around</span>
+      <span><kbd>Click</kbd></span><span>Harvest corn, pick things up · hold over the canyon to pop</span>
+      <span><kbd>E</kbd></span><span>Shop at the stand</span>
+      <span><kbd>V</kbd></span><span>Switch first / third person</span>
+      <span><kbd>Esc</kbd></span><span>Pause and settings</span>
+    </div>
+    <p class="cont" id="contLine" hidden></p>
+    <div class="row"><button class="cta" id="play">Click to play</button><button class="ghost" id="newFromStart" hidden>New game</button></div>
+    <p class="muted" id="saveNote">Your progress saves automatically. The game only moves while you play.</p>
+    <div class="coop" id="coopStart" hidden>
+      <h3>Play with friends</h3>
+      <div class="set" id="nickRow" hidden><label for="nick">Your name</label><input id="nick" maxlength="16" placeholder="So friends know it's you" autocomplete="nickname"></div>
+      <div class="hosts" id="hostList"></div>
+      <div class="row"><button class="ghost" id="hostBtn" aria-pressed="false">Host co-op in my canyon</button></div>
+      <p class="muted" id="coopNote">Host, and friends you've shared this game with can join your canyon. Everything you pop, earn and buy is shared.</p>
+    </div>
+  </div>
+</div>
+<div class="over" id="pause" hidden>
+  <div class="card">
+    <h2>Paused</h2>
+    <p class="muted" id="pauseWhy"></p>
+    <div class="set"><span>Mouse speed</span><input type="range" id="sens" min="0.3" max="3" step="0.1" value="1"></div>
+    <div class="set"><span>Invert up/down</span><div class="seg2"><button id="invOff" aria-pressed="true">Off</button><button id="invOn" aria-pressed="false">On</button></div></div>
+    <div class="set"><span>Graphics</span><div class="seg2"><button id="qHigh" aria-pressed="true">High</button><button id="qLow" aria-pressed="false">Fast</button></div></div>
+    <div class="set"><span>Sound</span><input type="range" id="vol" min="0" max="1" step="0.05" value="0.7"></div>
+    <div class="row" style="margin-top:14px"><button class="cta" id="resume">Keep playing</button><button class="ghost" id="reset">Start over</button></div>
+    <p class="muted" id="pauseSave">Your game is saved. Close the tab any time and pick up right here.</p>
+    <div class="coop" id="coopPause" hidden><h3>Co-op</h3><p class="muted" id="coopPauseTxt"></p>
+      <div class="invite" id="invite" hidden><input id="inviteUrl" readonly aria-label="Invite link"><button class="cta" id="copyInvite">Copy link</button></div><div class="row"><button class="ghost" id="coopPauseBtn"></button></div></div>
+  </div>
+</div>
+
+<style>
+#shop .card{width:min(820px,100%);max-height:calc(100vh - 32px);overflow:auto;padding:20px}
+.shophead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.shophead .lil{font-size:22px;color:#2f7a22}
+.shophead .gkb{font:400 20px "Lilita One",sans-serif;color:#b8860b}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.tabs button{border:2px solid #e8c88a;background:#fff;border-radius:12px;padding:6px 12px;font-weight:900;min-height:40px}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--gold);border-color:var(--ink)}
+.cat{font:400 20px "Lilita One",sans-serif;color:var(--red);margin:14px 0 6px}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.it{display:flex;flex-direction:column;gap:3px;text-align:left;border:2px solid #e8c88a;background:#fff;border-radius:14px;padding:10px 12px;min-height:90px}
+.it b{font-weight:900}
+.it small{color:#7a4a22;font-size:13px}
+.it .pr{margin-top:auto;font-weight:900;color:#2f7a22}
+.it.gk .pr{color:#b8860b}
+.it.up{background:#fff8e6}
+.it.poor{opacity:.5}
+.it.poor .pr{color:#7a4a22}
+.it.max{background:#f3ead8;cursor:default}
+.it.max .pr{color:#7a4a22}
+.it:not(.poor):not(.max):hover{border-color:var(--red)}
+.it .own{float:right;font:400 20px "Lilita One",sans-serif;color:#c98a1a}
+.tiers{display:flex;gap:3px;margin:2px 0}
+.tiers i{width:14px;height:6px;border-radius:3px;background:#e8d8b8}
+.tiers i.on{background:var(--red)}
+.gkline{font-weight:800}
+.coll{display:flex;flex-wrap:wrap;gap:6px}
+.coll span{background:#f3ead8;border-radius:10px;padding:5px 10px;font-weight:800;font-size:14px;color:#a08060}
+.coll span.got{background:#fff;color:var(--ink);border:2px solid var(--gold)}
+</style>
+<div class="over" id="shop" hidden>
+  <div class="card">
+    <div class="shophead"><h2 id="shopTitle">POP SHOP</h2><span class="lil" id="shopMoney">$0</span><span class="gkb"><span id="shopGK">0</span> Golden Kernels</span><button class="ghost" id="shopClose">Close (E)</button></div>
+    <div class="tabs" role="tablist"><button data-tab="tools" role="tab">Tools</button><button data-tab="harvest" role="tab">Harvest</button><button data-tab="flavors" role="tab">Flavors</button><button data-tab="helpers" role="tab">Helpers</button><button data-tab="perks" role="tab">Golden Kernels</button><button data-tab="collection" role="tab">Collection</button></div>
+    <div id="shopBody"></div>
+  </div>
+</div>
+<div class="over" id="ending" hidden>
+  <div class="card" style="text-align:center">
+    <h1>Badlands: full.</h1>
+    <p style="font-size:18px">You filled both canyons built so far. The giant says thanks for the snack. More canyon is on the way: frozen nights, jungle waterfalls and an alien crash site.</p>
+    <p id="endStats" style="font-weight:900"></p>
+    <div class="row" style="justify-content:center"><button class="cta" id="keepGoing">Keep popping</button><button class="ghost" id="newGame">Start over</button></div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+<script>if(!window.THREE){document.getElementById('play').textContent="3D couldn't load";document.getElementById('play').disabled=true}</script>
+<script src="js/data.js"></script>
+<script src="js/world.js"></script>
+<script src="js/actors.js"></script>
+<script src="js/game.js"></script>
+<script src="js/coop.js"></script>
+</body>
+</html>
