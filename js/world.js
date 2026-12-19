@@ -103,8 +103,9 @@ function popGeo(seg){const parts=[],core=new T.SphereGeometry(.3,seg,Math.max(4,
 const popMat=STD(0xffffff,{vertexColors:true,roughness:.55,emissive:col(0x3a2008),emissiveIntensity:.25});
 const PG=popGeo(6),PGlo=popGeo(5);
 // fill shown on the bar: half log curve (fast, fun start) + half power curve (the late game still moves)
-const pvOf=(f,g)=>{const lg=Math.max(0,(Math.log10(f+1)-2)/(Math.log10(g)-2)),pw=Math.pow(Math.max(0,f)/g,.3);return Math.min(1,Math.max(0,.5*lg+.5*pw))};
-const pv=a=>pvOf(S.areas[a].fill,AREAS[a].goal);
+// the log curve starts where each area's popping really begins, so the bar tracks play time from the first minute
+const pvOf=(f,a)=>{const g=AREAS[a].goal,lo=Math.log10(100*AREAS[a].vm),lg=Math.max(0,(Math.log10(f+1)-lo)/(Math.log10(g)-lo)),pw=Math.pow(Math.max(0,f)/g,.3);return Math.min(1,Math.max(0,.5*lg+.5*pw))};
+const pv=a=>pvOf(S.areas[a].fill,a);
 const levelOf=p=>-1+31.4*p;
 const LEVEL=AREAS.map(()=>levelOf(0));
 const levelAt=z=>LEVEL[areaAt(z)];

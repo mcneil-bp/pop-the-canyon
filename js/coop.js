@@ -208,7 +208,7 @@ setInterval(()=>{if(!document.hidden||!room||CO.role!=='host')return;hostProcess
   hud();pub(true)},1000);
 
 // ---------- screens ----------
-function pctOf(st){try{const a=int(st.un,0,AREAS.length-1),f=num(st.a[a][0]);return{a,p:pvOf(f,AREAS[a].goal)}}catch(e){return{a:0,p:0}}}
+function pctOf(st){try{const a=int(st.un,0,AREAS.length-1),f=num(st.a[a][0]);return{a,p:pvOf(f,a)}}catch(e){return{a:0,p:0}}}
 function hostRows(el){el.textContent='';if(WEB&&connecting){const m=document.createElement('p');m.className='muted';m.textContent='Connecting to your friend\u2019s game\u2026';el.appendChild(m);return}
   if(!room){if(WEB){const m=document.createElement('p');m.className='muted';m.textContent='Got an invite link from a friend? Open it and their canyon shows up here.';el.appendChild(m)}return}const hosts=room.peers().filter(p=>!p.isMe&&p.kind==='viewer'&&p.presence&&p.presence.r==='h'&&p.presence.st);
   if(!hosts.length){const m=document.createElement('p');m.className='muted';m.textContent=WEB?'Got an invite link from a friend? Open it and their canyon shows up here.':'Nobody is hosting right now. When a friend hosts, their canyon shows up here.';el.appendChild(m);return}
