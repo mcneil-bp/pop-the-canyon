@@ -34,7 +34,7 @@ function setupRender(){
   usePost=hasPost&&settings.q==='high';PR=settings.q==='high'?Math.min(devicePixelRatio||1,1.25):Math.min(devicePixelRatio||1,1)*.85;renderer.setPixelRatio(PR);
   if(usePost){renderer.toneMapping=T.NoToneMapping;renderer.outputEncoding=T.LinearEncoding;
     if(!composer){const opts={type:T.HalfFloatType,format:T.RGBAFormat};const rt=renderer.capabilities.isWebGL2&&T.WebGLMultisampleRenderTarget?new T.WebGLMultisampleRenderTarget(4,4,opts):new T.WebGLRenderTarget(4,4,opts);
-      composer=new T.EffectComposer(renderer,rt);composer.addPass(new T.RenderPass(scene,camera));bloom=new T.UnrealBloomPass(new T.Vector2(256,256),.45,.55,.95);composer.addPass(bloom);
+      composer=new T.EffectComposer(renderer,rt);composer.addPass(new T.RenderPass(scene,camera));bloom=new T.UnrealBloomPass(new T.Vector2(256,256),.36,.5,1.4);composer.addPass(bloom);
       composer.addPass(new T.ShaderPass({uniforms:{tDiffuse:{value:null},exposure:{value:.98}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
         fragmentShader:`uniform sampler2D tDiffuse;uniform float exposure;varying vec2 vUv;vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
         void main(){vec3 c=texture2D(tDiffuse,vUv).rgb*exposure;c=aces(c);c=pow(c,vec3(1./2.2));float l=dot(c,vec3(.299,.587,.114));c=mix(vec3(l),c,1.06);c=mix(c,c*vec3(1.04,1.,.94),.35);c=c*c*(3.-2.*c)*.25+c*.75;vec2 q=vUv-.5;c*=1.-dot(q,q)*.55;gl_FragColor=vec4(c,1.);}`}))}}

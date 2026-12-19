@@ -44,7 +44,7 @@ CO.req=r=>{if(CO.role!=='guest')return;r.s=++seq;queue.push(r);if(queue.length>1
 // ---------- presence ----------
 function liveNow(){return playing&&$('pause').hidden&&!ended&&!document.hidden?1:0}
 function base(){const b=beam.visible&&target&&target.p;return{x:r2(P.pos.x),y:r2(P.pos.y),z:r2(P.pos.z),yw:r2(P.yaw),pt:r2(P.pitch),mv:r2(Math.hypot(P.vel.x,P.vel.z)),
-  tm:AREAS[curA].toolModel[A_().L.pop],ai:b?[r2(b.x),r2(b.y),r2(b.z)]:0,ca:curA,lv:liveNow(),hy:Math.round(HY.v*100)/100,hb:Math.floor(Date.now()/3000),id:myId,nm:WEB?myNick||null:null,co:WEB?myColor:null}}
+  tm:AREAS[curA].toolModel[A_().L.pop],ai:b?[r2(b.x),r2(b.y),r2(b.z)]:0,ca:curA,rd:rideType()||0,lv:liveNow(),hy:Math.round(HY.v*100)/100,hb:Math.floor(Date.now()/3000),id:myId,nm:WEB?myNick||null:null,co:WEB?myColor:null}}
 function hostState(){const ack={};for(const g of guests()){const a=acks[g.peer];if(a)ack[g.peer]=[a.p,a.m,a.s]}
   return{gk:S.gk,pk:S.perks,un:S.unlocked,en:S.ended?1:0,b:Math.round(BUFF.butter*10)/10,t:Math.floor(S.time),g:EV.gold,tn:torn.visible?[r2(torn.position.x),r2(torn.position.z)]:0,
     a:S.areas.map(s=>[Math.floor(s.fill),Math.floor(s.money*100)/100,KEYS.map(k=>s.L[k]),s.own,s.hu,s.miles,s.done?1:0,s.found,s.entered?1:0,s.pj]),ack,hy:Math.round(hypeLvl()*100)/100}}
@@ -182,14 +182,16 @@ function avatar(p){let v=AV.get(p.peer);if(v)return v;let hex=0x2a7ad8;try{hex=n
   const g=makeChar(STD(hex,{roughness:.5}));scene.add(g);const tag=new T.Sprite(new T.SpriteMaterial({transparent:true,depthWrite:false,fog:false}));tag.position.y=4.6;tag.scale.set(4.4,.96,1);g.add(tag);
   const bm=new T.Mesh(beam.geometry,beam.material.clone());bm.visible=false;bm.frustumCulled=false;scene.add(bm);
   const pr=p.presence;v={g,tag,bm,tk:-1,tool:null,nm:null,pos:new T.Vector3(num(pr.x),num(pr.y),num(pr.z)),yaw:num(pr.yw),walk:0,pv:0};g.position.copy(v.pos);AV.set(p.peer,v);return v}
-function dropAvatar(k){const v=AV.get(k);if(!v)return;scene.remove(v.g);scene.remove(v.bm);if(v.tag.material.map)v.tag.material.map.dispose();AV.delete(k)}
+function dropAvatar(k){const v=AV.get(k);if(!v)return;scene.remove(v.g);if(v.rg)scene.remove(v.rg);scene.remove(v.bm);if(v.tag.material.map)v.tag.material.map.dispose();AV.delete(k)}
 function clearAvatars(){[...AV.keys()].forEach(dropAvatar)}
 const tv=new T.Vector3(),tq=new T.Vector3(),UP=new T.Vector3(0,1,0);
 function avatars(dt){if(!room||!CO.role){if(AV.size)clearAvatars();return}const seen=new Set();
   for(const p of room.peers()){if(!inMyGame(p))continue;const pr=p.presence;if(typeof pr.x!=='number')continue;seen.add(p.peer);const v=avatar(p);
     tv.set(num(pr.x),num(pr.y),num(pr.z));if(v.pos.distanceTo(tv)>20)v.pos.copy(tv);else v.pos.lerp(tv,Math.min(1,dt*12));v.g.position.copy(v.pos);
+    const rd=typeof pr.rd==='string'&&Object.prototype.hasOwnProperty.call(RIDES,pr.rd)?pr.rd:0;if(v.rd!==rd){if(v.rg)scene.remove(v.rg);v.rg=rd?RIDES[rd]():null;if(v.rg)scene.add(v.rg);v.rd=rd}
+    if(v.rg){v.rg.position.copy(v.pos);v.rg.rotation.y=v.yaw;v.g.position.y+=v.rg.userData.seat;const U=v.rg.userData;if(U.wheels)U.wheels.forEach(w=>w.rotation.x-=num(pr.mv)*dt*2.6);if(U.flames)U.flames.forEach(f=>f.scale.set(1,.5+Math.min(1,num(pr.mv)/10)*.9,1))}
     let dy=num(pr.yw)-v.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));v.yaw+=dy*Math.min(1,dt*12);v.g.rotation.y=v.yaw;
-    const mv=num(pr.mv);v.walk+=mv*dt*1.6;const sw=Math.sin(v.walk*2)*Math.min(1,mv/3);v.g.userData.legs.forEach((l,i)=>l.rotation.x=(i?-1:1)*sw*.6);v.g.userData.armL.rotation.x=-sw*.5;
+    const mv=num(pr.mv);v.walk+=mv*dt*1.6;const sw=v.rg?0:Math.sin(v.walk*2)*Math.min(1,mv/3);v.g.userData.legs.forEach((l,i)=>l.rotation.x=v.rg?-1.3:(i?-1:1)*sw*.6);v.g.userData.armL.rotation.x=-sw*.5;
     v.g.userData.arm.rotation.x=Math.PI/2+num(pr.pt);
     const k=Number.isInteger(pr.tm)&&TOOLFX[pr.tm]?pr.tm:0;if(v.tk!==k){if(v.tool)v.g.userData.hand.remove(v.tool);v.tool=makeTool(k);v.tool.scale.setScalar(.9);v.tool.rotation.set(-Math.PI/2,0,0);v.g.userData.hand.add(v.tool);v.tk=k}
     const nm=nameOf(p)+(p.peer===hostPeer?' \u00b7 host':'')+(pr.lv===1?'':' \u00b7 away');if(v.nm!==nm){v.nm=nm;if(v.tag.material.map)v.tag.material.map.dispose();v.tag.material.map=tagTex(nm,colorOf(p));v.tag.material.needsUpdate=true}

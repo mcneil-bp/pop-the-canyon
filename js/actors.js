@@ -146,6 +146,48 @@ function evoDecorate(o,sg){const u=o.userData;if(u.evo===sg)return;
   u.es=EVO_SCALE[sg];u.evo=sg}
 function evoAnim(o,dt,t){const u=o.userData;if(u.ring)u.ring.rotation.z+=dt*1.8;if(u.spark)u.spark.forEach(sp=>{const v=Math.max(0,Math.sin(t*3+sp.userData.ph));sp.material.opacity=v;sp.scale.setScalar(.15+.3*v)});
   if(u.aura)u.aura.forEach((st,j)=>{const an=t*1.2+j/5*Math.PI*2;st.position.set(u.auraC.x+Math.cos(an)*u.auraR,u.auraC.y+Math.sin(t*2+j)*.4,u.auraC.z+Math.sin(an)*u.auraR);st.material.color.setHSL((j/5+t*.15)%1,1,.65)});const hh=(t*.06)%1;COSMIC.color.setHSL(hh,.7,.55);COSMIC.emissive.setHSL((hh+.08)%1,.9,.14)}
+// ---------- rides ----------
+const RIDES={};
+const wheel=(g,x,y,z,r=.32,w=.28)=>{const wg=new T.Group();wg.position.set(x,y,z);g.add(wg);const t=new T.Mesh(new T.CylinderGeometry(r,r,w,18),STD(0x2a2a2e,{roughness:.7}));t.rotation.z=Math.PI/2;t.castShadow=true;wg.add(t);
+  const hub=new T.Mesh(new T.CylinderGeometry(r*.45,r*.45,w+.02,12),STD(0xffd23a,{roughness:.4}));hub.rotation.z=Math.PI/2;wg.add(hub);return wg};
+const glowDisc=(r,c)=>{const m=new T.Mesh(new T.CircleGeometry(r,24),new T.MeshBasicMaterial({color:c,transparent:true,opacity:.9,blending:T.AdditiveBlending,depthWrite:false,fog:false,side:T.DoubleSide}));m.rotation.x=-Math.PI/2;return m};
+function popBucket(g,x,y,z,s=1){const m=part(g);const b=m(new T.CylinderGeometry(.34*s,.26*s,.55*s,14,1,true),STD(0xffffff,{side:T.DoubleSide}),x,y,z);for(let i=0;i<4;i++)m(new T.CylinderGeometry(.345*s,.345*s,.55*s*.98,14,1,true,i*Math.PI/2,Math.PI/4),STD(0xe2362a,{side:T.DoubleSide}),x,y,z);
+  for(let i=0;i<7;i++){const p=new T.Mesh(PG,popMat);p.scale.setScalar(.16*s);p.position.set(x+(Math.random()-.5)*.4*s,y+.28*s+Math.random()*.15*s,z+(Math.random()-.5)*.4*s);g.add(p)}}
+RIDES.kart=()=>{const g=new T.Group(),m=part(g),red=STD(0xe2362a,{roughness:.35}),cream=STD(0xfff1d6,{roughness:.5}),dk=STD(0x2a2a2e,{roughness:.6});
+  m(new T.BoxGeometry(1.5,.32,2.5),red,0,.42,0);m(new T.CylinderGeometry(.42,.42,1.5,16,1,false,0,Math.PI),red,0,.42,-1.25,0,0,Math.PI/2).rotation.set(0,Math.PI/2,Math.PI/2);
+  m(new T.BoxGeometry(1.2,.18,.9),cream,0,.66,-.75);m(new T.BoxGeometry(.9,.12,.8),dk,0,.62,.25);m(new T.BoxGeometry(.9,.7,.14),red,0,.95,.66);
+  const sw=m(new T.TorusGeometry(.2,.04,8,20),dk,0,.95,-.32,-.9);m(new T.CylinderGeometry(.03,.03,.4,6),dk,0,.8,-.42,-.9);
+  [-.25,.25].forEach(x=>m(new T.CylinderGeometry(.07,.09,.4,10),STD(0xbbbbbb,{metalness:.6,roughness:.3}),x,.55,1.32,Math.PI/2));
+  popBucket(g,0,1.05,.95,.9);
+  g.userData.wheels=[[-.82,.32,-.85],[.82,.32,-.85],[-.85,.34,.85],[.85,.34,.85]].map(([x,y,z],i)=>wheel(g,x,y,z,i>1?.36:.3,i>1?.34:.26));
+  g.userData.seat=.5;g.userData.mount=new T.Vector3(0,.95,-1.15);g.userData.fp='wheel';return g};
+RIDES.hover=()=>{const g=new T.Group(),m=part(g),grn=STD(0x3fa84a,{roughness:.4}),yel=STD(0xffd23a,{roughness:.4}),dk=STD(0x2a2a2e,{roughness:.6});
+  m(new T.BoxGeometry(1.7,.6,2.4),grn,0,.75,0);m(new T.BoxGeometry(1.3,.5,.9),grn,0,1.25,-.75);m(new T.BoxGeometry(1.32,.2,.2),STD(0xdddddd,{metalness:.5,roughness:.3}),0,.95,-1.21);
+  for(let i=0;i<4;i++)m(new T.BoxGeometry(1.1,.05,.04),dk,0,.78+i*.11,-1.22);
+  m(new T.BoxGeometry(.9,.12,.8),dk,0,1.1,.25);[-.6,.6].forEach(x=>{m(new T.CylinderGeometry(.05,.05,1.2,8),yel,x,1.6,.55)});m(new T.CylinderGeometry(.05,.05,1.25,8),yel,0,2.2,.55,0,0,Math.PI/2);
+  m(new T.CylinderGeometry(.08,.08,.8,10),dk,.55,1.75,-1);m(new T.CylinderGeometry(.11,.08,.12,10),dk,.55,2.18,-1);
+  const sw=m(new T.TorusGeometry(.2,.04,8,20),dk,0,1.4,-.3,-.9);
+  const pads=[[-.75,-.85],[.75,-.85],[-.75,.85],[.75,.85]].map(([x,z])=>{m(new T.CylinderGeometry(.38,.42,.22,18),dk,x,.35,z);const d=glowDisc(.36,new T.Color(.4,1.6,2));d.position.set(x,.22,z);g.add(d);return d});
+  popBucket(g,0,1.4,.95,1.1);g.userData.pads=pads;g.userData.seat=.95;g.userData.mount=new T.Vector3(0,1.55,-1.2);g.userData.hover=true;g.userData.fp='wheel';return g};
+RIDES.rocket=()=>{const g=new T.Group(),m=part(g),blu=STD(0x2a7ad8,{roughness:.35}),wht=STD(0xffffff,{roughness:.4}),dk=STD(0x2a2a2e,{roughness:.6}),chrome=STD(0xcccccc,{metalness:.6,roughness:.25});
+  m(new T.CylinderGeometry(.42,.5,2.3,18),blu,0,.8,0,Math.PI/2);m(new T.SphereGeometry(.42,18,12),blu,0,.8,-1.15).scale.set(1,1,1.3);m(new T.BoxGeometry(.7,.12,.9),dk,0,1.25,.2);
+  m(new T.BoxGeometry(.9,.06,1.4),wht,0,.55,.1);m(new T.CylinderGeometry(.04,.04,.9,8),chrome,0,1.4,-.75,-.35);m(new T.CylinderGeometry(.035,.035,.9,8),chrome,0,1.82,-.92,0,0,Math.PI/2);
+  [-1,1].forEach(s=>{m(new T.BoxGeometry(.06,.5,.6),wht,s*.45,1.1,.85,0,0,s*.3)});
+  const flames=[-.28,.28].map(x=>{m(new T.CylinderGeometry(.2,.24,.6,14),chrome,x,.8,1.35,Math.PI/2);const f=new T.Mesh(new T.ConeGeometry(.18,.9,12),new T.MeshBasicMaterial({color:new T.Color(2.2,1.1,.3),transparent:true,opacity:.85,blending:T.AdditiveBlending,depthWrite:false,fog:false}));f.rotation.x=-Math.PI/2;f.position.set(x,.8,2.05);g.add(f);return f});
+  const d=glowDisc(.7,new T.Color(1.6,.8,2));d.position.set(0,.12,0);g.add(d);
+  g.userData.flames=flames;g.userData.pads=[d];g.userData.seat=.8;g.userData.mount=new T.Vector3(0,1.25,-1.45);g.userData.hover=true;g.userData.fp='bars';return g};
+const rideG=new T.Group();scene.add(rideG);const fpRide=new T.Group();camera.add(fpRide);fpRide.visible=false;
+let rideKey='',rideMesh=null,mountTool=null,fpMount=null;
+const rideType=()=>BASE.boots.ride[A_().L.boots]||0;
+function equipRide(){const type=rideType(),k=AREAS[curArea()].toolModel[A_().L.pop],key=type+':'+k;if(key===rideKey)return;rideKey=key;
+  while(rideG.children.length)rideG.remove(rideG.children[0]);while(fpRide.children.length)fpRide.remove(fpRide.children[0]);rideMesh=mountTool=fpMount=null;if(!type)return;
+  rideMesh=RIDES[type]();rideG.add(rideMesh);mountTool=makeTool(k);mountTool.scale.setScalar(1.25);mountTool.position.copy(rideMesh.userData.mount);rideMesh.add(mountTool);
+  // first-person dashboard: the front of the ride, your mounted popper and the steering
+  const col=type==='kart'?0xe2362a:type==='hover'?0x3fa84a:0x2a7ad8,dk=STD(0x2a2a2e,{roughness:.6}),fm=part(fpRide);
+  fm(new T.BoxGeometry(1.3,.12,.7),STD(col,{roughness:.4}),0,-.78,-1.05,.12);
+  if(rideMesh.userData.fp==='wheel'){fm(new T.TorusGeometry(.17,.03,8,24),dk,0,-.56,-.62,-.6);fm(new T.CylinderGeometry(.025,.025,.3,6),dk,0,-.66,-.72,-.6)}
+  else{fm(new T.CylinderGeometry(.02,.02,.7,8),STD(0xcccccc,{metalness:.6,roughness:.25}),0,-.55,-.7,0,0,Math.PI/2);[-1,1].forEach(s=>fm(new T.CylinderGeometry(.035,.035,.14,8),dk,s*.37,-.55,-.7,0,0,Math.PI/2))}
+  fpMount=makeTool(k);fpMount.scale.setScalar(.34);fpMount.position.set(0,-.5,-.95);fpRide.add(fpMount)}
 function clearHelpers(){HV.forEach(h=>{for(const id in h){h[id].forEach(o=>scene.remove(o));h[id]=[]}})}
 
 // ================= EVENTS VISUALS =================

@@ -5,7 +5,8 @@ const BASE={
   kpc:{names:['Bare hands','Corn gloves','Shucking claws','Golden gloves','Corn whisperer','Kernel magnet','Cob crusher'],val:[15,30,60,120,240,500,1000],cost:[0,50,500,4000,30000,250000,2e6]},
   rad:{names:['One cob at a time','Scythe','Rake of many','Corn vacuum','Combine backpack','Corn tornado'],val:[0,2.5,5,8,12,25],cost:[0,300,5000,50000,400000,3e6]},
   bag:{names:['Pockets','Bucket','Wheelbarrow','Grain sack','Silo backpack','Truck bed','Pocket dimension','Black hole bag'],val:[60,200,600,2000,6000,20000,80000,300000],cost:[0,80,700,6000,45000,350000,2.5e6,15e6]},
-  boots:{names:['Sneakers','Butter boots','Rocket boots','Teleport toes'],val:[6,8,10,13],cost:[0,500,20000,600000]},
+  // rides: the go-kart is fast; the hover tractor and rocket scooter can float out over the canyon
+  boots:{names:['Sneakers','Butter boots','Popcorn go-kart','Hover tractor','Rocket scooter'],val:[6,8,12,15,20],cost:[0,500,20000,600000,1.5e7],ride:[0,0,'kart','hover','rocket']},
   price:{names:['Plain','Salted','Butter','Caramel','Cheddar','Kettle corn','Truffle'],val:[1,1.5,2.5,4,6,9,14],cost:[0,800,8000,70000,500000,3.5e6,20e6]},
   help:[{c:100,r:2},{c:1400,r:12},{c:18000,r:90},{c:250000,r:700},{c:3e6,r:5000}],
   hupCost:[25,400,6000],hupAt:[5,15,30],hupNames:['Overtime','Double shift','Gold plated'],

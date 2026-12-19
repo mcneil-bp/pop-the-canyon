@@ -79,7 +79,8 @@ function addGK(n,why){S.gk+=n;dirty=true}
 // ---------- player & controls ----------
 const P={pos:new T.Vector3(APX[0]+2.5,0,AZ[0]),vel:new T.Vector3(),yaw:Math.PI/2,pitch:-.18,onGround:true,tp:false,walk:0,lastStep:0};P.pos.y=hAt(P.pos.x,P.pos.z);
 const keys={};let locked=false,freeLook=false,mouseDown=false,shopOpen=false,ended=false,lastInput=performance.now();
-function legal(x,z){if(z<ZMIN+2||z>ZMAX)return false;const d=x-cx(z);if(d<RIM-.1||d>RIM+52)return false;if(S.unlocked<1&&z<-57)return false;
+const hovering=()=>{const r=rideType();return r==='hover'||r==='rocket'};
+function legal(x,z){if(z<ZMIN+2||z>ZMAX)return false;const d=x-cx(z);if(d<(hovering()?-RIM-14:RIM-.1)||d>RIM+52)return false;if(S.unlocked<1&&z<-57)return false;
   for(const s of STANDS)if(Math.hypot(x-s.pos.x,z-s.pos.z)<2.6)return false;return true}
 const nearStand=()=>{const s=STANDS[curA].pos;return Math.hypot(P.pos.x-s.x,P.pos.z-s.z)<5.2};
 addEventListener('keydown',e=>{lastInput=performance.now();if(!playing)return;const k=e.key.toLowerCase();keys[k]=true;if(e.code==='Space')keys[' ']=true;
@@ -306,18 +307,28 @@ function frame(){
   const spd=speed()*(keys.shift?1.6:1);const wish=tmp.set(0,0,0).addScaledVector(fwd,mz).addScaledVector(right,mx);if(wish.lengthSq()>0)wish.normalize().multiplyScalar(spd);
   P.vel.x+=(wish.x-P.vel.x)*Math.min(1,dt*12);P.vel.z+=(wish.z-P.vel.z)*Math.min(1,dt*12);
   const nx=P.pos.x+P.vel.x*dt,nz=P.pos.z+P.vel.z*dt;if(legal(nx,P.pos.z))P.pos.x=nx;else P.vel.x=0;if(legal(P.pos.x,nz))P.pos.z=nz;else P.vel.z=0;
-  const gy=hAt(P.pos.x,P.pos.z);if(canMove&&keys[' ']&&P.onGround){P.vel.y=6.5;P.onGround=false}
-  P.vel.y-=18*dt;P.pos.y+=P.vel.y*dt;if(P.pos.y<=gy){P.pos.y=gy;P.vel.y=0;P.onGround=true}
-  const moving=Math.hypot(P.vel.x,P.vel.z);P.walk+=moving*dt*1.6;if(P.onGround&&moving>1&&P.walk-P.lastStep>1.6){P.lastStep=P.walk;step()}
+  // lost the ability to hover while over the canyon (new area, new ride): drift back to the rim
+  if(!legal(P.pos.x,P.pos.z)&&P.pos.z<=ZMAX&&P.pos.z>=ZMIN+2){P.pos.x=cx(P.pos.z)+RIM+.6;P.pos.y=hAt(P.pos.x,P.pos.z);P.vel.set(0,0,0);toast('Back to the rim: this ride can\u2019t hover here.')}
+  let gy=hAt(P.pos.x,P.pos.z);
+  if(hovering()){const d=Math.abs(P.pos.x-cx(P.pos.z));if(d<RIM)gy=Math.max(gy,LEVEL[areaAt(P.pos.z)]+3.3);const ty=gy+.9+Math.sin(t*2.2)*.08;P.pos.y+=(ty-P.pos.y)*Math.min(1,dt*6);P.vel.y=0;P.onGround=true}
+  else{if(canMove&&keys[' ']&&P.onGround){P.vel.y=6.5;P.onGround=false}
+  P.vel.y-=18*dt;P.pos.y+=P.vel.y*dt;if(P.pos.y<=gy){P.pos.y=gy;P.vel.y=0;P.onGround=true}}
+  const moving=Math.hypot(P.vel.x,P.vel.z);P.walk+=moving*dt*1.6;if(P.onGround&&moving>1&&P.walk-P.lastStep>1.6&&!rideType()){P.lastStep=P.walk;step()}
   const pa=areaAt(P.pos.z);if(pa!==curA)onArea(pa);
   // camera
   const bob=P.onGround?Math.sin(P.walk*2)*.04*Math.min(1,moving/4):0;
   if(ended){const k=Math.min(1,Math.max(0,endT)/8),Z=AZ[curA],px=APX[curA];camera.position.set(px+28-k*6,46+k*6,Z+26-k*4);camera.lookAt(cx(Z-14)-38,22+k*6,Z-16);character.visible=true;fpRig.visible=false}
-  else if(P.tp){lookDir(dir);camera.position.copy(P.pos).add(tmp.set(0,2.3,0)).addScaledVector(dir,-4.6);camera.position.y=Math.max(camera.position.y,hAt(camera.position.x,camera.position.z)+.4);camera.rotation.set(P.pitch-.12,P.yaw,0);character.visible=true;fpRig.visible=false}
-  else{camera.position.set(P.pos.x,P.pos.y+1.75+bob,P.pos.z);camera.rotation.set(P.pitch,P.yaw,0);character.visible=false;fpRig.visible=true;
+  equipRide();const riding=!!rideMesh,seat=riding?rideMesh.userData.seat:0;if(ended)fpRide.visible=false;
+  if(ended){}else if(P.tp){lookDir(dir);camera.position.copy(P.pos).add(tmp.set(0,2.3+seat,0)).addScaledVector(dir,riding?-6:-4.6);camera.position.y=Math.max(camera.position.y,hAt(camera.position.x,camera.position.z)+.4,Math.abs(camera.position.x-cx(camera.position.z))<RIM?LEVEL[areaAt(camera.position.z)]+6:-99);camera.rotation.set(P.pitch-.12,P.yaw,0);character.visible=true;fpRig.visible=false;fpRide.visible=false}
+  else{camera.position.set(P.pos.x,P.pos.y+1.75+seat*.8+(riding?0:bob),P.pos.z);camera.rotation.set(P.pitch,P.yaw,0);character.visible=false;fpRig.visible=!riding;fpRide.visible=riding;
     const kick=beam.visible?Math.sin(t*40)*.006:0;fpRig.position.set(.4+Math.sin(P.walk)*.012,-.4+bob*.5+kick,-.8+kick)}
-  character.position.copy(P.pos);character.rotation.y=P.yaw;const sw=Math.sin(P.walk*2)*Math.min(1,moving/3);
-  character.userData.legs.forEach((l,i)=>l.rotation.x=(i?-1:1)*sw*.6);character.userData.armL.rotation.x=-sw*.5;charArm.rotation.x=Math.PI/2+P.pitch;
+  // glow fades out when the camera is close above bright popcorn, so it doesn't wash out
+  if(typeof bloom!=='undefined'&&bloom){const cz=camera.position.z,over=Math.abs(camera.position.x-cx(cz))<RIM+4,near=over?Math.max(0,Math.min(1,(LEVEL[areaAt(cz)]+14-camera.position.y)/10)):0;bloom.strength=.36*(1-.8*near)}
+  character.position.copy(P.pos);character.position.y+=seat;character.rotation.y=P.yaw;const sw=riding?0:Math.sin(P.walk*2)*Math.min(1,moving/3);
+  character.userData.legs.forEach((l,i)=>{l.rotation.x=riding?-1.3:(i?-1:1)*sw*.6});if(tpTool)tpTool.visible=!riding;
+  rideG.visible=riding&&(P.tp||ended);if(riding){rideG.position.copy(P.pos);rideG.rotation.y=P.yaw;const U=rideMesh.userData;
+    if(U.wheels)U.wheels.forEach(w=>w.rotation.x-=moving*dt*2.6);if(U.pads)U.pads.forEach((p,i)=>{p.material.opacity=.55+.35*Math.sin(t*9+i)});
+    if(U.flames)U.flames.forEach(f=>{const s=.5+Math.min(1,moving/10)*.9+Math.random()*.15;f.scale.set(1,s,1)});if(mountTool)mountTool.rotation.x=Math.max(-.6,Math.min(.5,P.pitch))}character.userData.armL.rotation.x=-sw*.5;charArm.rotation.x=Math.PI/2+P.pitch;
   // cursor mode
   const cm=freeLook&&!locked;
   if(cm&&canMove&&CUR.in){const ex=Math.min(1,Math.max(0,CUR.x/innerWidth)),ey=Math.min(1,Math.max(0,CUR.y/innerHeight)),sp=2.6*settings.sens*dt,Z=.1;
@@ -333,7 +344,7 @@ function frame(){
   if(pr.dataset.t!==ptxt){pr.dataset.t=ptxt;pr.innerHTML=ptxt;pr.hidden=!ptxt}
   cr.classList.toggle('on',!!target);
   popTick(dt);digTick(dt);
-  if(beam.visible){(P.tp?tpTool:fpTool).userData.tip.getWorldPosition(tmp);const fx=TOOLFX[AREAS[curA].toolModel[st.L.pop]];const to=target.p;if(fx.sky)tmp.set(to.x+8,to.y+160,to.z-10);beam.position.copy(tmp).lerp(to,.5);const w=fx.sky?fx.w:fx.w*(P.tp?1:.22);beam.scale.set(w,tmp.distanceTo(to),w);beam.quaternion.setFromUnitVectors(UPV,tmp2.copy(to).sub(tmp).normalize());beam.material.color.setRGB(...fx.c);beam.material.opacity=fx.o+Math.sin(t*30)*.05}
+  if(beam.visible){(P.tp?(rideMesh?mountTool:tpTool):(rideMesh?fpMount:fpTool)).userData.tip.getWorldPosition(tmp);const fx=TOOLFX[AREAS[curA].toolModel[st.L.pop]];const to=target.p;if(fx.sky)tmp.set(to.x+8,to.y+160,to.z-10);beam.position.copy(tmp).lerp(to,.5);const w=fx.sky?fx.w:fx.w*(P.tp?1:.22);beam.scale.set(w,tmp.distanceTo(to),w);beam.quaternion.setFromUnitVectors(UPV,tmp2.copy(to).sub(tmp).normalize());beam.material.color.setRGB(...fx.c);beam.material.opacity=fx.o+Math.sin(t*30)*.05}
   // corn regrow
   for(const c of CORN){if(c.ready<1&&c.a===curA){if(c.regrow>0)c.regrow-=dt;else{c.grow=Math.min(1,c.grow+dt*1.5);setCob(c);if(c.grow>=1)c.ready=1}}}
   // economy (only while actively playing)
