@@ -14,7 +14,7 @@ const BASE={
   evoAt:[10,20,30,40],evoNames:['Shiny','Turbo','Golden','Cosmic'],evoMul:1.5
 };
 const AREAS=[
-  {id:'gulch',name:'Sunset Gulch',zN:64,zS:-62,Z:10,goal:2e9,goalTxt:'2,000,000,000',vm:1,cm:1,gk:25,
+  {id:'gulch',name:'Sunset Gulch',zN:64,zS:-62,Z:10,enterMsg:'',stand:{text:'POP SHOP',bg:'#ffd23a',fg:'#b8241a',stripe:'#e2362a',main:0xe2362a},goal:2e9,goalTxt:'2,000,000,000',vm:1,cm:1,gk:25,
    bands:[0xb8482c,0xd4663a,0xe98d55,0xc85436,0xf3b27a,0xae3f28,0xdc7a46],rimA:0x5a8a30,rimB:0x8f9a48,sand:0xd9a06a,floor:0x9a5a34,cob:0xffcf3a,husk:0x9cc25a,
    tools:['Magnifying glass','Hair dryer','Heat lamp','Microwave ray gun','Kettle cannon','Lava hose','Orbital laser','Pocket sun'],toolModel:[0,1,2,3,4,5,6,7],
    helpers:[['Popcorn cart','Pops away on the rim'],['Corn robot','Harvests and pops by itself'],['Crop duster','Bombs the canyon from above'],['Volcano vent','Erupts pure popcorn'],['Popcorn blimp','Rains popcorn from the sky']],helperModel:['cart','robot','duster','volcano','blimp'],
@@ -25,7 +25,7 @@ const AREAS=[
      {p:.37,t:'The balloon escaped!',s:'Popcorn reached the basket. It panicked.',fx:'balloon'},{p:.5,t:'Halfway up the walls',s:'The whole state smells like a movie theater.'},
      {p:.64,t:'Goodbye, giant cactus',s:'It died doing what it loved: standing there.'},{p:.76,t:'Canyon Lodge: snowed in',s:'Well, popcorned in.'},
      {p:.89,t:'The arch is buried',s:'The rim is in sight!'},{p:.96,t:'Almost overflowing',s:'One last push.'}]},
-  {id:'badlands',name:'Dinosaur Badlands',zN:-62,zS:-190,Z:-126,goal:1e11,goalTxt:'100,000,000,000',vm:40,cm:120,gk:40,
+  {id:'badlands',name:'Dinosaur Badlands',zN:-62,zS:-190,Z:-126,toolK:.3,welcome:2e5,enterMsg:'The rockslide is clearing. The Dinosaur Badlands are open. Follow the rim south.',stand:{text:'DINO POPS',bg:'#ffd23a',fg:'#2f6a3a',stripe:'#3f8a5a',main:0x3f8a5a},grassTint:0xe8d890,goal:1e11,goalTxt:'100,000,000,000',vm:40,cm:120,gk:40,
    bands:[0x8f7f8a,0xb8a38f,0x6f6574,0xd9c2a2,0x9e8070,0x5f5868,0xc4b0a0],rimA:0x8f9a52,rimB:0xb3a866,sand:0xcbb08a,floor:0x6a5a5a,cob:0xb46ae0,husk:0x7aa850,
    tools:['Flint and steel','Tar pit torch','Dino breath bellows','Lava lamp blaster','Meteor chunk','Geyser cannon','Volcano in a jar','Extinction button'],toolModel:[8,9,10,11,12,13,14,15],
    helpers:[['Popcorn raptor','Sprints to the edge and kicks popcorn in'],['Pterodactyl bomber','Dive-bombs the canyon'],['Triceratops popper','Headbutts kernels until they pop'],['Brachiosaurus','Sneezes popcorn across the canyon'],['Meteor shower','Hot rocks pop everything they hit']],helperModel:['raptor','ptero','trike','brachio','meteor'],
@@ -34,7 +34,20 @@ const AREAS=[
    finds:{kind:'Fossil',verb:'Dig up',hold:1.4,gk:4,items:['Raptor claw','Trilobite','Ammonite','T-rex tooth','Pterodactyl wing','Dino egg shard','Triceratops horn','Stegosaurus plate','Fossil fern','Mystery skull']},
    miles:[{p:.03,t:'Tar pit: sealed',s:'The mammoth inside says thanks.'},{p:.16,t:'The giant egg is buried',s:'Hope it was not about to hatch.'},{p:.3,t:'Ankle deep for a T-rex',s:'It would not have been able to reach anyway.'},
      {p:.43,t:'T-rex: re-extinct',s:'Gone again. Delicious this time.'},{p:.55,t:'Past halfway',s:'Paleontologists are furious.'},{p:.68,t:'The great ribcage is gone',s:'Something very big ate something very big.'},
-     {p:.85,t:'Fossil cliffs buried',s:'Future paleontologists will be very confused.'},{p:.96,t:'Almost to the rim',s:'One last push.'}]}
+     {p:.85,t:'Fossil cliffs buried',s:'Future paleontologists will be very confused.'},{p:.96,t:'Almost to the rim',s:'One last push.'}]},
+  {id:'frozen',name:'Frozen Night',PX:37,Z:-199,grassK:0,goal:5e13,goalTxt:'50,000,000,000,000',vm:1600,cm:9600,gk:60,night:1,toolK:.3,welcome:1e8,
+   enterMsg:'The avalanche is melting. Frozen Night is open. Head south around the bend.',
+   stand:{text:'COCOA CORN',bg:'#e8f6ff',fg:'#2a5ab8',stripe:'#5a8ad8',main:0x4a7ad8},grassTint:0xdff0ff,field:0xc8d4e4,
+   bands:[0x7a8fb8,0x9fb3d8,0x5f6f9a,0xc8d8f0,0x8a9cc8,0x4f5f8a,0xb0c4e8],rimA:0xf2f6ff,rimB:0xd6e2f2,sand:0xe6eef8,floor:0x4a5a8a,cob:0x7ad8ff,husk:0xd8f0ff,
+   tools:['Hand warmer','Hot cocoa mug','Campfire on a stick','Space heater','Reverse snowblower','Dragon puppet','Aurora wand','Sun in a snow globe'],toolModel:[16,17,18,19,20,21,22,23],
+   helpers:[['Penguin crew','Waddles over and flings popcorn in'],['Snowplow truck','Plows the rim and dumps popcorn over the edge'],['Snowmobile gang','Races around the bend popping as they go'],['Corn combine','Harvests frost corn and pops it on the spot'],['Aurora cannon','Fires popcorn through the northern lights']],helperModel:['penguin','plow','sled','combine','aurora'],
+   projects:[['Penguin union contract','Every helper works 20% harder',2.4e9,{help:1.2}],['Hot cocoa breaks','Every helper works 30% harder',7.8e9,{help:1.3}],['Igloo concert hall','Max Hype goes from ×2 to ×2.5',3e10,{hype:2.5}],['Hot butter pipeline','Popcorn sells for 25% more',1.2e11,{price:1.25}],
+     ['Snow day training','Every helper works 35% harder',3.9e11,{help:1.35}],['Northern lights show','Max Hype goes to ×3',1.5e12,{hype:3}],['Frost kernel mine','Every helper works 40% harder',4.8e12,{help:1.4}],['Polar popcorn export','Popcorn sells for 25% more',1.44e13,{price:1.25}]],
+   finds:{kind:'Frozen treasure',verb:'Chip out',hold:1.2,gk:5,items:['Frozen mitten','Lost snowboard','Ice skate','Penguin egg','Frozen fish','Yeti footprint','Tiny sled','Ice crown','Mammoth tusk','Snowman carrot']},
+   miles:[{p:.03,t:'The river froze. Then got buttered.',s:'Ice skating is cancelled.'},{p:.08,t:'First snowball fight: lost',s:'The popcorn always wins.'},{p:.13,t:'Igloo village: evacuated',s:'Everyone moved to the snack bar.'},{p:.19,t:'The penguins approve',s:'The highest honor in the Frozen Night.'},
+     {p:.25,t:'Waist deep for a yeti',s:'He seems pretty happy about it.'},{p:.31,t:'The icicles are dripping butter',s:'Nobody can explain this.'},{p:.37,t:'The skating rink is gone',s:'Figure eights in popcorn now.'},{p:.44,t:'Snow day declared',s:'School is cancelled. Forever.'},
+     {p:.5,t:'Halfway up the ice walls',s:'The northern lights are reflecting off butter.'},{p:.56,t:'The yeti went home',s:'He took a souvenir bucket.'},{p:.62,t:'The frozen mammoth is buried',s:'Out of the ice, into the popcorn.'},{p:.68,t:'Hot cocoa river',s:'Somebody had to try it.'},
+     {p:.75,t:'Giant snowman: buried to the nose',s:'His carrot is the last thing above the popcorn.'},{p:.81,t:'The pines are next',s:'Snow on top, popcorn below.'},{p:.88,t:'The frozen falls are covered',s:'A popcorn waterfall, finally.'},{p:.96,t:'Almost overflowing',s:'One last push.'}]}
 ];
 const UPKEYS=['pop','kpc','rad','bag','boots','price'];
 const UPCAT={pop:'Tools',kpc:'Harvest',rad:'Harvest',bag:'Harvest',boots:'Harvest',price:'Flavors'};

@@ -7,6 +7,7 @@ const LS='canyon-save-v3',OLDLS='canyon-save-v1';
 const freshArea=()=>({money:0,kern:0,fill:0,L:{pop:0,kpc:0,rad:0,bag:0,boots:0,price:0},own:[0,0,0,0,0],hu:[0,0,0,0,0],miles:0,done:false,found:[],entered:false,pj:0});
 const fresh=()=>({v:3,gk:0,perks:{},unlocked:0,areas:AREAS.map(freshArea),time:0,pos:null,vet:0,ended:false,t:Date.now()});
 let S=fresh();
+const ST=(()=>{const d={popped:0,harv:0,earned:0,time:0,hypeBest:0,maxHype:0,gold:0,torn:0,jumps:0,ride:0,coop:0,bought:0};try{const o=JSON.parse(localStorage.getItem('canyon-stats-v1')||'{}');for(const k in d)if(typeof o[k]==='number'&&isFinite(o[k]))d[k]=o[k];d.ach=Array.isArray(o.ach)?o.ach.filter(x=>typeof x==='string'):[]}catch(e){d.ach=[]}return d})();
 const CO={role:null,C:{p:AREAS.map(()=>0),m:AREAS.map(()=>0)},req(){},guestLive(){return false},areas(a){return[a]},tick(){},pub(){}};
 function norm(x){const s=fresh();if(!x||typeof x!=='object'||x.v!==3)return s;
   s.gk=Math.max(0,+x.gk||0);s.unlocked=Math.max(0,Math.min(AREAS.length-1,Math.floor(+x.unlocked||0)));s.time=Math.max(0,+x.time||0);s.vet=+x.vet||0;s.ended=!!x.ended;s.t=+x.t||Date.now();
@@ -16,6 +17,8 @@ function norm(x){const s=fresh();if(!x||typeof x!=='object'||x.v!==3)return s;
     for(const k of UPKEYS)d.L[k]=Math.max(0,Math.min(BASE[k].val.length-1,Math.floor(+(o.L&&o.L[k])||0)));
     d.own=d.own.map((_,i)=>Math.max(0,Math.floor(+(o.own&&o.own[i])||0)));d.hu=d.hu.map((_,i)=>Math.max(0,Math.min(3,Math.floor(+(o.hu&&o.hu[i])||0))));
     d.pj=Math.max(0,Math.min(AREAS[a].projects.length,Math.floor(+o.pj||0)));d.found=Array.isArray(o.found)?o.found.filter(n=>Number.isInteger(n)&&n>=0&&n<AREAS[a].finds.items.length):[];return d});
+  // a save that 'finished' before newer areas existed: open the next area and keep playing
+  const done=s.areas.map(d=>d.done);for(let a=0;a+1<AREAS.length;a++)if(done[a])s.unlocked=Math.max(s.unlocked,a+1);if(s.ended&&!done[AREAS.length-1])s.ended=false;
   return s}
 const perk=id=>S.perks[id]||0;
 let curA=0;const curArea=()=>curA,A_=()=>S.areas[curA];
@@ -33,12 +36,12 @@ const HY={v:0,last:-99,team:0};
 const hypeLvl=()=>Math.max(HY.v,HY.team);
 const hypeMul=a=>1+(hypeMax(a)-1)*hypeLvl();
 const busy=()=>{HY.last=performance.now()/1000};
-function hypeTick(dt){const idle=performance.now()/1000-HY.last;if(idle<.5)HY.v=Math.min(1,HY.v+dt/6);else if(idle>1.5)HY.v=Math.max(0,HY.v-dt/4)}
+function hypeTick(dt){const idle=performance.now()/1000-HY.last;if(idle<.5)HY.v=Math.min(1,HY.v+dt/6);else if(idle>1.5)HY.v=Math.max(0,HY.v-dt/4);if(HY.v>=1){HY.streak=(HY.streak||0)+dt;if(HY.streak>ST.hypeBest)ST.hypeBest=HY.streak;if(!HY.wasMax)ST.maxHype++;HY.wasMax=1}else{HY.streak=0;HY.wasMax=0}}
 const price=(a=curA)=>val('price',a)*PM()*pjMul(a,'price');
 const evoStage=n=>BASE.evoAt.filter(x=>n>=x).length;
 const helperRate=(a,i)=>BASE.help[i].r*AREAS[a].vm*Math.pow(2,S.areas[a].hu[i])*Math.pow(BASE.evoMul,evoStage(S.areas[a].own[i]))*(1+.15*perk('union'))*pjMul(a,'help');
 const autoRate=(a=curA)=>S.areas[a].own.reduce((s,n,i)=>s+n*helperRate(a,i),0)*hypeMul(a);
-const upCost=(k,a=curA)=>BASE[k].cost[S.areas[a].L[k]+1]*AREAS[a].cm;
+const upCost=(k,a=curA)=>BASE[k].cost[S.areas[a].L[k]+1]*AREAS[a].cm*(k==='pop'&&AREAS[a].toolK?AREAS[a].toolK:1);
 const helpCost=(i,a=curA)=>BASE.help[i].c*AREAS[a].cm*Math.pow(1.3,S.areas[a].own[i]);
 const hupCost=(i,a=curA)=>BASE.help[i].c*AREAS[a].cm*BASE.hupCost[S.areas[a].hu[i]];
 const perkCost=p=>p.base*(perk(p.id)+1);
@@ -80,7 +83,8 @@ function addGK(n,why){S.gk+=n;dirty=true}
 const P={pos:new T.Vector3(APX[0]+2.5,0,AZ[0]),vel:new T.Vector3(),yaw:Math.PI/2,pitch:-.18,onGround:true,tp:false,walk:0,lastStep:0};P.pos.y=hAt(P.pos.x,P.pos.z);
 const keys={};let locked=false,freeLook=false,mouseDown=false,shopOpen=false,ended=false,lastInput=performance.now();
 const hovering=()=>{const r=rideType();return r==='hover'||r==='rocket'};
-function legal(x,z){if(z<ZMIN+2||z>ZMAX)return false;const d=x-cx(z);if(d<(hovering()?-RIM-14:RIM-.1)||d>RIM+52)return false;if(S.unlocked<1&&z<-57)return false;
+function legal(x,z){const p=W2P(x,z),s=p.s,d=p.d;if(s<0)return false;const a=areaAtS(s);if(a>=AREAS.length||a>S.unlocked)return false;
+  if(d<(hovering()?-RIM-14:RIM-.1)||d>RIM+56)return false;if(s>SB[S.unlocked+1]-5)return false;
   for(const s of STANDS)if(Math.hypot(x-s.pos.x,z-s.pos.z)<2.6)return false;return true}
 const nearStand=()=>{const s=STANDS[curA].pos;return Math.hypot(P.pos.x-s.x,P.pos.z-s.z)<5.2};
 addEventListener('keydown',e=>{lastInput=performance.now();if(!playing)return;const k=e.key.toLowerCase();keys[k]=true;if(e.code==='Space')keys[' ']=true;
@@ -120,7 +124,7 @@ function findTarget(){eye.copy(P.pos);eye.y+=1.75;lookDir(dir);if(freeLook&&!loc
   for(let i=0;i<CORN.length;i++){const c=CORN[i];if(c.a!==a||c.ready<1)continue;const dx=c.cx-eye.x,dz=c.cz-eye.z;if(dx*dx+dz*dz>reach*reach)continue;tmp.set(dx,c.cy-eye.y,dz);const L=tmp.length();if(L>reach)continue;const k=tmp.dot(dir)/L+(i===EV.gold?.025:0);if(k>bc){bc=k;best=i}}
   if(best>=0)return{type:'corn',i:best};
   const range=BASE.pop.range[A_().L.pop];
-  const cast=d0=>{for(let s=1.5;s<=range;s+=.5){tmp.copy(eye).addScaledVector(d0,s);if(areaAt(tmp.z)!==a)break;const d=Math.abs(tmp.x-cx(tmp.z));if(tmp.y<hAt(tmp.x,tmp.z)-.2&&d>=RIM-.5)break;if(d<RIM-1.2&&tmp.y>LEVEL[a]+.5)return{type:'canyon',p:tmp.clone().addScaledVector(d0,1.2)}}return null};
+  const cast=d0=>{for(let s=1.5;s<=range;s+=.5){tmp.copy(eye).addScaledVector(d0,s);if(areaAt(tmp.x,tmp.z)!==a)break;const d=cDist(tmp.x,tmp.z);if(tmp.y<hAt(tmp.x,tmp.z)-.2&&d>=RIM-.5)break;if(d<RIM-1.2&&tmp.y>LEVEL[a]+.5)return{type:'canyon',p:tmp.clone().addScaledVector(d0,1.2)}}return null};
   let hit=dir.y<=.25?cast(dir):null;
   // looking up a bit (not straight up): aim at the canyon in the direction you're facing
   if(!hit&&dir.y<.8){const fl=aimTmp.set(dir.x,0,dir.z);if(fl.lengthSq()>1e-4){fl.normalize();for(const dy of [0,-.12,-.3]){const d2=aimTmp2.set(fl.x,dy,fl.z).normalize();hit=cast(d2);if(hit)break}}}
@@ -128,13 +132,13 @@ function findTarget(){eye.copy(P.pos);eye.y+=1.75;lookDir(dir);if(freeLook&&!loc
 const aimTmp=new T.Vector3(),aimTmp2=new T.Vector3();
 function screenOf(p){const v=tmp2.copy(p).project(camera);if(v.z>1)return null;return{x:(v.x+1)/2*innerWidth,y:(1-v.y)/2*innerHeight}}
 function clickAct(){if(!target)return;if(target.type==='corn')harvest(target.i);if(target.type==='find'&&!AREAS[curA].finds.hold)collect(target.f)}
-function harvest(i){busy();if(i===EV.gold){const c=CORN[i];c.ready=0;c.grow=0;c.regrow=14;setCob(c);if(CO.role==='guest'){CO.req({k:'gold'});CO.goldTaken=i;const st=A_();st.kern=Math.max(st.kern,bagCap());EV.gold=-1;goldCob.visible=false;banner('GOLDEN COB!','A full bag of kernels, and a pile of money for the team',1);fanfare();for(let j=0;j<20;j++)spawnPop(tmp.set(c.cx,c.cy,c.cz),new T.Vector3((Math.random()-.5)*5,3+Math.random()*4,(Math.random()-.5)*5),.6);return}goldHarvest();return}
+function harvest(i){busy();if(i===EV.gold){const c=CORN[i];c.ready=0;c.grow=0;c.regrow=14;setCob(c);if(CO.role==='guest'){CO.req({k:'gold'});ST.gold++;CO.goldTaken=i;const st=A_();st.kern=Math.max(st.kern,bagCap());EV.gold=-1;goldCob.visible=false;banner('GOLDEN COB!','A full bag of kernels, and a pile of money for the team',1);fanfare();for(let j=0;j<20;j++)spawnPop(tmp.set(c.cx,c.cy,c.cz),new T.Vector3((Math.random()-.5)*5,3+Math.random()*4,(Math.random()-.5)*5),.6);return}goldHarvest();return}
   const st=A_(),cap=bagCap();if(st.kern>=cap){toast('Your bag is full! Go pop it over the canyon.');return}
   const R=BASE.rad.val[st.L.rad],c0=CORN[i];const list=[i];if(R>0)CORN.forEach((c,j)=>{if(j!==i&&j!==EV.gold&&c.a===c0.a&&c.ready>=1&&Math.hypot(c.x-c0.x,c.z-c0.z)<=R)list.push(j)});
   let got=0;const per=kpc(),regrow=(12+Math.random()*4)*(1-.12*perk('thumb'));
   for(const j of list){if(st.kern+got>=cap)break;const c=CORN[j];c.ready=0;c.grow=0;c.regrow=regrow;setCob(c);got+=per;
     if(list.length<40||Math.random()<.2)spawnPop(tmp.set(c.cx,c.cy,c.cz),new T.Vector3((Math.random()-.5)*2,2+Math.random()*2,(Math.random()-.5)*2),.25)}
-  got=Math.min(got,cap-st.kern);st.kern+=got;dirty=true;crunch();
+  got=Math.min(got,cap-st.kern);st.kern+=got;ST.harv+=got;dirty=true;crunch();
   const s=screenOf(tmp.set(c0.cx,c0.cy+.4,c0.cz));if(s)floatAt(s.x,s.y,'+'+fmt(got)+' kernels','k');
   if(st.kern>=cap)toast('Bag full! Head to the canyon edge and hold click to pop.')}
 function collect(f,who){const A=AREAS[f.a],st=S.areas[f.a];if(st.found.includes(f.i))return;
@@ -148,7 +152,7 @@ function digTick(dt){const f=target&&target.type==='find'?target.f:null;if(f&&mo
 function popTick(dt){const st=A_();
   const active=mouseDown&&target&&target.type==='canyon'&&st.kern>0&&!shopOpen&&!ended;beam.visible=active;if(!active)return;busy();
   const n=Math.min(st.kern,popRate()*dt+popAcc);const whole=Math.floor(n);popAcc=n-whole;if(whole<=0)return;
-  st.kern-=whole;st.fill+=whole;const earn=whole*price();st.money+=earn;dirty=true;if(CO.role==='guest'){CO.C.p[curA]+=whole;CO.C.m[curA]+=earn}
+  st.kern-=whole;st.fill+=whole;const earn=whole*price();st.money+=earn;ST.popped+=whole;ST.earned+=earn;dirty=true;if(CO.role==='guest'){CO.C.p[curA]+=whole;CO.C.m[curA]+=earn}
   popVis+=Math.min(whole/AREAS[curA].vm*.6,70*dt);
   while(popVis>=1){popVis--;const p=target.p;spawnPop(tmp.set(p.x+(Math.random()-.5)*1.2,p.y+(Math.random()-.5)*1.2,p.z+(Math.random()-.5)*1.2),new T.Vector3((Math.random()-.5)*4+dir.x*3,1+Math.random()*4,(Math.random()-.5)*4+dir.z*3),1,true);popSnd(.8)}
   if(Math.random()<.15)flash(target.p,1);earnAcc+=earn}
@@ -194,6 +198,7 @@ function doBuy(r){const a=r.a;
 $('shopBody').addEventListener('click',e=>{const b=e.target.closest('[data-c],[data-g]');if(!b)return;let r;
   if(b.dataset.perk)r={k:'perk',id:b.dataset.perk};else if(b.dataset.up)r={k:'up',key:b.dataset.up};else if(b.dataset.help)r={k:'help',i:+b.dataset.help};else if(b.dataset.hup)r={k:'hup',i:+b.dataset.hup};else if(b.dataset.proj)r={k:'proj',i:+b.dataset.proj};else return;r.a=curA;
   const poor=b.dataset.g?+b.dataset.g>S.gk:+b.dataset.c>A_().money;if(poor){toast(b.dataset.perk?'Not enough Golden Kernels yet':'Not enough money yet');return}
+  ST.bought++;
   if(CO.role==='guest'){CO.req(r);ding(true);b.classList.add('poor');return}
   const m=doBuy(r);if(m===null){toast('Not enough money yet');return}if(m)toast(m);ding(true);dirty=true;save();drawShop()});
 
@@ -217,7 +222,7 @@ let resetArm=0;$('reset').addEventListener('click',()=>{if(!resetArm){resetArm=1
 const EV={next:80,gold:-1,goldT:0,torn:null,tornT:0};
 function startEvent(){const pick=['gold','tornado','butter'][Math.floor(Math.random()*3)];
   if(pick==='gold'){const ready=CORN.map((c,i)=>i).filter(i=>CORN[i].a===curA&&CORN[i].ready>=1);if(!ready.length)return startButter();const i=ready[Math.floor(Math.random()*ready.length)];EV.gold=i;EV.goldT=40;const c=CORN[i];goldCob.position.set(c.cx,c.cy,c.cz);goldCob.rotation.y=c.ry;goldCob.visible=true;c.grow=.001;setCob(c);banner('A golden cob!','It is glowing somewhere in the cornfield. Harvest it.');ding(true)}
-  else if(pick==='tornado'){let x,z,tries=0;do{const an=Math.random()*6.28,d=9+Math.random()*8;x=P.pos.x+Math.cos(an)*d;z=P.pos.z+Math.sin(an)*d;tries++}while((!legal(x,z)||areaAt(z)!==curA)&&tries<40);if(!legal(x,z))return startButter();
+  else if(pick==='tornado'){let x,z,tries=0;do{const an=Math.random()*6.28,d=9+Math.random()*8;x=P.pos.x+Math.cos(an)*d;z=P.pos.z+Math.sin(an)*d;tries++}while((!legal(x,z)||areaAt(x,z)!==curA)&&tries<40);if(!legal(x,z))return startButter();
     torn.position.set(x,hAt(x,z),z);torn.visible=true;EV.torn={vx:(Math.random()-.5)*2,vz:(Math.random()-.5)*2};EV.tornT=25;banner('Popcorn tornado!','Run into it to pop three times faster.');ding(true)}
   else startButter()}
 function startButter(){BUFF.butter=20;rain.visible=true;banner('Butter rain!','Everything pays double for 20 seconds.');fanfare()}
@@ -225,12 +230,12 @@ function events(dt,t){
   for(const k in BUFF)if(BUFF[k]>0)BUFF[k]=Math.max(0,BUFF[k]-dt);
   if(BUFF.butter<=0)rain.visible=false;
   if(rain.visible){for(let i=0;i<RAINN;i++){let y=rainP[i*3+1]-dt*9;if(y<0)y=20;rainP[i*3+1]=y}rain.position.set(P.pos.x,P.pos.y,P.pos.z);rainG.attributes.position.needsUpdate=true}
-  if(CO.role==='guest'){if(EV.gold>=0)goldCob.userData.sp.scale.setScalar(1.6+Math.sin(t*6)*.4);if(torn.visible){tornSpin(t);if(Math.hypot(torn.position.x-P.pos.x,torn.position.z-P.pos.z)<2.4){CO.tornTaken=1;CO.req({k:'torn'});torn.visible=false;BUFF.tornado=15;banner('Tornado power!','You pop three times faster for 15 seconds.');fanfare()}}}
+  if(CO.role==='guest'){if(EV.gold>=0)goldCob.userData.sp.scale.setScalar(1.6+Math.sin(t*6)*.4);if(torn.visible){tornSpin(t);if(Math.hypot(torn.position.x-P.pos.x,torn.position.z-P.pos.z)<2.4){CO.tornTaken=1;CO.req({k:'torn'});torn.visible=false;BUFF.tornado=15;ST.torn++;banner('Tornado power!','You pop three times faster for 15 seconds.');fanfare()}}}
   else{
   if(EV.gold>=0){EV.goldT-=dt;goldCob.userData.sp.scale.setScalar(1.6+Math.sin(t*6)*.4);if(EV.goldT<=0||CORN[EV.gold].a!==curA)endGold()}
   if(torn.visible){EV.tornT-=dt;const u=EV.torn;let nx=torn.position.x+u.vx*dt,nz=torn.position.z+u.vz*dt;if(!legal(nx,nz)){u.vx*=-1;u.vz*=-1}else{torn.position.set(nx,hAt(nx,nz),nz)}
     tornSpin(t);
-    if(Math.hypot(torn.position.x-P.pos.x,torn.position.z-P.pos.z)<2.4){torn.visible=false;BUFF.tornado=15;banner('Tornado power!','You pop three times faster for 15 seconds.');fanfare()}else if(EV.tornT<=0)torn.visible=false}
+    if(Math.hypot(torn.position.x-P.pos.x,torn.position.z-P.pos.z)<2.4){torn.visible=false;BUFF.tornado=15;ST.torn++;banner('Tornado power!','You pop three times faster for 15 seconds.');fanfare()}else if(EV.tornT<=0)torn.visible=false}
   if(EV.gold<0&&!torn.visible&&BUFF.butter<=0){EV.next-=dt;if(EV.next<=0&&A_().fill>=50){EV.next=(90+Math.random()*60)*(1-.1*perk('lucky'));startEvent()}}}
   const b=$('buff');const txt=BUFF.tornado>0?`Tornado power: 3x popping · ${Math.ceil(BUFF.tornado)}s`:BUFF.butter>0?`Butter rain: double money · ${Math.ceil(BUFF.butter)}s`:'';if(b.dataset.t!==txt){b.dataset.t=txt;$('bufftxt').textContent=txt;b.hidden=!txt}}
 function tornSpin(t){const im=torn.userData.im;for(let i=0;i<70;i++){const h=(i/70)*7,an=t*(4+i%5)+i*1.7,r=.5+h*.3;dmy.position.set(Math.cos(an)*r,h+Math.sin(t*3+i)*.2,Math.sin(an)*r);dmy.rotation.set(an,an*.7,0);dmy.scale.setScalar(.9);dmy.updateMatrix();im.setMatrixAt(i,dmy.matrix)}im.instanceMatrix.needsUpdate=true}
@@ -239,18 +244,17 @@ function evoParty(a,i){const sg=evoStage(S.areas[a].own[i]),A=AREAS[a],n=A.helpe
   banner(`${BASE.evoNames[sg-1].toUpperCase()} ${n.toUpperCase()}S!`,`Your ${n.toLowerCase()}s evolved and make 1.5× as much.${BASE.evoAt[sg]?` Next evolution at ${BASE.evoAt[sg]}.`:' Fully evolved!'}`);fanfare();
   (HV[a][id]||[]).forEach(o=>{flash(o.position,1.6);for(let j=0;j<10;j++)spawnPop(tmp.copy(o.position).add(new T.Vector3(0,2,0)),new T.Vector3((Math.random()-.5)*7,4+Math.random()*5,(Math.random()-.5)*7),.9)})}
 function goldFor(who){if(EV.gold<0)return;const a=CORN[EV.gold].a,st=S.areas[a];const inc=(autoRate(a)+popRate())*val('price',a);const v=Math.max(2000*AREAS[a].cm,inc*20)*PM();st.money+=v;endGold();addGK(1);banner(`${who} got the GOLDEN COB!`,`+${money$(v)} for the team`,1);fanfare()}
-function goldHarvest(){const st=A_();const inc=(autoRate()+popRate())*val('price');const v=Math.max(2000*AREAS[curA].cm,inc*20)*PM();st.money+=v;st.kern=Math.max(st.kern,bagCap());EV.gold=-1;goldCob.visible=false;addGK(1);
+function goldHarvest(){ST.gold++;const st=A_();const inc=(autoRate()+popRate())*val('price');const v=Math.max(2000*AREAS[curA].cm,inc*20)*PM();st.money+=v;st.kern=Math.max(st.kern,bagCap());EV.gold=-1;goldCob.visible=false;addGK(1);
   banner('GOLDEN COB!',`+${money$(v)} and a full bag of kernels`,1);fanfare();for(let i=0;i<20;i++)spawnPop(goldCob.position,new T.Vector3((Math.random()-.5)*5,3+Math.random()*4,(Math.random()-.5)*5),.6)}
 
 // ---------- areas, milestones, endings ----------
 function onArea(a){curA=a;toolKey='';equip();relayout(a);endGold();torn.visible=false;const st=A_();
-  if(!st.entered){st.entered=true;const hs=CO.role==='guest'?0:headStart(a);if(hs){st.money+=hs}if(CO.role==='guest')CO.req({k:'enter',a});if(a>0){banner(`Welcome to the ${AREAS[a].name}`,hs?`Head start: ${money$(hs)} to spend. Fresh tools, new corn, new helpers.`:'Fresh tools, new corn, new helpers. Your perks came with you.');fanfare()}dirty=true}
+  if(!st.entered){st.entered=true;const hs=CO.role==='guest'?0:headStart(a)+(AREAS[a].welcome||0);if(hs){st.money+=hs}if(CO.role==='guest')CO.req({k:'enter',a});if(a>0){banner(`Welcome to the ${AREAS[a].name}`,hs?`Welcome kit: ${money$(hs)} to spend. Fresh tools, new corn, new helpers.`:'Fresh tools, new corn, new helpers. Your perks came with you.');fanfare()}dirty=true}
   if(shopOpen)drawShop()}
 function checkMiles(a=curA){const st=S.areas[a],A=AREAS[a],p=pv(a);
   while(st.miles<A.miles.length&&p>=A.miles[st.miles].p){const m=A.miles[st.miles];st.miles++;banner(m.t,m.s,2);addGK(2);fanfare();dirty=true;if(m.fx==='balloon')balloonLift()}
   if(!st.done&&st.fill>=A.goal){st.done=true;addGK(A.gk);dirty=true;
-    if(a+1<AREAS.length){S.unlocked=Math.max(S.unlocked,a+1);banner(`${A.name}: FULL!`,`The rockslide is clearing. The ${AREAS[a+1].name} are open. Follow the rim south.`,A.gk);boom();slide.t=0;
-      slide.rocks.forEach(r=>r.userData.v.set((Math.random()-.5)*14-10,8+Math.random()*10,(Math.random()-.5)*10))}
+    if(a+1<AREAS.length){S.unlocked=Math.max(S.unlocked,a+1);banner(`${A.name}: FULL!`,AREAS[a+1].enterMsg,A.gk);boom();openGate(a+1)}
     else startEnding();save()}}
 function balloonLift(){if(balloon.visible&&balloon.userData.lift<0){balloon.userData.lift=0;balloon.userData.tether.visible=false}}
 let endT=-1;
@@ -272,11 +276,12 @@ function newGame(){const vet=S.vet;S=fresh();S.vet=vet;loaded=true;
   resetBalloon();resetSlide();
   for(const k in BUFF)BUFF[k]=0;torn.visible=false;endGold();EV.next=80;
   P.pos.set(APX[0]+2.5,hAt(APX[0]+2.5,AZ[0]),AZ[0]);P.yaw=Math.PI/2;P.pitch=-.18;applyWorld();onArea(0);dirty=true;save();if(playing)lockPointer()}
+// the ending's frame of reference: the middle of the area's canyon, pointing toward the mesa (n) and along the canyon (t)
+const MOOD={k:0};const EF={};function endFrame(){P2W(S_MID[curA],0,EF);EF.tx=-EF.nz;EF.tz=EF.nx;return EF}
 function resetBalloon(){balloon.visible=true;balloon.userData.lift=-1;balloon.userData.tether.visible=true;balloon.position.set(cx(30)-3,10.5,30)}
-function applyWorld(){if(S.unlocked<1&&!slide.on)resetSlide();if(balloon.userData.lift>=0)resetBalloon();AREAS.forEach((A,a)=>{LEVEL[a]=S.areas[a].done?Math.max(levelOf(pv(a)),30.2):levelOf(pv(a))});
+function applyWorld(){GATES.forEach((G,i)=>{if(!G)return;if(S.unlocked<i){if(!G.on||G.t>=0)resetGate(G)}else hideGate(G)});if(balloon.userData.lift>=0)resetBalloon();AREAS.forEach((A,a)=>{LEVEL[a]=S.areas[a].done?Math.max(levelOf(pv(a)),30.2):levelOf(pv(a))});
   FINDS.forEach(f=>{f.g.visible=!S.areas[f.a].found.includes(f.i)});
   balloon.visible=!AREAS[0].miles.slice(0,S.areas[0].miles).some(m=>m.fx==='balloon');
-  if(S.unlocked>=1){slide.on=false;slide.rocks.forEach(r=>r.visible=false);slide.sign.forEach(o=>o.visible=false)}
   syncHelpers();toolKey='';equip();relayout(curA)}
 
 // ---------- start screen ----------
@@ -299,7 +304,7 @@ function frame(){
   requestAnimationFrame(frame);const dt=Math.min(.1,clock.getDelta());t+=dt;timeU.value=t;frameN++;if(frameN%2===0)renderer.shadowMap.needsUpdate=true;perf(dt);
   const paused=playing&&!$('pause').hidden;const live=playing&&!paused&&!ended;
   if(live&&performance.now()-lastInput>150000&&!shopOpen)showPause('Paused because you seemed to be away. Everything waits for you.');
-  if(live&&!S.ended)S.time+=dt;
+  if(live&&!S.ended)S.time+=dt;if(live){ST.time+=dt;if(rideType()&&Math.hypot(P.vel.x,P.vel.z)>1)ST.ride+=dt}
   // movement
   const canMove=live&&!shopOpen;
   fwd.set(-Math.sin(P.yaw),0,-Math.cos(P.yaw));right.set(Math.cos(P.yaw),0,-Math.sin(P.yaw));
@@ -308,22 +313,22 @@ function frame(){
   P.vel.x+=(wish.x-P.vel.x)*Math.min(1,dt*12);P.vel.z+=(wish.z-P.vel.z)*Math.min(1,dt*12);
   const nx=P.pos.x+P.vel.x*dt,nz=P.pos.z+P.vel.z*dt;if(legal(nx,P.pos.z))P.pos.x=nx;else P.vel.x=0;if(legal(P.pos.x,nz))P.pos.z=nz;else P.vel.z=0;
   // lost the ability to hover while over the canyon (new area, new ride): drift back to the rim
-  if(!legal(P.pos.x,P.pos.z)&&P.pos.z<=ZMAX&&P.pos.z>=ZMIN+2){P.pos.x=cx(P.pos.z)+RIM+.6;P.pos.y=hAt(P.pos.x,P.pos.z);P.vel.set(0,0,0);toast('Back to the rim: this ride can\u2019t hover here.')}
+  if(!legal(P.pos.x,P.pos.z)&&W2P(P.pos.x,P.pos.z).s>=0&&areaAtS(PW.s)<=S.unlocked&&PW.d<RIM){P2W(PW.s,RIM+.6,RO);P.pos.x=RO.x;P.pos.z=RO.z;P.pos.y=hAt(P.pos.x,P.pos.z);P.vel.set(0,0,0);toast('Back to the rim: this ride can\u2019t hover here.')}
   let gy=hAt(P.pos.x,P.pos.z);
-  if(hovering()){const d=Math.abs(P.pos.x-cx(P.pos.z));if(d<RIM)gy=Math.max(gy,LEVEL[areaAt(P.pos.z)]+3.3);const ty=gy+.9+Math.sin(t*2.2)*.08;P.pos.y+=(ty-P.pos.y)*Math.min(1,dt*6);P.vel.y=0;P.onGround=true}
-  else{if(canMove&&keys[' ']&&P.onGround){P.vel.y=6.5;P.onGround=false}
+  if(hovering()){const d=cDist(P.pos.x,P.pos.z);if(d<RIM)gy=Math.max(gy,LEVEL[Math.min(AREAS.length-1,areaAt(P.pos.x,P.pos.z))]+3.3);const ty=gy+.9+Math.sin(t*2.2)*.08;P.pos.y+=(ty-P.pos.y)*Math.min(1,dt*6);P.vel.y=0;P.onGround=true}
+  else{if(canMove&&keys[' ']&&P.onGround){P.vel.y=6.5;P.onGround=false;ST.jumps++}
   P.vel.y-=18*dt;P.pos.y+=P.vel.y*dt;if(P.pos.y<=gy){P.pos.y=gy;P.vel.y=0;P.onGround=true}}
   const moving=Math.hypot(P.vel.x,P.vel.z);P.walk+=moving*dt*1.6;if(P.onGround&&moving>1&&P.walk-P.lastStep>1.6&&!rideType()){P.lastStep=P.walk;step()}
-  const pa=areaAt(P.pos.z);if(pa!==curA)onArea(pa);
+  const pa=Math.min(AREAS.length-1,areaAt(P.pos.x,P.pos.z));if(pa!==curA)onArea(pa);
   // camera
   const bob=P.onGround?Math.sin(P.walk*2)*.04*Math.min(1,moving/4):0;
-  if(ended){const k=Math.min(1,Math.max(0,endT)/8),Z=AZ[curA],px=APX[curA];camera.position.set(px+28-k*6,46+k*6,Z+26-k*4);camera.lookAt(cx(Z-14)-38,22+k*6,Z-16);character.visible=true;fpRig.visible=false}
+  if(ended){const k=Math.min(1,Math.max(0,endT)/8),E=endFrame();camera.position.set(E.x+E.nx*(57-k*6)+E.tx*(26-k*4),46+k*6,E.z+E.nz*(57-k*6)+E.tz*(26-k*4));camera.lookAt(E.x-E.nx*38-E.tx*16,22+k*6,E.z-E.nz*38-E.tz*16);character.visible=true;fpRig.visible=false}
   equipRide();const riding=!!rideMesh,seat=riding?rideMesh.userData.seat:0;if(ended)fpRide.visible=false;
-  if(ended){}else if(P.tp){lookDir(dir);camera.position.copy(P.pos).add(tmp.set(0,2.3+seat,0)).addScaledVector(dir,riding?-6:-4.6);camera.position.y=Math.max(camera.position.y,hAt(camera.position.x,camera.position.z)+.4,Math.abs(camera.position.x-cx(camera.position.z))<RIM?LEVEL[areaAt(camera.position.z)]+6:-99);camera.rotation.set(P.pitch-.12,P.yaw,0);character.visible=true;fpRig.visible=false;fpRide.visible=false}
+  if(ended){}else if(P.tp){lookDir(dir);camera.position.copy(P.pos).add(tmp.set(0,2.3+seat,0)).addScaledVector(dir,riding?-6:-4.6);camera.position.y=Math.max(camera.position.y,hAt(camera.position.x,camera.position.z)+.4,cDist(camera.position.x,camera.position.z)<RIM?LEVEL[Math.min(AREAS.length-1,areaAt(camera.position.x,camera.position.z))]+6:-99);camera.rotation.set(P.pitch-.12,P.yaw,0);character.visible=true;fpRig.visible=false;fpRide.visible=false}
   else{camera.position.set(P.pos.x,P.pos.y+1.75+seat*.8+(riding?0:bob),P.pos.z);camera.rotation.set(P.pitch,P.yaw,0);character.visible=false;fpRig.visible=!riding;fpRide.visible=riding;
     const kick=beam.visible?Math.sin(t*40)*.006:0;fpRig.position.set(.4+Math.sin(P.walk)*.012,-.4+bob*.5+kick,-.8+kick)}
   // glow fades out when the camera is close above bright popcorn, so it doesn't wash out
-  if(typeof bloom!=='undefined'&&bloom){const cz=camera.position.z,over=Math.abs(camera.position.x-cx(cz))<RIM+4,near=over?Math.max(0,Math.min(1,(LEVEL[areaAt(cz)]+14-camera.position.y)/10)):0;bloom.strength=.36*(1-.8*near)}
+  if(typeof bloom!=='undefined'&&bloom){const cz=camera.position.z,over=cDist(camera.position.x,cz)<RIM+4,near=over?Math.max(0,Math.min(1,(LEVEL[Math.min(AREAS.length-1,areaAt(camera.position.x,cz))]+14-camera.position.y)/10)):0;bloom.strength=.36*(1-.8*near)}
   character.position.copy(P.pos);character.position.y+=seat;character.rotation.y=P.yaw;const sw=riding?0:Math.sin(P.walk*2)*Math.min(1,moving/3);
   character.userData.legs.forEach((l,i)=>{l.rotation.x=riding?-1.3:(i?-1:1)*sw*.6});if(tpTool)tpTool.visible=!riding;
   rideG.visible=riding&&(P.tp||ended);if(riding){rideG.position.copy(P.pos);rideG.rotation.y=P.yaw;const U=rideMesh.userData;
@@ -356,20 +361,22 @@ function frame(){
   animHelpers(dt*(1+(hypeMul(curA)-1)*.5),live||econ);
   if(balloon.visible){const u=balloon.userData;if(u.lift>=0){u.lift+=dt;balloon.position.y+=dt*(2+u.lift*.6);balloon.position.x+=dt*1.5;if(u.lift>45)balloon.visible=false}else balloon.position.y=10.5+Math.sin(t*.8)*.3}
   // rockslide clearing
-  if(slide.t>=0&&slide.on){slide.t+=dt;slide.rocks.forEach(r=>{r.userData.v.y-=14*dt;r.position.addScaledVector(r.userData.v,dt);r.rotation.x+=dt*3;if(slide.t>2.5)r.scale.multiplyScalar(.95)});if(slide.t>1)slide.sign.forEach(o=>o.visible=false);if(slide.t>4){slide.on=false;slide.rocks.forEach(r=>r.visible=false)}}
+  gateTick(dt);
+  if(RINK&&MOOD.k>0)RINK.children.forEach(c=>{if(c.userData.skate!==undefined){const an=c.userData.skate+t*.5;c.position.set(Math.cos(an)*3,Math.abs(Math.sin(t*4+an))*.05,Math.sin(an)*3);c.rotation.y=-an}});
+  {const want=AREAS[Math.min(AREAS.length-1,areaAt(P.pos.x,P.pos.z))].night?1:0;MOOD.k+=(want-MOOD.k)*Math.min(1,dt*.7);if(Math.abs(want-MOOD.k)<.003)MOOD.k=want;setMood(MOOD.k);snowTick(dt,P.pos.x,P.pos.y,P.pos.z)}
   // canyon levels
   AREAS.forEach((A,a)=>{const tgt=ended&&a===curA&&endT>=0?Math.min(31.4,LEVEL[a]+dt*.5):(S.areas[a].done?Math.max(levelOf(pv(a)),30.2):levelOf(pv(a)));LEVEL[a]+=(tgt-LEVEL[a])*Math.min(1,dt*3);FILLS[a].position.y=LEVEL[a];FILLS[a].visible=LEVEL[a]>-.9});
   if(restArea!==curA||Math.abs(LEVEL[curA]-restLevel)>.12)relayout(curA);
   // flyers
-  for(let i=0;i<FN;i++){const f=flyP[i];if(f.on){f.v.y-=12*dt;f.p.addScaledVector(f.v,dt);f.r.x+=dt*5;f.r.y+=dt*4;f.t+=dt;const d=Math.abs(f.p.x-cx(f.p.z));const fl=d>RIM?hAt(f.p.x,f.p.z):Math.max(hAt(f.p.x,f.p.z),levelAt(f.p.z)+.9);if(f.p.y<fl||f.t>7)f.on=false}
+  for(let i=0;i<FN;i++){const f=flyP[i];if(f.on){f.v.y-=12*dt;f.p.addScaledVector(f.v,dt);f.r.x+=dt*5;f.r.y+=dt*4;f.t+=dt;const d=cDist(f.p.x,f.p.z);const fl=d>RIM?hAt(f.p.x,f.p.z):Math.max(hAt(f.p.x,f.p.z),levelAt(f.p.x,f.p.z)+.9);if(f.p.y<fl||f.t>7)f.on=false}
     dmy.position.copy(f.p);dmy.rotation.set(f.r.x,f.r.y,0);dmy.scale.setScalar(f.on?Math.min(1.4,.3+f.t*5)*f.s:.0001);dmy.updateMatrix();fly.setMatrixAt(i,dmy.matrix)}fly.instanceMatrix.needsUpdate=true;
   for(const F of flashes){if(F.t<1){F.t+=dt*4;F.s.scale.setScalar((.3+F.t*1.4)*(F.k||1));F.s.material.opacity=1-F.t}else F.s.visible=false}
   FINDS.forEach(f=>{if(f.g.visible){f.sp.scale.setScalar(1+Math.sin(t*4+f.i)*.3);f.sp.material.opacity=.6+Math.sin(t*4+f.i)*.4}});
   const ma=mGeo.attributes.position;for(let i=0;i<MN;i++){let y=ma.getY(i)+dt*.25;if(y>22)y=0;ma.setY(i,y)}ma.needsUpdate=true;motes.position.set(P.pos.x-12,P.pos.y-12,P.pos.z);
   riverMat.emissiveIntensity=.35+Math.sin(t*1.3)*.08;
   // ending
-  if(endT>=0){if(!paused)endT+=dt;giant.position.set(cx(AZ[curA]-14)-RIM-62,-50+Math.min(1,endT/5)*82,AZ[curA]-18);giant.lookAt(APX[curA]+28,46,AZ[curA]+26);if(endT>7&&$('ending').hidden&&ended)$('ending').hidden=false;
-    if(Math.random()<.5)spawnPop(tmp.set(cx(AZ[curA])+(Math.random()-.5)*40,LEVEL[curA]+2,AZ[curA]+(Math.random()-.5)*60),new T.Vector3((Math.random()-.5)*6,5+Math.random()*6,(Math.random()-.5)*6),1.2)}
+  if(endT>=0){if(!paused)endT+=dt;const E=endFrame();giant.position.set(E.x-E.nx*(RIM+62)-E.tx*18,-50+Math.min(1,endT/5)*82,E.z-E.nz*(RIM+62)-E.tz*18);giant.lookAt(E.x+E.nx*57+E.tx*26,46,E.z+E.nz*57+E.tz*26);if(endT>7&&$('ending').hidden&&ended)$('ending').hidden=false;
+    if(Math.random()<.5){const E=endFrame(),u=(Math.random()-.5)*40,v=(Math.random()-.5)*60;spawnPop(tmp.set(E.x+E.nx*u+E.tx*v,LEVEL[curA]+2,E.z+E.nz*u+E.tz*v),new T.Vector3((Math.random()-.5)*6,5+Math.random()*6,(Math.random()-.5)*6),1.2)}}
   sunL.target.position.set(P.pos.x-6,P.pos.y-4,P.pos.z);sunL.position.copy(sunL.target.position).addScaledVector(SUN_DIR,120);
   uiT+=dt;if(uiT>.1){uiT=0;hud()}
   if(usePost)composer.render();else renderer.render(scene,camera);
@@ -402,15 +409,32 @@ function animHelpers(dt,live){
       if(u.smoke)u.smoke.forEach(s=>{s.userData.t=(s.userData.t+dt*.12)%1;const q=s.userData.t;s.position.set(Math.sin(q*6+u.ph)*.8+q*2,7.4+q*9,Math.cos(q*5)*.6);s.scale.setScalar(2+q*6);s.material.opacity=.55*(1-q)})}
     if(id==='blimp'){u.ph+=dt*.04;const z=Z+(k?-20:25)+Math.sin(u.ph)*18;o.position.set(cx(z)-8+Math.cos(u.ph*1.3)*6,46+k*6+Math.sin(u.ph*3)*1.2,z);o.rotation.y=Math.PI/2+Math.cos(u.ph)*.35;
       if(here&&Math.random()<dt*22)spawnPop(tmp.copy(o.position).add(new T.Vector3((Math.random()-.5)*6,-5.5,(Math.random()-.5)*2)),new T.Vector3((Math.random()-.5)*2,-1,(Math.random()-.5)*2),1.3)}
+    // ---- Frozen Night (bend): positions come from the canyon path ----
+    if(AREAS[a].night){const sm=S_MID[a],s0=SB[a],s1=SB[a+1];
+      if(id==='penguin'){P2W(sm-24+k*4.2,RIM+1.7,RO);o.position.set(RO.x,hAt(RO.x,RO.z)+Math.abs(Math.sin(t*5+k))*.12,RO.z);o.rotation.y=Math.atan2(RO.nx,RO.nz);o.rotation.z=Math.sin(t*5+k)*.12;
+        u.flip.forEach((f,i)=>f.rotation.z=(i?-1:1)*(.3+Math.max(0,Math.sin(t*6+k*1.7))*.9));
+        u.t+=dt*Math.min(5,1+st.own[A_i(a,id)]/Math.max(1,h[id].length)*.3);if(u.t>1&&here){u.t=0;spawnPop(tmp.set(RO.x-RO.nx*.6,o.position.y+1.4,RO.z-RO.nz*.6),new T.Vector3(-RO.nx*(3+Math.random()*3),3+Math.random()*2,-RO.nz*(3+Math.random()*3)),.8);if(near)popSnd(.35)}}
+      if(id==='plow'){u.ph+=dt*.09;const s=sm+Math.sin(u.ph+k*1.7)*70,dir=Math.cos(u.ph+k*1.7);P2W(s,RIM+5+k*3.5,RO);o.position.set(RO.x,hAt(RO.x,RO.z),RO.z);
+        const ty=Math.atan2(-RO.nz,RO.nx)+(dir>0?Math.PI:0);let d=ty-o.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));o.rotation.y+=d*Math.min(1,dt*3);u.wheels.forEach(w=>w.rotation.x-=dt*3*Math.sign(dir));
+        if(here&&Math.random()<dt*9)spawnPop(tmp.set(RO.x-RO.nx*2.5,o.position.y+2.4,RO.z-RO.nz*2.5),new T.Vector3(-RO.nx*(4+Math.random()*3),2+Math.random()*2,-RO.nz*(4+Math.random()*3)),1)}
+      if(id==='sled'){u.ph=(u.ph+dt*.035)%2;const lap=u.ph<1,q=lap?u.ph:2-u.ph,s=s0+8+(s1-s0-16)*q,dd=(lap?-9:9)+(k%3-1)*3;P2W(s,dd,RO);o.position.set(RO.x,LEVEL[a]+3.4+Math.sin(t*8+k)*.08,RO.z);
+        o.rotation.y=Math.atan2(-RO.nz,RO.nx)+(lap?Math.PI:0);o.rotation.z=Math.sin(t*3+k)*.06;if(here&&Math.random()<dt*10)spawnPop(tmp.copy(o.position).add(new T.Vector3(0,.4,0)),new T.Vector3((Math.random()-.5)*2,2+Math.random()*2,(Math.random()-.5)*2),.9)}
+      if(id==='combine'){u.ph+=dt*.06;const lane=k*10,q=(Math.sin(u.ph+k)+1)/2,x=APX[a]+18+lane,z=AZ[a]-12+q*26;o.position.set(x,hAt(x,z),z);const fwd=Math.cos(u.ph+k)>0;o.rotation.y=fwd?Math.PI:0;
+        u.reel.rotation.x+=dt*4;u.wheels.forEach(w=>w.rotation.x-=dt*2*(fwd?1:-1));o.updateMatrixWorld();const mo=tmp2.copy(u.mouth).applyMatrix4(o.matrixWorld);const cv=P2W(sm,0,{});
+        if(here&&Math.random()<dt*10){const dx=cv.x-mo.x,dz=cv.z-mo.z,L=Math.hypot(dx,dz)||1;spawnPop(mo,new T.Vector3(dx/L*(10+Math.random()*4),9+Math.random()*4,dz/L*(10+Math.random()*4)),1.2)}}
+      if(id==='aurora'){P2W(sm+(k-1)*42,RIM+11,RO);o.position.set(RO.x,hAt(RO.x,RO.z)-.3,RO.z);o.rotation.y=Math.atan2(RO.nx,RO.nz);u.tur.rotation.y=Math.sin(t*.3+k)*.35;
+        u.cool-=dt;if(u.cool<=0){u.cool=2.2+Math.random()*2;if(here){o.updateMatrixWorld();const mo=new T.Vector3();u.mouthObj.getWorldPosition(mo);flash(mo,5);popSnd(.6);
+          const dir=new T.Vector3();u.mouthObj.getWorldDirection(dir);dir.negate();for(let j=0;j<22;j++)spawnPop(mo,new T.Vector3(dir.x*14+(Math.random()-.5)*5,dir.y*14+6+Math.random()*5,dir.z*14+(Math.random()-.5)*5),1.4)}}}
+      return}
     if(id==='meteor'){u.t+=dt*.28;if(u.t>=1){u.t=0;u.tz=Z-40+Math.random()*80}const q=u.t,tz=u.tz||Z,tx=cx(tz)+(Math.random()-.5)*.5;o.position.set(tx+60*(1-q),LEVEL[a]+1+120*(1-q),tz-30*(1-q));u.rock.rotation.x+=dt*3;
       if(q>.97&&!u.hit){u.hit=1;if(here){flash(o.position,6);boom();for(let j=0;j<24;j++)spawnPop(o.position,new T.Vector3((Math.random()-.5)*10,6+Math.random()*10,(Math.random()-.5)*10),1.4)}}if(q<.5)u.hit=0}
   })})}
 const A_i=(a,id)=>AREAS[a].helperModel.indexOf(id);
 
 // ---------- boot ----------
-function bootState(x){S=norm(x);curA=areaAt(S.pos?S.pos.z:AZ[0]);if(curA>S.unlocked)curA=0;
+function bootState(x){S=norm(x);curA=Math.min(AREAS.length-1,S.pos?areaAt(S.pos.x,S.pos.z):0);if(curA>S.unlocked)curA=0;
   if(S.pos&&legal(S.pos.x,S.pos.z)){P.pos.set(S.pos.x,hAt(S.pos.x,S.pos.z),S.pos.z);P.yaw=S.pos.yaw}else{P.pos.set(APX[curA]+2.5,hAt(APX[curA]+2.5,AZ[curA]),AZ[curA]);P.yaw=Math.PI/2}
-  curA=areaAt(P.pos.z);applyWorld();onArea(curA);hud();startScreen()}
+  curA=Math.min(AREAS.length-1,areaAt(P.pos.x,P.pos.z));applyWorld();onArea(curA);hud();startScreen()}
 function veteran(old){if(!old||typeof old!=='object')return 0;const fill=+old.fill||0;return old.done?30:Math.min(25,5+Math.floor(Math.log10(fill+1)*2))}
 setupRender();buildGrass();applyQ();
 {let local=null;try{local=JSON.parse(localStorage.getItem(LS))}catch(e){}

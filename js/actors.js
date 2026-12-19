@@ -4,7 +4,8 @@ const glowM=c=>new T.MeshBasicMaterial({color:new T.Color(...c)});
 const glassM=new T.MeshStandardMaterial({color:0xdff4ff,transparent:true,opacity:.3,roughness:.02,metalness:.3,side:T.DoubleSide});
 // beam look per tool model: color, width, opacity, sky (beam comes from the sky)
 const TOOLFX=[{c:[2.4,2,1.2],w:.4,o:.3},{c:[1.4,1.8,2.2],w:.6,o:.18},{c:[3,1.6,.6],w:.6,o:.3},{c:[.8,2.6,1.2],w:.5,o:.35},{c:[2,2,2],w:.8,o:.25},{c:[3,1.2,.3],w:1,o:.45},{c:[3.5,.6,1.4],w:7,o:.55,sky:1},{c:[4,2.2,.5],w:1.6,o:.5},
-  {c:[3,2.2,.8],w:.35,o:.4},{c:[3,1.2,.3],w:.7,o:.4},{c:[2,1.6,1.2],w:.9,o:.25},{c:[3,.8,2.4],w:.8,o:.4},{c:[3.5,1.4,.4],w:1.1,o:.45},{c:[.9,2.2,3],w:1.2,o:.4},{c:[4,1.4,.3],w:1.4,o:.5},{c:[4,.8,.4],w:9,o:.55,sky:1}];
+  {c:[3,2.2,.8],w:.35,o:.4},{c:[3,1.2,.3],w:.7,o:.4},{c:[2,1.6,1.2],w:.9,o:.25},{c:[3,.8,2.4],w:.8,o:.4},{c:[3.5,1.4,.4],w:1.1,o:.45},{c:[.9,2.2,3],w:1.2,o:.4},{c:[4,1.4,.3],w:1.4,o:.5},{c:[4,.8,.4],w:9,o:.55,sky:1},
+  {c:[3,1.6,.6],w:.4,o:.3},{c:[2.4,1.4,.8],w:.55,o:.3},{c:[3.5,1.6,.4],w:.7,o:.4},{c:[3.5,1,.3],w:.9,o:.4},{c:[2.6,2.6,3],w:1.2,o:.35},{c:[1.2,3.5,.8],w:1.3,o:.45},{c:[.6,3.2,1.6],w:8,o:.5,sky:1},{c:[4,2.6,1],w:2,o:.55}];
 // Tools: grip at the origin, pointing forward along -z. tip = where the beam starts.
 function makeTool(k){const g=new T.Group();const m=(geo,mat,x,y,z,rx=0,ry=0,rz=0)=>{const o=new T.Mesh(geo,mat);o.position.set(x,y,z);o.rotation.set(rx,ry,rz);o.castShadow=true;g.add(o);return o};const tip=new T.Object3D();g.add(tip);const H=Math.PI/2;
   const handle=(c=0x7a3a1a,len=.55)=>m(new T.CylinderGeometry(.07,.085,len,12),STD(c,{roughness:.5}),0,0,0);
@@ -24,6 +25,16 @@ function makeTool(k){const g=new T.Group();const m=(geo,mat,x,y,z,rx=0,ry=0,rz=0
   case 12:{const r=m(new T.DodecahedronGeometry(.32,1),STD(0x3a2a24,{roughness:.9,emissive:col(0xff4a00),emissiveIntensity:.7}),0,.2,-.1);tip.position.set(0,.2,-.45);break}
   case 13:{handle(0x2a3a5a);m(new T.CylinderGeometry(.2,.24,1.2,18),STD(0x4a7aa8,{metalness:.5,roughness:.3}),0,.38,-.45,H);m(new T.TorusGeometry(.24,.05,8,20),metal,0,.38,-1.05);m(new T.SphereGeometry(.08,10,8),glowM([1,2.4,3.5]),0,.38,-1.06);tip.position.set(0,.38,-1.1);break}
   case 14:{handle(0x3a3a44,.35);m(new T.CylinderGeometry(.3,.3,.6,20),glassM,0,.5,-.1);m(new T.ConeGeometry(.24,.35,14),STD(0x5a3a2a),0,.42,-.1);m(new T.SphereGeometry(.07,10,8),glowM([5,1.6,.3]),0,.6,-.1);m(new T.CylinderGeometry(.32,.32,.06,20),metal,0,.82,-.1);tip.position.set(0,.6,-.3);break}
+  case 16:{const o=STD(0xff8a3a,{roughness:.8});m(new T.BoxGeometry(.36,.12,.5),o,0,.1,-.1).scale.set(1,1,1);m(new T.SphereGeometry(.2,14,10),o,0,.12,-.1).scale.set(1,.45,1.3);m(new T.SphereGeometry(.06,10,8),glowM([5,2.4,.8]),0,.2,-.38);tip.position.set(0,.2,-.42);break}
+  case 17:{const mug=STD(0xffffff,{roughness:.35});m(new T.CylinderGeometry(.22,.2,.42,20),mug,0,.4,-.15);m(new T.TorusGeometry(.12,.035,8,18),mug,.24,.4,-.15,0,H);m(new T.CylinderGeometry(.2,.2,.02,20),STD(0x6a3a1a,{roughness:.3}),0,.6,-.15);
+    for(let i=0;i<3;i++)m(new T.SphereGeometry(.07+i*.02,10,8),glowM([2.2,2,1.8]),(i-1)*.04,.72+i*.12,-.15-i*.04);tip.position.set(0,.65,-.3);break}
+  case 18:{m(new T.CylinderGeometry(.04,.05,1.1,8),wood,0,.3,-.25,-.55);[0,1.3,2.6].forEach(a=>m(new T.CylinderGeometry(.05,.05,.32,8),wood,Math.cos(a)*.08,.8,-.55+Math.sin(a)*.08,H,a,0));m(new T.ConeGeometry(.17,.5,12),glowM([5,2,.4]),0,1.02,-.58);m(new T.ConeGeometry(.09,.3,10),glowM([5,4,1.2]),0,1,-.58);tip.position.set(0,1.05,-.6);break}
+  case 19:{handle(0x3a3a44,.35);m(new T.BoxGeometry(.6,.5,.3),STD(0xd8d8de,{metalness:.4,roughness:.35}),0,.45,-.25);for(let i=0;i<4;i++)m(new T.CylinderGeometry(.025,.025,.5,8),glowM([5,1.4,.3]),-.18+i*.12,.45,-.41,0,0,H);m(new T.BoxGeometry(.62,.06,.32),dark,0,.72,-.25);tip.position.set(0,.45,-.5);break}
+  case 20:{handle(0x2a2a30,.4);const r=STD(0xe2362a,{roughness:.35,metalness:.2});m(new T.BoxGeometry(.6,.45,.6),r,0,.45,-.2);m(new T.CylinderGeometry(.13,.16,.6,16),r,0,.75,-.55,-1);m(new T.CylinderGeometry(.15,.15,.05,16),glowM([3,3,3.5]),0,.92,-.78,-1);m(new T.BoxGeometry(.64,.1,.64),dark,0,.2,-.2);tip.position.set(0,.95,-.84);break}
+  case 21:{handle(0x2a5a2a,.4);const gr=STD(0x4aa84a,{roughness:.45});m(new T.SphereGeometry(.3,18,14),gr,0,.55,-.15);m(new T.SphereGeometry(.2,16,12),gr,0,.5,-.45).scale.set(1,.75,1.4);[-1,1].forEach(s=>{m(new T.SphereGeometry(.07,10,8),STD(0xffffff),s*.15,.72,-.32);m(new T.SphereGeometry(.035,8,6),dark,s*.17,.73,-.38);m(new T.ConeGeometry(.06,.22,8),STD(0xffd23a),s*.16,.86,-.05,-.4)});
+    m(new T.SphereGeometry(.09,10,8),glowM([1.6,4,1]),0,.46,-.72);tip.position.set(0,.46,-.78);break}
+  case 22:{m(new T.CylinderGeometry(.035,.045,.9,10),STD(0xe8e8f4,{metalness:.5,roughness:.3}),0,.3,0);m(new T.OctahedronGeometry(.18,0),glowM([.6,3.4,1.8]),0,.85,0).scale.set(1,1.6,1);m(new T.TorusGeometry(.2,.02,8,24),glowM([2.4,.8,3]),0,.85,0,H);tip.position.set(0,1.1,0);break}
+  case 23:{m(new T.CylinderGeometry(.26,.3,.18,20),wood,0,.1,0);m(new T.SphereGeometry(.32,24,18),glassM,0,.42,0);m(new T.SphereGeometry(.13,16,12),glowM([6,3.8,1.2]),0,.42,0);for(let i=0;i<8;i++){const a=i*.8;m(new T.SphereGeometry(.025,6,5),STD(0xffffff,{emissive:col(0xffffff),emissiveIntensity:.8}),Math.cos(a)*.2,.3+(i%3)*.12,Math.sin(a)*.2)}tip.position.set(0,.6,-.25);break}
   case 15:{m(new T.BoxGeometry(.5,.25,.4),STD(0xffd23a,{roughness:.4}),0,.12,0);m(new T.CylinderGeometry(.16,.16,.12,20),glowM([4,.4,.3]),0,.3,0);m(new T.BoxGeometry(.52,.04,.42),dark,0,.02,0);tip.position.set(0,.36,0);break}
   }
   g.userData.tip=tip;return g}
@@ -113,11 +124,37 @@ MK.brachio=()=>{const g=new T.Group(),m=part(g);const c=STD(0x7aa86a,{roughness:
   [[-1.4,-2],[1.4,-2],[-1.4,2],[1.4,2]].forEach(([x,z])=>m(new T.CylinderGeometry(.7,.7,3.2,12),c,x,1.6,z));m(new T.ConeGeometry(.6,6,10),c,0,3.6,6,Math.PI/2-.2);g.userData.neck=neck;g.userData.mouth=new T.Vector3(0,14,-8);g.userData.cool=2+Math.random()*2;return g};
 MK.meteor=()=>{const g=new T.Group();const r=new T.Mesh(new T.DodecahedronGeometry(1.4,1),STD(0x3a2a24,{roughness:.9,emissive:col(0xff5a00),emissiveIntensity:1.2}));g.add(r);
   const sp=new T.Sprite(new T.SpriteMaterial({map:glowTex,color:new T.Color(4,2,.6),transparent:true,depthWrite:false,blending:T.AdditiveBlending}));sp.scale.setScalar(6);g.add(sp);g.userData.rock=r;g.userData.t=Math.random();g.userData.fly=1;return g};
-const CAP={cart:12,robot:8,duster:4,volcano:3,blimp:2,raptor:8,ptero:4,trike:10,brachio:3,meteor:3};
+// ---------- Frozen Night helpers (all face -z) ----------
+MK.penguin=()=>{const g=new T.Group(),m=part(g),blk=STD(0x22252e,{roughness:.5}),wht=STD(0xffffff,{roughness:.5}),org=STD(0xff9a2a,{roughness:.5});
+  m(new T.SphereGeometry(.42,18,14),blk,0,.6,0).scale.set(1,1.35,.95);m(new T.SphereGeometry(.34,16,12),wht,0,.55,-.12).scale.set(.95,1.2,.8);m(new T.SphereGeometry(.28,16,12),blk,0,1.22,0);
+  m(new T.ConeGeometry(.08,.22,8),org,0,1.18,-.3,-Math.PI/2);[-1,1].forEach(s=>{m(new T.SphereGeometry(.06,8,6),wht,s*.1,1.3,-.22);m(new T.SphereGeometry(.03,6,5),STD(0x111111),s*.1,1.31,-.27);m(new T.BoxGeometry(.18,.05,.26),org,s*.14,.04,-.08)});
+  g.userData.flip=[-1,1].map(s=>{const f=new T.Group();f.position.set(s*.4,.8,0);g.add(f);part(f)(new T.SphereGeometry(.12,10,8),blk,s*.05,-.22,0).scale.set(.45,1.6,.8);return f});
+  const sc=new T.Mesh(new T.TorusGeometry(.27,.07,8,18),STD(0xe2362a,{roughness:.6}));sc.position.y=1.02;sc.rotation.x=Math.PI/2;g.add(sc);return g};
+MK.plow=()=>{const g=new T.Group(),m=part(g),or=STD(0xff8a1a,{roughness:.4}),dk=STD(0x2a2a2e,{roughness:.6}),gl=STD(0x9fd8ff,{roughness:.1,metalness:.3}),ye=STD(0xffd23a,{roughness:.45});
+  m(new T.BoxGeometry(2.2,1,4.2),or,0,1.1,0);m(new T.BoxGeometry(2,1.3,1.6),or,0,2.15,-.9);m(new T.BoxGeometry(1.9,.7,.05),gl,0,2.3,-1.72);m(new T.BoxGeometry(2.1,1.1,1.8),STD(0xffffff,{roughness:.5}),0,2.05,1.1);
+  popBucket(g,0,2.8,1.1,1.6);const bl=m(new T.CylinderGeometry(1.1,1.1,3.2,20,1,true,-.9,1.8),STD(0xffd23a,{side:T.DoubleSide,roughness:.4}),0,.9,-2.6,0,0,Math.PI/2);bl.rotation.set(0,Math.PI/2,Math.PI/2);
+  m(new T.BoxGeometry(.5,.12,.12),ye,0,2.9,-.9);m(new T.SphereGeometry(.14,10,8),STD(0xff8a1a,{emissive:col(0xff6a00),emissiveIntensity:2}),0,3,-.9);
+  g.userData.wheels=[[-1.15,-1.3],[1.15,-1.3],[-1.15,1.3],[1.15,1.3]].map(([x,z])=>wheel(g,x,.5,z,.5,.4));return g};
+MK.sled=()=>{const g=new T.Group(),m=part(g),body=STD([0x2a7ad8,0xe2362a,0x2fc48d,0x8a5cff][Math.floor(Math.random()*4)],{roughness:.35}),dk=STD(0x2a2a2e,{roughness:.6}),ch=STD(0xcccccc,{metalness:.6,roughness:.25});
+  m(new T.BoxGeometry(1,.5,2.2),body,0,.6,0);m(new T.SphereGeometry(.5,14,10),body,0,.62,-1.05).scale.set(1,.6,1);m(new T.BoxGeometry(.9,.3,1.1),dk,0,.95,.45);m(new T.BoxGeometry(.8,.4,.06),STD(0x9fd8ff,{transparent:true,opacity:.6}),0,1.05,-.6,-.5);
+  [-1,1].forEach(s=>{m(new T.BoxGeometry(.12,.06,2.4),ch,s*.55,.12,-.1);m(new T.BoxGeometry(.06,.4,.06),ch,s*.55,.32,-.8)});m(new T.CylinderGeometry(.03,.03,.9,8),ch,0,1.15,-.5,0,0,Math.PI/2);
+  const r=new T.Group();r.position.set(0,1.05,.4);g.add(r);const rm=part(r);rm(new T.CylinderGeometry(.22,.26,.6,12),STD(0xff8a1a),0,.3,0);rm(new T.SphereGeometry(.2,14,10),SKIN,0,.75,0);rm(new T.SphereGeometry(.21,14,10,0,6.283,0,1.6),STD(0x2a2a2e),0,.8,0);rm(new T.BoxGeometry(.3,.1,.05),STD(0x9fd8ff,{emissive:col(0x4a8ad8),emissiveIntensity:.6}),0,.76,-.19);
+  return g};
+MK.combine=()=>{const g=new T.Group(),m=part(g),gr=STD(0x3f9a3a,{roughness:.4}),ye=STD(0xffd23a,{roughness:.45}),dk=STD(0x2a2a2e,{roughness:.6}),gl=STD(0x9fd8ff,{roughness:.1,metalness:.3});
+  m(new T.BoxGeometry(2.6,2,4.4),gr,0,2,0);m(new T.BoxGeometry(1.6,1.4,1.4),gr,0,3.6,-1.2);m(new T.BoxGeometry(1.5,1,.05),gl,0,3.7,-1.92);m(new T.BoxGeometry(4.6,.8,1.2),ye,0,.8,-2.9);
+  const reel=new T.Group();reel.position.set(0,1.25,-3.1);g.add(reel);const rm=part(reel);rm(new T.CylinderGeometry(.08,.08,4.4,8),dk,0,0,0,0,0,Math.PI/2);for(let i=0;i<5;i++){const b=rm(new T.BoxGeometry(4.3,.08,.08),ye,0,0,0);b.position.set(0,Math.cos(i*1.256)*.5,Math.sin(i*1.256)*.5)}
+  const chute=m(new T.CylinderGeometry(.28,.28,3.4,12),ye,1.6,3.4,.6,0,0,-.9);g.userData.mouth=new T.Vector3(3.0,4.6,.6);
+  g.userData.reel=reel;g.userData.wheels=[[-1.3,-1.2,.95],[1.3,-1.2,.95],[-1.3,1.5,.6],[1.3,1.5,.6]].map(([x,z,r])=>wheel(g,x,r,z,r,.5));return g};
+MK.aurora=()=>{const g=new T.Group(),m=part(g),st=STD(0x5a6a8a,{metalness:.5,roughness:.35}),dk=STD(0x2a2a3e,{roughness:.5}),gold=STD(0xffd23a,{metalness:.5,roughness:.3});
+  m(new T.CylinderGeometry(2.2,2.6,1.2,20),dk,0,.6,0);const tur=new T.Group();tur.position.y=1.4;g.add(tur);const tm=part(tur);tm(new T.SphereGeometry(1.5,20,14),st,0,0,0).scale.set(1,.8,1);
+  const barrel=new T.Group();barrel.rotation.x=-.7;tur.add(barrel);const bm=part(barrel);bm(new T.CylinderGeometry(.55,.75,5.5,20),st,0,0,-2.7,Math.PI/2);[-1.2,-2.8,-4.6].forEach(z=>bm(new T.TorusGeometry(.72,.12,8,22),gold,0,0,z));
+  const glow=new T.Mesh(new T.CircleGeometry(.5,20),new T.MeshBasicMaterial({color:new T.Color(.6,3,1.8),fog:false}));glow.position.set(0,0,-5.48);glow.rotation.y=Math.PI;barrel.add(glow);
+  const mouth=new T.Object3D();mouth.position.set(0,0,-5.6);barrel.add(mouth);g.userData.mouthObj=mouth;g.userData.barrel=barrel;g.userData.tur=tur;return g};
+const CAP={cart:12,robot:8,duster:4,volcano:3,blimp:2,raptor:8,ptero:4,trike:10,brachio:3,meteor:3,penguin:12,plow:4,sled:6,combine:2,aurora:3};
 const HV=AREAS.map(()=>({}));
 const dispN=n=>n?Math.min(99,1+Math.floor(Math.log2(n)*1.6)):0;
 function syncHelpers(){AREAS.forEach((A,a)=>{const st=S.areas[a],Z=AZ[a],px=APX[a];A.helperModel.forEach((id,i)=>{const arr=HV[a][id]||(HV[a][id]=[]);const want=Math.min(CAP[id],dispN(st.own[i]));
-  while(arr.length<want){const o=MK[id]();const k=arr.length;o.userData.k=k;o.userData.ph=Math.random()*6;o.userData.t=o.userData.t||Math.random();o.userData.a=a;
+  while(arr.length<want){const o=MK[id]();const k=arr.length;o.userData.k=k;o.userData.ph=Math.random()*6;o.userData.t=o.userData.t||Math.random();o.userData.a=a;if(o.userData.cool===undefined)o.userData.cool=Math.random()*2;
     if(id==='cart'||id==='trike'){const z=Z+5+k*2.6,x=cx(z)+RIM+1.6;o.position.set(x,hAt(x,z),z);o.rotation.y=Math.PI/2}
     if(id==='volcano'||id==='brachio'){const z=Z-26+k*22,x=cx(z)-RIM-(id==='brachio'?9:5.5);o.position.set(x,hAt(x,z)-.6,z);if(id==='brachio')o.rotation.y=-Math.PI/2+.3}
     o.scale.setScalar(.001);o.userData.s=0;scene.add(o);arr.push(o)}
@@ -205,9 +242,10 @@ for(let i=0;i<RAINN;i++){rainP[i*3]=(Math.random()-.5)*40;rainP[i*3+1]=Math.rand
 const FINDS=[];
 {const shapes=[c=>new T.Mesh(new T.BoxGeometry(.5,.35,.3),STD(c,{roughness:.4})),c=>new T.Mesh(new T.SphereGeometry(.28,14,10),STD(c,{roughness:.4})),c=>new T.Mesh(new T.CylinderGeometry(.2,.2,.45,14),STD(c,{roughness:.4})),c=>new T.Mesh(new T.TorusGeometry(.25,.1,10,20),STD(c,{roughness:.4}))];
  const cols=[0x45b4ff,0xff6fa0,0xffd23a,0x8a5cff,0x2fc48d,0xff8a1f,0xffffff,0xe2362a];
- AREAS.forEach((A,a)=>{seed=500+a*31;const px=APX[a],Z=AZ[a];A.finds.items.forEach((name,i)=>{let x,z,tries=0;do{x=px+1+rnd()*44;z=Z-30+rnd()*62;tries++}while((inField(a,x,z)||Math.hypot(x-STANDS[a].pos.x,z-STANDS[a].pos.z)<5||Math.abs(x-cx(z))<RIM+1)&&tries<200);
+ AREAS.forEach((A,a)=>{seed=500+a*31;const px=APX[a],Z=AZ[a];A.finds.items.forEach((name,i)=>{let x,z,tries=0;do{x=px+1+rnd()*44;z=Z-30+rnd()*62;tries++}while((inField(a,x,z)||Math.hypot(x-STANDS[a].pos.x,z-STANDS[a].pos.z)<5||W2P(x,z).d<RIM+1.5||PW.d>RIM+54||areaAtS(PW.s)!==a)&&tries<400);
    const g=new T.Group();g.position.set(x,hAt(x,z),z);scene.add(g);
    if(a===0){const o=shapes[i%4](cols[i%8]);o.position.y=.3;o.castShadow=true;g.add(o)}
+   else if(A.night){const ice=new T.Mesh(new T.BoxGeometry(.9,.75,.8),ICEM);ice.position.y=.38;ice.rotation.y=i;ice.castShadow=true;g.add(ice);const o=shapes[i%4](cols[(i+3)%8]);o.position.y=.38;o.scale.setScalar(.7);g.add(o)}
    else{const mound=new T.Mesh(new T.SphereGeometry(.7,14,8,0,6.283,0,Math.PI/2),STD(0x9a8070,{roughness:1}));mound.scale.y=.45;g.add(mound);const b=new T.Mesh(new T.CylinderGeometry(.09,.12,.9,8),bone);b.position.set(.1,.32,0);b.rotation.z=1.1;g.add(b);const k=new T.Mesh(new T.SphereGeometry(.15,10,8),bone);k.position.set(.48,.5,0);g.add(k)}
    const sp=new T.Sprite(new T.SpriteMaterial({map:glowTex,color:new T.Color(2.4,2,1),transparent:true,depthWrite:false,blending:T.AdditiveBlending}));sp.position.y=.7;sp.scale.setScalar(1.2);g.add(sp);
    FINDS.push({a,i,name,g,sp,x,z,y:hAt(x,z)+.4})})})}

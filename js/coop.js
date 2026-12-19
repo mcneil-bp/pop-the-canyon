@@ -105,7 +105,7 @@ function hostApply(r,p){const who=nameOf(p);
   if(r.k==='gold'){if(EV.gold>=0)goldFor(who)}
   else if(r.k==='torn'){torn.visible=false}
   else if(r.k==='find'){const f=FINDS.find(x=>x.a===r.a&&x.i===r.i);if(f&&r.a<=S.unlocked)collect(f,who)}
-  else if(r.k==='enter'){const a=r.a;if(Number.isInteger(a)&&a>=0&&a<=S.unlocked){const st=S.areas[a];if(!st.entered){st.entered=true;st.money+=headStart(a);dirty=true}}}
+  else if(r.k==='enter'){const a=r.a;if(Number.isInteger(a)&&a>=0&&a<=S.unlocked){const st=S.areas[a];if(!st.entered){st.entered=true;st.money+=headStart(a)+(AREAS[a].welcome||0);dirty=true}}}
   else if(['perk','up','help','hup','proj'].includes(r.k)){const q={k:r.k,a:Number.isInteger(r.a)?r.a:-1,id:String(r.id||''),key:String(r.key||''),i:r.i};const m=doBuy(q);
     if(m!==null){toast(`${who} ${describe(q,m)}`);dirty=true;if(shopOpen)drawShop()}}}
 function hostProcess(){for(const p of guests()){const g=p.presence;const ak=acks[p.peer]||(acks[p.peer]={p:zeros(),m:zeros(),s:0});
@@ -134,9 +134,9 @@ function mirror(h){if(!h||typeof h!=='object'||!Array.isArray(h.a))return;
   if(S.areas[curA].L.pop!==prev.pop[curA]){toolKey='';equip()}
   AREAS.forEach((A,a)=>{const s=S.areas[a];
     for(let i=prev.miles[a];i<s.miles;i++){const m=A.miles[i];banner(m.t,m.s,2);fanfare();if(m.fx==='balloon')balloonLift()}
-    if(s.done&&!prev.done[a]&&a+1<AREAS.length){banner(`${A.name}: FULL!`,`The rockslide is clearing. The ${AREAS[a+1].name} are open. Follow the rim south.`,A.gk);boom()}
+    if(s.done&&!prev.done[a]&&a+1<AREAS.length){banner(`${A.name}: FULL!`,AREAS[a+1].enterMsg,A.gk);boom()}
     if(s.found.length!==prev.found[a])FINDS.forEach(f=>{if(f.a===a&&s.found.includes(f.i))f.g.visible=false})});
-  if(S.unlocked>prev.un&&slide.on){slide.t=0;slide.rocks.forEach(r=>r.userData.v.set((Math.random()-.5)*14-10,8+Math.random()*10,(Math.random()-.5)*10))}
+  for(let i=prev.un+1;i<=S.unlocked;i++)openGate(i);
   if(S.ended&&!prev.en&&!ended)startEnding();
   if(shopOpen&&JSON.stringify([S.gk,S.perks,S.areas.map(s=>[s.L,s.own,s.hu])])!==prev.shop)drawShop();
   events2(h)}
@@ -150,7 +150,7 @@ function events2(h){
 function firstSync(){const hp=room.peers().find(p=>p.peer===hostPeer);const h=hp&&hp.presence;
   let x=num(h&&h.x),z=num(h&&h.z);for(let i=0;i<12;i++){const an=i*.9,tx=x+Math.cos(an)*2.5,tz=z+Math.sin(an)*2.5;if(legal(tx,tz)){x=tx;z=tz;break}}
   if(!legal(x,z)){x=APX[0]+2.5;z=AZ[0]}
-  P.pos.set(x,hAt(x,z),z);P.yaw=num(h&&h.yw);P.vel.set(0,0,0);curA=areaAt(z);
+  P.pos.set(x,hAt(x,z),z);P.yaw=num(h&&h.yw);P.vel.set(0,0,0);curA=Math.min(AREAS.length-1,areaAt(x,z));
   applyWorld();onArea(curA);hud();
   banner(`You joined ${nameOf(hp)}\u2019s canyon!`,'Everything you pop, earn and buy goes into the shared canyon.');fanfare()}
 
@@ -165,7 +165,7 @@ function leaveGame(msg){if(CO.role!=='guest')return;CO.role=null;hostPeer=null;C
   if(WEB){if(net)net.close();net=null;room=null;try{history.replaceState(null,'',location.pathname)}catch(e){}}
   S=solo?norm(solo):fresh();solo=null;resetLocal();
   if(soloPos&&legal(soloPos.x,soloPos.z)){P.pos.set(soloPos.x,hAt(soloPos.x,soloPos.z),soloPos.z);P.yaw=soloPos.yaw}else P.pos.set(APX[0]+2.5,hAt(APX[0]+2.5,AZ[0]),AZ[0]);
-  P.vel.set(0,0,0);curA=areaAt(P.pos.z);applyWorld();onArea(curA);hud();clearAvatars();pub(true);refreshUI();
+  P.vel.set(0,0,0);curA=Math.min(AREAS.length-1,areaAt(P.pos.x,P.pos.z));applyWorld();onArea(curA);hud();clearAvatars();pub(true);refreshUI();
   banner('Back in your own canyon',msg||'Your save was waiting for you, right where you left it.')}
 async function setHostWeb(on){if(on){if(CO.role||hostOpening)return;if(net){net.close();net=null;room=null}hostOpening=true;refreshUI();if(!playing)$('play').click();
     try{const n=await makeNet('host');attach(n);CO.role='host';pub(true);toast('Your canyon is open! Press Esc for the invite link to send your friends.');ding(true)}catch(e){toast(webErr(e))}hostOpening=false;refreshUI();return}
