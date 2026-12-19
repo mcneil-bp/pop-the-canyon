@@ -53,6 +53,13 @@ h1,h2,h3,.lil{font-family:"Lilita One",system-ui,sans-serif;font-weight:400;line
 #cross::before{left:10px;top:3px;width:2px;height:16px}#cross::after{top:10px;left:3px;width:16px;height:2px}
 #cross.on::before,#cross.on::after{background:var(--gold)}
 body.cursormode #view{cursor:none}
+#hype{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:#2a1408d9;padding:7px 14px;border-radius:99px;font-weight:900}
+#hype b{font:400 17px "Lilita One",sans-serif;color:#ffb03a;letter-spacing:.5px}
+#hype .hb{width:170px;height:12px;border-radius:99px;background:#ffffff26;overflow:hidden}
+#hype .hb i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#ffd23a,#ff7a2a,#ff3a3a)}
+#hype span{min-width:44px;font-size:17px;color:#fff}
+#hype.max{box-shadow:0 0 18px #ff7a2a}
+#hype.max b{color:#ffd23a}
 #prompt{position:absolute;left:50%;top:calc(50% + 34px);transform:translateX(-50%);background:#2a1408d9;padding:5px 14px;border-radius:99px;font-weight:800;font-size:15px;white-space:nowrap}
 kbd{display:inline-block;background:var(--cream);color:var(--ink);border-radius:6px;padding:0 7px;font:900 13px/20px Nunito,sans-serif;box-shadow:0 2px 0 #a07a50;margin-right:4px}
 .tool{position:absolute;right:16px;bottom:14px;background:#2a1408d9;border-radius:14px;padding:8px 14px;text-align:right}
@@ -87,6 +94,7 @@ kbd{display:inline-block;background:var(--cream);color:var(--ink);border-radius:
   <div class="goal"><small>NEXT</small><span id="goal">Walk to the cornfield behind you and click a cob</span><em id="finds"></em></div>
   <div id="cross"></div>
   <div id="prompt" hidden></div>
+  <div id="hype" hidden><b>HYPE</b><div class="hb"><i id="hypeFill"></i></div><span id="hypeX">×1.0</span></div>
   <div class="tool"><small>Popping tool</small><b id="toolname">Magnifying glass</b></div>
   <div id="saved">Saved</div>
   <div id="coopHud" hidden></div>
@@ -162,7 +170,8 @@ kbd{display:inline-block;background:var(--cream);color:var(--ink);border-radius:
     <div class="set"><span>Mouse speed</span><input type="range" id="sens" min="0.3" max="3" step="0.1" value="1"></div>
     <div class="set"><span>Invert up/down</span><div class="seg2"><button id="invOff" aria-pressed="true">Off</button><button id="invOn" aria-pressed="false">On</button></div></div>
     <div class="set"><span>Graphics</span><div class="seg2"><button id="qHigh" aria-pressed="true">High</button><button id="qLow" aria-pressed="false">Fast</button></div></div>
-    <div class="set"><span>Sound</span><input type="range" id="vol" min="0" max="1" step="0.05" value="0.7"></div>
+    <div class="set"><span>Volume</span><input type="range" id="vol" min="0" max="1" step="0.05" value="0.7"></div>
+    <div class="set"><span>Music</span><input type="range" id="mus" min="0" max="1" step="0.05" value="0.5"></div>
     <div class="row" style="margin-top:14px"><button class="cta" id="resume">Keep playing</button><button class="ghost" id="reset">Start over</button></div>
     <p class="muted" id="pauseSave">Your game is saved. Close the tab any time and pick up right here.</p>
     <div class="coop" id="coopPause" hidden><h3>Co-op</h3><p class="muted" id="coopPauseTxt"></p>
@@ -203,7 +212,7 @@ kbd{display:inline-block;background:var(--cream);color:var(--ink);border-radius:
 <div class="over" id="shop" hidden>
   <div class="card">
     <div class="shophead"><h2 id="shopTitle">POP SHOP</h2><span class="lil" id="shopMoney">$0</span><span class="gkb"><span id="shopGK">0</span> Golden Kernels</span><button class="ghost" id="shopClose">Close (E)</button></div>
-    <div class="tabs" role="tablist"><button data-tab="tools" role="tab">Tools</button><button data-tab="harvest" role="tab">Harvest</button><button data-tab="flavors" role="tab">Flavors</button><button data-tab="helpers" role="tab">Helpers</button><button data-tab="perks" role="tab">Golden Kernels</button><button data-tab="collection" role="tab">Collection</button></div>
+    <div class="tabs" role="tablist"><button data-tab="tools" role="tab">Tools</button><button data-tab="harvest" role="tab">Harvest</button><button data-tab="flavors" role="tab">Flavors</button><button data-tab="helpers" role="tab">Helpers</button><button data-tab="projects" role="tab">Projects</button><button data-tab="perks" role="tab">Golden Kernels</button><button data-tab="collection" role="tab">Collection</button></div>
     <div id="shopBody"></div>
   </div>
 </div>
@@ -229,5 +238,6 @@ kbd{display:inline-block;background:var(--cream);color:var(--ink);border-radius:
 <script src="js/actors.js"></script>
 <script src="js/game.js"></script>
 <script src="js/coop.js"></script>
+<script src="js/music.js"></script>
 </body>
 </html>

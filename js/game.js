@@ -4,7 +4,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 
 // ---------- state ----------
 const LS='canyon-save-v3',OLDLS='canyon-save-v1';
-const freshArea=()=>({money:0,kern:0,fill:0,L:{pop:0,kpc:0,rad:0,bag:0,boots:0,price:0},own:[0,0,0,0,0],hu:[0,0,0,0,0],miles:0,done:false,found:[],entered:false});
+const freshArea=()=>({money:0,kern:0,fill:0,L:{pop:0,kpc:0,rad:0,bag:0,boots:0,price:0},own:[0,0,0,0,0],hu:[0,0,0,0,0],miles:0,done:false,found:[],entered:false,pj:0});
 const fresh=()=>({v:3,gk:0,perks:{},unlocked:0,areas:AREAS.map(freshArea),time:0,pos:null,vet:0,ended:false,t:Date.now()});
 let S=fresh();
 const CO={role:null,C:{p:AREAS.map(()=>0),m:AREAS.map(()=>0)},req(){},guestLive(){return false},areas(a){return[a]},tick(){},pub(){}};
@@ -15,7 +15,7 @@ function norm(x){const s=fresh();if(!x||typeof x!=='object'||x.v!==3)return s;
   if(Array.isArray(x.areas))s.areas=s.areas.map((d,a)=>{const o=x.areas[a];if(!o||typeof o!=='object')return d;for(const k of['money','kern','fill','miles'])d[k]=Math.max(0,+o[k]||0);d.done=!!o.done;d.entered=!!o.entered;
     for(const k of UPKEYS)d.L[k]=Math.max(0,Math.min(BASE[k].val.length-1,Math.floor(+(o.L&&o.L[k])||0)));
     d.own=d.own.map((_,i)=>Math.max(0,Math.floor(+(o.own&&o.own[i])||0)));d.hu=d.hu.map((_,i)=>Math.max(0,Math.min(3,Math.floor(+(o.hu&&o.hu[i])||0))));
-    d.found=Array.isArray(o.found)?o.found.filter(n=>Number.isInteger(n)&&n>=0&&n<AREAS[a].finds.items.length):[];return d});
+    d.pj=Math.max(0,Math.min(AREAS[a].projects.length,Math.floor(+o.pj||0)));d.found=Array.isArray(o.found)?o.found.filter(n=>Number.isInteger(n)&&n>=0&&n<AREAS[a].finds.items.length):[];return d});
   return s}
 const perk=id=>S.perks[id]||0;
 let curA=0;const curArea=()=>curA,A_=()=>S.areas[curA];
@@ -25,9 +25,18 @@ const popRate=()=>val('pop')*(1+.2*perk('hot'))*RM();
 const kpc=()=>val('kpc')*(1+.2*perk('arms'));
 const bagCap=()=>Math.floor(val('bag')*(1+.3*perk('pockets')));
 const speed=()=>val('boots')*(1+.08*perk('sneak'));
-const price=(a=curA)=>val('price',a)*PM();
-const helperRate=(a,i)=>BASE.help[i].r*AREAS[a].vm*Math.pow(2,S.areas[a].hu[i])*(1+.15*perk('union'));
-const autoRate=(a=curA)=>S.areas[a].own.reduce((s,n,i)=>s+n*helperRate(a,i),0);
+// Canyon Projects: big one-time upgrades, bought in order
+const pjMul=(a,k)=>{let m=1;const P=AREAS[a].projects;for(let i=0;i<S.areas[a].pj;i++)if(P[i][3][k])m*=P[i][3][k];return m};
+const hypeMax=a=>{let h=2;const P=AREAS[a].projects;for(let i=0;i<S.areas[a].pj;i++)if(P[i][3].hype)h=P[i][3].hype;return h};
+// Hype: popping, harvesting or digging fills it; it makes every helper work faster
+const HY={v:0,last:-99,team:0};
+const hypeLvl=()=>Math.max(HY.v,HY.team);
+const hypeMul=a=>1+(hypeMax(a)-1)*hypeLvl();
+const busy=()=>{HY.last=performance.now()/1000};
+function hypeTick(dt){const idle=performance.now()/1000-HY.last;if(idle<.5)HY.v=Math.min(1,HY.v+dt/6);else if(idle>1.5)HY.v=Math.max(0,HY.v-dt/4)}
+const price=(a=curA)=>val('price',a)*PM()*pjMul(a,'price');
+const helperRate=(a,i)=>BASE.help[i].r*AREAS[a].vm*Math.pow(2,S.areas[a].hu[i])*(1+.15*perk('union'))*pjMul(a,'help');
+const autoRate=(a=curA)=>S.areas[a].own.reduce((s,n,i)=>s+n*helperRate(a,i),0)*hypeMul(a);
 const upCost=(k,a=curA)=>BASE[k].cost[S.areas[a].L[k]+1]*AREAS[a].cm;
 const helpCost=(i,a=curA)=>BASE.help[i].c*AREAS[a].cm*Math.pow(1.2,S.areas[a].own[i]);
 const hupCost=(i,a=curA)=>BASE.help[i].c*AREAS[a].cm*BASE.hupCost[S.areas[a].hu[i]];
@@ -54,7 +63,7 @@ function tone(type,f0,f1,vol,dur,off=0){if(!ac)return;const now=ac.currentTime+o
 function popSnd(v=1){if(!ac||ac.state!=='running')return;const now=ac.currentTime;if(now-lastPop<.035)return;lastPop=now;const f=500+Math.random()*700;tone('triangle',f,90,.2*v,.08);tone('sine',f*2.1,f*.6,.06*v,.04);nz('bandpass',1800+Math.random()*1500,1.2,.32*v,.04)}
 const crunch=()=>{nz('lowpass',1400,.7,.5,.16);nz('bandpass',3200,2,.15,.06,.03)};
 const ding=hi=>{[0,.08].forEach((d,i)=>tone('sine',(hi?880:660)*(i?1.5:1),(hi?880:660)*(i?1.5:1),.22,.35,d))};
-const fanfare=()=>[523,659,784,1047].forEach((f,i)=>tone('triangle',f,f,.22,.6,i*.12));
+const fanfare=()=>{if(window.MUS)MUS.duck();return[523,659,784,1047].forEach((f,i)=>tone('triangle',f,f,.22,.6,i*.12))};
 const boom=()=>{nz('lowpass',220,.7,.9,1.2);tone('sine',90,30,.5,1)};
 const step=()=>nz('lowpass',600+Math.random()*300,.8,.07,.07);
 const scrape=()=>nz('bandpass',900+Math.random()*600,3,.12,.12);
@@ -110,7 +119,7 @@ function findTarget(){eye.copy(P.pos);eye.y+=1.75;lookDir(dir);if(freeLook&&!loc
   return null}
 function screenOf(p){const v=tmp2.copy(p).project(camera);if(v.z>1)return null;return{x:(v.x+1)/2*innerWidth,y:(1-v.y)/2*innerHeight}}
 function clickAct(){if(!target)return;if(target.type==='corn')harvest(target.i);if(target.type==='find'&&!AREAS[curA].finds.hold)collect(target.f)}
-function harvest(i){if(i===EV.gold){const c=CORN[i];c.ready=0;c.grow=0;c.regrow=14;setCob(c);if(CO.role==='guest'){CO.req({k:'gold'});CO.goldTaken=i;const st=A_();st.kern=Math.max(st.kern,bagCap());EV.gold=-1;goldCob.visible=false;banner('GOLDEN COB!','A full bag of kernels, and a pile of money for the team',1);fanfare();for(let j=0;j<20;j++)spawnPop(tmp.set(c.cx,c.cy,c.cz),new T.Vector3((Math.random()-.5)*5,3+Math.random()*4,(Math.random()-.5)*5),.6);return}goldHarvest();return}
+function harvest(i){busy();if(i===EV.gold){const c=CORN[i];c.ready=0;c.grow=0;c.regrow=14;setCob(c);if(CO.role==='guest'){CO.req({k:'gold'});CO.goldTaken=i;const st=A_();st.kern=Math.max(st.kern,bagCap());EV.gold=-1;goldCob.visible=false;banner('GOLDEN COB!','A full bag of kernels, and a pile of money for the team',1);fanfare();for(let j=0;j<20;j++)spawnPop(tmp.set(c.cx,c.cy,c.cz),new T.Vector3((Math.random()-.5)*5,3+Math.random()*4,(Math.random()-.5)*5),.6);return}goldHarvest();return}
   const st=A_(),cap=bagCap();if(st.kern>=cap){toast('Your bag is full! Go pop it over the canyon.');return}
   const R=BASE.rad.val[st.L.rad],c0=CORN[i];const list=[i];if(R>0)CORN.forEach((c,j)=>{if(j!==i&&j!==EV.gold&&c.a===c0.a&&c.ready>=1&&Math.hypot(c.x-c0.x,c.z-c0.z)<=R)list.push(j)});
   let got=0;const per=kpc(),regrow=(12+Math.random()*4)*(1-.12*perk('thumb'));
@@ -124,11 +133,11 @@ function collect(f,who){const A=AREAS[f.a],st=S.areas[f.a];if(st.found.includes(
   st.found.push(f.i);f.g.visible=false;addGK(A.finds.gk);fanfare();
   banner(who?`${who} found: ${f.name}`:`${A.finds.kind} found: ${f.name}`,`${st.found.length} of ${A.finds.items.length} found in the ${A.name}`,A.finds.gk);
   for(let i=0;i<14;i++)spawnPop(tmp.set(f.x,f.y,f.z),new T.Vector3((Math.random()-.5)*4,3+Math.random()*3,(Math.random()-.5)*4),.5);save()}
-function digTick(dt){const f=target&&target.type==='find'?target.f:null;const hold=AREAS[curA].finds.hold;
+function digTick(dt){const f=target&&target.type==='find'?target.f:null;if(f&&mouseDown)busy();const hold=AREAS[curA].finds.hold;
   if(f&&hold&&mouseDown){if(digF!==f){digF=f;digT=0}digT+=dt;if(Math.random()<dt*8)scrape();if(Math.random()<dt*10)spawnPop(tmp.set(f.x,f.y,f.z),new T.Vector3((Math.random()-.5)*2,2,(Math.random()-.5)*2),.2);if(digT>=hold){digT=0;digF=null;collect(f)}}
   else{digT=0;digF=null}}
 function popTick(dt){const st=A_();
-  const active=mouseDown&&target&&target.type==='canyon'&&st.kern>0&&!shopOpen&&!ended;beam.visible=active;if(!active)return;
+  const active=mouseDown&&target&&target.type==='canyon'&&st.kern>0&&!shopOpen&&!ended;beam.visible=active;if(!active)return;busy();
   const n=Math.min(st.kern,popRate()*dt+popAcc);const whole=Math.floor(n);popAcc=n-whole;if(whole<=0)return;
   st.kern-=whole;st.fill+=whole;const earn=whole*price();st.money+=earn;dirty=true;if(CO.role==='guest'){CO.C.p[curA]+=whole;CO.C.m[curA]+=earn}
   popVis+=Math.min(whole/AREAS[curA].vm*.6,70*dt);
@@ -154,6 +163,10 @@ function drawShop(){document.querySelectorAll('[data-tab]').forEach(b=>b.setAttr
   if(shopTab==='helpers'){h='<div class="items">';A.helpers.forEach(([n,d],i)=>{const c=helpCost(i);h+=`<button class="it" data-help="${i}" data-c="${c}"><b>${esc(n)}<span class="own">${st.own[i]}</span></b><small>${esc(d)} · ${fmt(helperRate(a,i))} popcorn a second each</small><span class="pr">${money$(c)}</span></button>`;
       const u=st.hu[i];if(u<3){const need=BASE.hupAt[u];if(st.own[i]>=need){const hc=hupCost(i);h+=`<button class="it up" data-hup="${i}" data-c="${hc}"><b>${esc(n)}: ${BASE.hupNames[u]}</b><small>Doubles what every ${esc(n.toLowerCase())} makes</small><span class="pr">${money$(hc)}</span></button>`}
         else h+=`<div class="it max"><b>${esc(n)}: ${BASE.hupNames[u]}</b><small>Unlocks when you own ${need}</small></div>`}});h+='</div><p class="muted">Helpers only work while you are playing.</p>'}
+  if(shopTab==='projects'){const P=A.projects;h='<div class="items">';P.forEach(([n,d,c],i)=>{const cc=c*1;if(i<st.pj)h+=`<div class="it max"><b>${esc(n)}</b><small>${esc(d)}</small><span class="pr">Built ✓</span></div>`;
+      else if(i===st.pj)h+=`<button class="it up" data-proj="${i}" data-c="${cc}"><b>${esc(n)}</b><small>${esc(d)}</small><span class="pr">${money$(cc)}</span></button>`;
+      else h+=`<div class="it max"><b>${esc(n)}</b><small>${esc(d)}</small><span class="pr">After ${esc(P[i-1][0])}</span></div>`});
+    h+=`</div><p class="muted">Big one-time upgrades for the ${esc(A.name)}. Hype right now: ×${hypeMul(a).toFixed(1)} helper speed (max ×${hypeMax(a)}).</p>`}
   if(shopTab==='perks'){h=`<p class="gkline">You have <b>${fmt(S.gk)}</b> Golden Kernels. Perks last forever, in every area.</p><div class="items">`;PERKS.forEach(p=>{const l=perk(p.id),max=l>=p.max,c=perkCost(p);
       h+=max?`<div class="it max"><b>${esc(p.n)} · level ${l}</b><small>${esc(p.d)}</small><span class="pr">Maxed out</span></div>`:`<button class="it gk" data-perk="${p.id}" data-g="${c}"><b>${esc(p.n)} · level ${l}</b><small>${esc(p.d)}</small><span class="pr">${c} Golden Kernels</span></button>`});
     h+='</div><p class="muted">Earn Golden Kernels from milestones, finds, golden cobs and finishing areas.</p>'}
@@ -163,21 +176,23 @@ function paintShop(){$('shopMoney').textContent=money$(A_().money);$('shopGK').t
 function doBuy(r){const a=r.a;
   if(r.k==='perk'){const p=PERKS.find(x=>x.id===r.id);if(!p||perk(p.id)>=p.max)return null;const c=perkCost(p);if(c>S.gk)return null;S.gk-=c;S.perks[p.id]=perk(p.id)+1;return `${p.n} is now level ${perk(p.id)}!`}
   const st=S.areas[a];if(!st||a>S.unlocked)return null;
+  if(r.k==='proj'){const P=AREAS[a].projects,i=r.i;if(i!==st.pj||i>=P.length)return null;const c=P[i][2];if(c>st.money)return null;st.money-=c;st.pj++;return `${P[i][0]} built! ${P[i][1]}.`}
   if(r.k==='up'){const k=r.key;if(!['pop','kpc','rad','bag','boots','price'].includes(k)||st.L[k]>=BASE[k].val.length-1)return null;const c=upCost(k,a);if(c>st.money)return null;st.money-=c;st.L[k]++;if(k==='pop'){toolKey='';equip()}return 'Upgraded!'}
   const i=r.i;if(!(Number.isInteger(i)&&i>=0&&i<AREAS[a].helpers.length))return null;
   if(r.k==='help'){const c=helpCost(i,a);if(c>st.money)return null;st.money-=c;st.own[i]++;syncHelpers();return ''}
   if(r.k==='hup'){const u=st.hu[i];if(u>=3||st.own[i]<BASE.hupAt[u])return null;const c=hupCost(i,a);if(c>st.money)return null;st.money-=c;st.hu[i]++;return `${AREAS[a].helpers[i][0]}s now make twice as much!`}
   return null}
 $('shopBody').addEventListener('click',e=>{const b=e.target.closest('[data-c],[data-g]');if(!b)return;let r;
-  if(b.dataset.perk)r={k:'perk',id:b.dataset.perk};else if(b.dataset.up)r={k:'up',key:b.dataset.up};else if(b.dataset.help)r={k:'help',i:+b.dataset.help};else if(b.dataset.hup)r={k:'hup',i:+b.dataset.hup};else return;r.a=curA;
+  if(b.dataset.perk)r={k:'perk',id:b.dataset.perk};else if(b.dataset.up)r={k:'up',key:b.dataset.up};else if(b.dataset.help)r={k:'help',i:+b.dataset.help};else if(b.dataset.hup)r={k:'hup',i:+b.dataset.hup};else if(b.dataset.proj)r={k:'proj',i:+b.dataset.proj};else return;r.a=curA;
   const poor=b.dataset.g?+b.dataset.g>S.gk:+b.dataset.c>A_().money;if(poor){toast(b.dataset.perk?'Not enough Golden Kernels yet':'Not enough money yet');return}
   if(CO.role==='guest'){CO.req(r);ding(true);b.classList.add('poor');return}
   const m=doBuy(r);if(m===null){toast('Not enough money yet');return}if(m)toast(m);ding(true);dirty=true;save();drawShop()});
 
 // ---------- pause & settings ----------
 function showPause(why){if(!playing)return;if(CO.role==='host')why=(why?why+' ':'')+'While a friend is still playing, your helpers keep working.';mouseDown=false;$('pauseWhy').textContent=why||'';$('pause').hidden=false;save()}
-function syncSettingsUI(){$('sens').value=settings.sens;$('vol').value=settings.vol;$('invOff').setAttribute('aria-pressed',!settings.inv);$('invOn').setAttribute('aria-pressed',settings.inv);$('qHigh').setAttribute('aria-pressed',settings.q==='high');$('qLow').setAttribute('aria-pressed',settings.q!=='high')}
+function syncSettingsUI(){$('sens').value=settings.sens;$('vol').value=settings.vol;$('mus').value=settings.mus;$('invOff').setAttribute('aria-pressed',!settings.inv);$('invOn').setAttribute('aria-pressed',settings.inv);$('qHigh').setAttribute('aria-pressed',settings.q==='high');$('qLow').setAttribute('aria-pressed',settings.q!=='high')}
 $('sens').addEventListener('input',e=>{settings.sens=+e.target.value;saveSettings()});
+$('mus').addEventListener('input',e=>{if(window.MUS)MUS.setVol(+e.target.value);else settings.mus=+e.target.value;saveSettings()});
 $('vol').addEventListener('input',e=>{settings.vol=+e.target.value;if(master)master.gain.value=settings.vol;saveSettings()});
 $('invOff').addEventListener('click',()=>{settings.inv=false;syncSettingsUI();saveSettings()});
 $('invOn').addEventListener('click',()=>{settings.inv=true;syncSettingsUI();saveSettings()});
@@ -313,7 +328,8 @@ function frame(){
   if(econ){for(const a of CO.areas(curA)){const ar=autoRate(a);if(ar>0){const g=ar*dt;S.areas[a].fill+=g;S.areas[a].money+=g*price(a);dirty=true}}if(!live&&!S.ended)S.time+=dt}
   if(econ||(live&&CO.role==='guest'))events(dt,t);
   CO.tick(dt,live);
-  animHelpers(dt,live||econ);
+  if(live)hypeTick(dt);else if(!econ)HY.v=Math.max(0,HY.v-dt/4);
+  animHelpers(dt*(1+(hypeMul(curA)-1)*.5),live||econ);
   if(balloon.visible){const u=balloon.userData;if(u.lift>=0){u.lift+=dt;balloon.position.y+=dt*(2+u.lift*.6);balloon.position.x+=dt*1.5;if(u.lift>45)balloon.visible=false}else balloon.position.y=10.5+Math.sin(t*.8)*.3}
   // rockslide clearing
   if(slide.t>=0&&slide.on){slide.t+=dt;slide.rocks.forEach(r=>{r.userData.v.y-=14*dt;r.position.addScaledVector(r.userData.v,dt);r.rotation.x+=dt*3;if(slide.t>2.5)r.scale.multiplyScalar(.95)});if(slide.t>1)slide.sign.forEach(o=>o.visible=false);if(slide.t>4){slide.on=false;slide.rocks.forEach(r=>r.visible=false)}}
@@ -335,7 +351,7 @@ function frame(){
   if(usePost)composer.render();else renderer.render(scene,camera);
 }
 const fmtPct=p=>p<.1?(p*100).toFixed(1):Math.floor(p*100).toString();
-function hud(){const st=A_(),A=AREAS[curA];$('money').textContent=money$(st.money);const ar=autoRate();$('rate').textContent=ar>0?'+'+money$(ar*price())+'/s':'';$('gk').textContent=fmt(S.gk);
+function hud(){const st=A_(),A=AREAS[curA];{const hasH=st.own.some(n=>n>0),hm=hypeMul(curA);$('hype').hidden=!hasH||!playing;if(hasH){$('hypeFill').style.width=(hypeLvl()*100).toFixed(1)+'%';$('hypeX').textContent='×'+hm.toFixed(1);$('hype').classList.toggle('max',hypeLvl()>.97)}}$('money').textContent=money$(st.money);const ar=autoRate();$('rate').textContent=ar>0?'+'+money$(ar*price())+'/s':'';$('gk').textContent=fmt(S.gk);
   $('kern').textContent=fmt(st.kern);$('kcap').textContent=' / '+fmt(bagCap())+' kernels';$('bagfill').style.width=Math.min(100,st.kern/bagCap()*100)+'%';$('bagbar').classList.toggle('full',st.kern>=bagCap());
   const p=pv(curA);$('area').textContent=A.name;$('fillpct').textContent=`Canyon ${fmtPct(p)}% full`;$('fillnum').textContent=`${fmt(Math.min(st.fill,A.goal))} of ${A.goalTxt} popcorn`;$('fillbar').style.width=p*100+'%';
   $('fillbar').parentElement.querySelectorAll('em').forEach((e,i)=>{const m=A.miles[i];if(m){e.style.left=m.p*100+'%';e.className=st.miles>i?'done':''}e.hidden=!m});

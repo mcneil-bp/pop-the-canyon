@@ -44,10 +44,10 @@ CO.req=r=>{if(CO.role!=='guest')return;r.s=++seq;queue.push(r);if(queue.length>1
 // ---------- presence ----------
 function liveNow(){return playing&&$('pause').hidden&&!ended&&!document.hidden?1:0}
 function base(){const b=beam.visible&&target&&target.p;return{x:r2(P.pos.x),y:r2(P.pos.y),z:r2(P.pos.z),yw:r2(P.yaw),pt:r2(P.pitch),mv:r2(Math.hypot(P.vel.x,P.vel.z)),
-  tm:AREAS[curA].toolModel[A_().L.pop],ai:b?[r2(b.x),r2(b.y),r2(b.z)]:0,ca:curA,lv:liveNow(),hb:Math.floor(Date.now()/3000),id:myId,nm:WEB?myNick||null:null,co:WEB?myColor:null}}
+  tm:AREAS[curA].toolModel[A_().L.pop],ai:b?[r2(b.x),r2(b.y),r2(b.z)]:0,ca:curA,lv:liveNow(),hy:Math.round(HY.v*100)/100,hb:Math.floor(Date.now()/3000),id:myId,nm:WEB?myNick||null:null,co:WEB?myColor:null}}
 function hostState(){const ack={};for(const g of guests()){const a=acks[g.peer];if(a)ack[g.peer]=[a.p,a.m,a.s]}
   return{gk:S.gk,pk:S.perks,un:S.unlocked,en:S.ended?1:0,b:Math.round(BUFF.butter*10)/10,t:Math.floor(S.time),g:EV.gold,tn:torn.visible?[r2(torn.position.x),r2(torn.position.z)]:0,
-    a:S.areas.map(s=>[Math.floor(s.fill),Math.floor(s.money*100)/100,KEYS.map(k=>s.L[k]),s.own,s.hu,s.miles,s.done?1:0,s.found,s.entered?1:0]),ack}}
+    a:S.areas.map(s=>[Math.floor(s.fill),Math.floor(s.money*100)/100,KEYS.map(k=>s.L[k]),s.own,s.hu,s.miles,s.done?1:0,s.found,s.entered?1:0,s.pj]),ack,hy:Math.round(hypeLvl()*100)/100}}
 function pub(force){if(!room)return;const now=performance.now();if(!force&&now-pubT<66)return;pubT=now;let o;
   if(CO.role==='host')o=Object.assign(base(),{r:'h',st:hostState(),h:null,C:null,q:null});
   else if(CO.role==='guest')o=Object.assign(base(),{r:'g',h:hostPeer,C:[CO.C.p,CO.C.m],q:queue,st:null});
@@ -94,13 +94,13 @@ const inviteUrl=()=>net&&net.id?location.origin+location.pathname+'?join='+net.i
 // ---------- host: take in what guests did ----------
 function describe(r,m){if(r.k==='perk')return'bought a perk: '+m;const A=AREAS[r.a],st=S.areas[r.a];
   if(r.k==='up'){const names=r.key==='pop'?A.tools:BASE[r.key].names;return'upgraded to '+names[st.L[r.key]]}
-  if(r.k==='help')return'hired a '+A.helpers[r.i][0].toLowerCase();if(r.k==='hup')return'bought '+A.helpers[r.i][0]+': '+BASE.hupNames[st.hu[r.i]-1];return'bought something'}
+  if(r.k==='proj')return'built '+A.projects[r.i][0]+'!';if(r.k==='help')return'hired a '+A.helpers[r.i][0].toLowerCase();if(r.k==='hup')return'bought '+A.helpers[r.i][0]+': '+BASE.hupNames[st.hu[r.i]-1];return'bought something'}
 function hostApply(r,p){const who=nameOf(p);
   if(r.k==='gold'){if(EV.gold>=0)goldFor(who)}
   else if(r.k==='torn'){torn.visible=false}
   else if(r.k==='find'){const f=FINDS.find(x=>x.a===r.a&&x.i===r.i);if(f&&r.a<=S.unlocked)collect(f,who)}
   else if(r.k==='enter'){const a=r.a;if(Number.isInteger(a)&&a>=0&&a<=S.unlocked){const st=S.areas[a];if(!st.entered){st.entered=true;st.money+=headStart(a);dirty=true}}}
-  else if(['perk','up','help','hup'].includes(r.k)){const q={k:r.k,a:Number.isInteger(r.a)?r.a:-1,id:String(r.id||''),key:String(r.key||''),i:r.i};const m=doBuy(q);
+  else if(['perk','up','help','hup','proj'].includes(r.k)){const q={k:r.k,a:Number.isInteger(r.a)?r.a:-1,id:String(r.id||''),key:String(r.key||''),i:r.i};const m=doBuy(q);
     if(m!==null){toast(`${who} ${describe(q,m)}`);dirty=true;if(shopOpen)drawShop()}}}
 function hostProcess(){for(const p of guests()){const g=p.presence;const ak=acks[p.peer]||(acks[p.peer]={p:zeros(),m:zeros(),s:0});
     const C=Array.isArray(g.C)?g.C:[];
@@ -120,7 +120,7 @@ function mirror(h){if(!h||typeof h!=='object'||!Array.isArray(h.a))return;
     s.fill=num(x[0])+Math.max(0,CO.C.p[a]-num((ak[0]||[])[a]));s.money=num(x[1])+Math.max(0,CO.C.m[a]-num((ak[1]||[])[a]));
     KEYS.forEach((k,i)=>s.L[k]=int((x[2]||[])[i],0,BASE[k].val.length-1));
     s.own=s.own.map((_,i)=>int((x[3]||[])[i],0,1e6));s.hu=s.hu.map((_,i)=>int((x[4]||[])[i],0,3));
-    s.miles=int(x[5],0,A.miles.length);s.done=!!x[6];s.found=Array.isArray(x[7])?x[7].filter(i=>Number.isInteger(i)&&i>=0&&i<A.finds.items.length):[];s.entered=!!x[8]});
+    s.miles=int(x[5],0,A.miles.length);s.done=!!x[6];s.found=Array.isArray(x[7])?x[7].filter(i=>Number.isInteger(i)&&i>=0&&i<A.finds.items.length):[];s.entered=!!x[8];s.pj=int(x[9],0,A.projects.length)});HY.team=Math.max(0,Math.min(1,num(h.hy)));
   // queue: drop what the host has handled
   const done=num(ak[2]);queue=queue.filter(r=>r.s>done);
   if(!CO.synced){CO.synced=true;firstSync();events2(h);return}
@@ -195,8 +195,9 @@ function avatars(dt){if(!room||!CO.role){if(AV.size)clearAvatars();return}const 
   for(const k of [...AV.keys()])if(!seen.has(k))dropAvatar(k)}
 
 // ---------- the per-frame hook ----------
-CO.tick=(dt)=>{if(!room)return;
-  if(CO.role==='host')hostProcess();
+CO.tick=(dt)=>{if(!room){HY.team=0;return}
+  if(CO.role==='host'){hostProcess();HY.team=guests().reduce((m,p)=>p.presence.lv===1?Math.max(m,Math.min(1,Math.max(0,num(p.presence.hy)))):m,0)}
+  if(!CO.role)HY.team=0;
   if(CO.role==='guest'){const hp=room.peers().find(p=>p.peer===hostPeer);const ok=hp&&hp.presence&&hp.presence.r==='h';const now=performance.now();
     if(ok){lastHostSeen=now;if(hp.presence!==lastHostPres){lastHostPres=hp.presence;mirror(hp.presence.st)}}
     else if(now-lastHostSeen>(CO.synced?7000:9000)){leaveGame(CO.synced?'Your friend stopped hosting, so you\u2019re back in your own canyon.':'Couldn\u2019t reach that game, so you\u2019re back in your own canyon.');return}}
@@ -207,7 +208,7 @@ setInterval(()=>{if(!document.hidden||!room||CO.role!=='host')return;hostProcess
   hud();pub(true)},1000);
 
 // ---------- screens ----------
-function pctOf(st){try{const a=int(st.un,0,AREAS.length-1),f=num(st.a[a][0]),g=AREAS[a].goal;return{a,p:Math.min(1,Math.max(0,(Math.log10(f+1)-2)/(Math.log10(g)-2)))}}catch(e){return{a:0,p:0}}}
+function pctOf(st){try{const a=int(st.un,0,AREAS.length-1),f=num(st.a[a][0]);return{a,p:pvOf(f,AREAS[a].goal)}}catch(e){return{a:0,p:0}}}
 function hostRows(el){el.textContent='';if(WEB&&connecting){const m=document.createElement('p');m.className='muted';m.textContent='Connecting to your friend\u2019s game\u2026';el.appendChild(m);return}
   if(!room){if(WEB){const m=document.createElement('p');m.className='muted';m.textContent='Got an invite link from a friend? Open it and their canyon shows up here.';el.appendChild(m)}return}const hosts=room.peers().filter(p=>!p.isMe&&p.kind==='viewer'&&p.presence&&p.presence.r==='h'&&p.presence.st);
   if(!hosts.length){const m=document.createElement('p');m.className='muted';m.textContent=WEB?'Got an invite link from a friend? Open it and their canyon shows up here.':'Nobody is hosting right now. When a friend hosts, their canyon shows up here.';el.appendChild(m);return}

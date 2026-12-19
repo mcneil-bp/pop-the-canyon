@@ -1,7 +1,7 @@
 // ================= WORLD: renderer, terrain, areas, landmarks =================
 const T=window.THREE;
 const SET='canyon-settings-v1';
-let settings={sens:1,inv:false,q:'high',vol:.7};
+let settings={sens:1,inv:false,q:'high',vol:.7,mus:.5};
 try{Object.assign(settings,JSON.parse(localStorage.getItem(SET))||{})}catch(e){}
 function saveSettings(){try{localStorage.setItem(SET,JSON.stringify(settings))}catch(e){}}
 
@@ -102,7 +102,9 @@ function popGeo(seg){const parts=[],core=new T.SphereGeometry(.3,seg,Math.max(4,
   const hull=new T.SphereGeometry(.09,6,4);hull.scale(1,.6,1);hull.translate(.05,-.3,.02);tint(hull,0xb8731c);parts.push(hull);return merge(parts)}
 const popMat=STD(0xffffff,{vertexColors:true,roughness:.55,emissive:col(0x3a2008),emissiveIntensity:.25});
 const PG=popGeo(6),PGlo=popGeo(5);
-const pv=a=>{const f=S.areas[a].fill,g=AREAS[a].goal;return Math.min(1,Math.max(0,(Math.log10(f+1)-2)/(Math.log10(g)-2)))};
+// fill shown on the bar: half log curve (fast, fun start) + half power curve (the late game still moves)
+const pvOf=(f,g)=>{const lg=Math.max(0,(Math.log10(f+1)-2)/(Math.log10(g)-2)),pw=Math.pow(Math.max(0,f)/g,.3);return Math.min(1,Math.max(0,.5*lg+.5*pw))};
+const pv=a=>pvOf(S.areas[a].fill,AREAS[a].goal);
 const levelOf=p=>-1+31.4*p;
 const LEVEL=AREAS.map(()=>levelOf(0));
 const levelAt=z=>LEVEL[areaAt(z)];
