@@ -79,9 +79,30 @@ MK.blimp=()=>{const g=new T.Group();const env=new T.Mesh(new T.SphereGeometry(5,
   [[-9,0,0],[-9.5,1.8,0],[-9.5,-1.8,0]].forEach(([x,y,z],i)=>{const f=new T.Mesh(new T.BoxGeometry(2.4,i?1.6:.15,i?.15:3.4),STD(0xffffff));f.position.set(x,y,z);g.add(f)});
   const tx=signTex('POP SHOP','#e2362a','#ffffff','#e2362a');[-1,1].forEach(s=>{const pl=new T.Mesh(new T.PlaneGeometry(9,2.8),new T.MeshStandardMaterial({map:tx,transparent:true}));pl.position.set(0,0,5.06*s);if(s<0)pl.rotation.y=Math.PI;g.add(pl)});g.userData.fly=1;return g};
 const dinoG=STD(0x4f9a4a,{roughness:.55}),dinoBelly=STD(0xd9e6a0,{roughness:.6});
-MK.raptor=()=>{const g=new T.Group(),m=part(g);m(new T.SphereGeometry(.55,18,12),dinoG,0,1.2,0).scale.set(.8,.8,1.5);m(new T.SphereGeometry(.32,14,10),dinoG,0,1.75,-.75).scale.set(.9,.8,1.4);m(new T.ConeGeometry(.3,1.6,10),dinoG,0,1.3,1.4,-Math.PI/2+.25);
-  [-.7,.7].forEach(x=>m(new T.SphereGeometry(.06,8,6),STD(0xffd23a),x*.2,1.85,-1));[-.25,.25].forEach(x=>{m(new T.CylinderGeometry(.12,.08,.9,8),dinoG,x,.5,.1);m(new T.ConeGeometry(.05,.25,6),STD(0x222222),x,.1,-.15,-Math.PI/2)});
-  for(let i=0;i<5;i++)m(new T.ConeGeometry(.08,.25,6),STD(0xff8a2a),0,1.65,-.2+i*.25);return g};
+MK.raptor=()=>{const g=new T.Group(),m=part(g);const skin=STD(0x5aa84a,{roughness:.55}),dark=STD(0x3b7a35,{roughness:.6}),belly=STD(0xe6efb4,{roughness:.6}),crest=STD(0xff8a2a,{roughness:.5}),claw=STD(0x2a2420,{roughness:.4}),white=STD(0xffffff,{roughness:.3}),black=STD(0x111111,{roughness:.2}),mouth=STD(0xc2464a,{roughness:.6});
+  // body, belly and back stripes
+  m(new T.SphereGeometry(.5,20,14),skin,0,1.25,0,.14).scale.set(.85,.82,1.5);m(new T.SphereGeometry(.46,18,12),belly,0,1.1,-.08,.14).scale.set(.72,.62,1.25);
+  [-.35,0,.35].forEach(z=>m(new T.SphereGeometry(.2,10,8),dark,0,1.62,z).scale.set(1.5,.35,.55));
+  // neck and head
+  m(new T.CylinderGeometry(.17,.22,.7,12),skin,0,1.68,-.72,-.75);
+  const head=new T.Group();head.position.set(0,1.98,-1.02);g.add(head);const hm=part(head);
+  hm(new T.SphereGeometry(.27,18,14),skin,0,0,0).scale.set(.92,.85,1.15);hm(new T.SphereGeometry(.22,16,12),skin,0,-.03,-.3).scale.set(.8,.6,1.4);
+  hm(new T.SphereGeometry(.2,14,10),belly,0,-.17,-.24,.28).scale.set(.75,.32,1.3);hm(new T.SphereGeometry(.16,12,8),mouth,0,-.11,-.27,.14).scale.set(.7,.25,1.2);
+  for(let i=0;i<4;i++)[-1,1].forEach(s=>hm(new T.ConeGeometry(.022,.07,5),white,s*(.1-i*.012),-.1,-.42+i*.07,Math.PI));
+  [-1,1].forEach(s=>{hm(new T.SphereGeometry(.085,12,10),white,s*.17,.07,-.1);hm(new T.SphereGeometry(.045,10,8),black,s*.215,.08,-.13);hm(new T.BoxGeometry(.12,.04,.16),dark,s*.15,.16,-.1,0,0,s*.25);
+    hm(new T.SphereGeometry(.018,6,5),black,s*.05,.02,-.6)});
+  for(let i=0;i<5;i++)m(new T.ConeGeometry(.07,.26-i*.02,6),crest,0,2.2-i*.11,-.92+i*.19,-.35);
+  // little arms
+  [-1,1].forEach(s=>{m(new T.CylinderGeometry(.06,.05,.42,8),skin,s*.3,1.3,-.62,.9,0,s*.25);m(new T.ConeGeometry(.03,.12,5),claw,s*.33,1.12,-.8,2.2)});
+  // legs (animated): thigh, shin, foot, toe claws and the big raptor claw
+  g.userData.legs=[-1,1].map(s=>{const L=new T.Group();L.position.set(s*.28,1.15,.15);g.add(L);const lm=part(L);
+    lm(new T.SphereGeometry(.3,14,10),skin,0,-.12,0).scale.set(.65,1,.85);lm(new T.CylinderGeometry(.1,.08,.6,10),skin,0,-.55,.12,-.35);
+    lm(new T.BoxGeometry(.2,.1,.42),skin,0,-.86,-.05);[-.06,.06].forEach(x=>lm(new T.ConeGeometry(.035,.14,5),claw,x,-.86,-.3,-Math.PI/2));lm(new T.ConeGeometry(.045,.2,6),claw,0,-.72,-.12,-.5);return L});
+  // tail (animated), tapering in two pieces
+  const tail=new T.Group();tail.position.set(0,1.32,.68);g.add(tail);const tm=part(tail);
+  tm(new T.CylinderGeometry(.14,.3,1,12),skin,0,0,.48,Math.PI/2);const tip=new T.Group();tip.position.set(0,0,.95);tail.add(tip);part(tip)(new T.ConeGeometry(.14,1,10),skin,0,0,.48,Math.PI/2);
+  [.25,.6].forEach(z=>tm(new T.SphereGeometry(.16,8,6),dark,0,.18,z).scale.set(1.3,.35,.7));
+  g.userData.tail=tail;g.userData.tailTip=tip;g.userData.head=head;return g};
 MK.ptero=()=>{const g=new T.Group(),m=part(g);const c=STD(0xa86a4a,{roughness:.6,side:T.DoubleSide});m(new T.SphereGeometry(.5,14,10),c,0,0,0).scale.set(.8,.7,1.8);m(new T.ConeGeometry(.25,1.6,10),c,0,.2,-1.6,-Math.PI/2);m(new T.ConeGeometry(.2,1,8),STD(0xe2362a),0,.6,-.6,.9);
   const wing=s=>{const sh=new T.Shape();sh.moveTo(0,0);sh.lineTo(4.2*s,.6);sh.lineTo(3*s,-.9);sh.lineTo(0,-1.2);const w=new T.Mesh(new T.ShapeGeometry(sh),c);w.rotation.x=Math.PI/2;const p=new T.Group();p.add(w);g.add(p);return p};g.userData.wings=[wing(1),wing(-1)];g.userData.fly=1;return g};
 MK.trike=()=>{const g=new T.Group(),m=part(g);const c=STD(0x5a7ab8,{roughness:.55});m(new T.SphereGeometry(1,18,14),c,0,1.2,0).scale.set(.9,.75,1.5);m(new T.SphereGeometry(.55,14,10),c,0,1.25,-1.4);

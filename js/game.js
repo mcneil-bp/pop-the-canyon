@@ -85,6 +85,7 @@ addEventListener('keydown',e=>{lastInput=performance.now();if(!playing)return;co
   if(k==='e'){e.preventDefault();if(shopOpen)closeShop();else if(nearStand())openShop()}
   if(k==='v'&&!shopOpen)P.tp=!P.tp;
   if(k==='f'){fpsOn=!fpsOn;fpsEl.hidden=!fpsOn}
+  if(k==='q'&&playing&&!shopOpen&&!ended&&$('pause').hidden){togglePop();return}
   if(k==='m'){settings.vol=settings.vol>0?0:.7;if(master)master.gain.value=settings.vol;$('vol').value=settings.vol;saveSettings()}
   if(e.key==='Escape'){if(shopOpen)closeShop();else if(freeLook&&$('pause').hidden)showPause()}
   if([' ','arrowup','arrowdown'].includes(k)||e.code==='Space')e.preventDefault()});
@@ -98,8 +99,11 @@ document.addEventListener('pointerlockerror',goCursor);
 document.addEventListener('mouseleave',()=>{CUR.in=false});document.addEventListener('mouseenter',()=>{CUR.in=true});
 addEventListener('mousemove',e=>{lastInput=performance.now();CUR.x=e.clientX;CUR.y=e.clientY;CUR.in=true;if(!playing||shopOpen||ended||(!locked&&!freeLook))return;if(!$('pause').hidden)return;if(freeLook&&!locked&&!(e.buttons&2))return;
   const s=.0022*settings.sens;P.yaw-=e.movementX*s;P.pitch-=(settings.inv?-1:1)*e.movementY*s;P.pitch=Math.max(-1.45,Math.min(1.45,P.pitch))});
-renderer.domElement.addEventListener('mousedown',e=>{lastInput=performance.now();if(!playing||shopOpen||ended)return;if(!locked&&!freeLook){lockPointer();return}if(e.button===0){mouseDown=true;clickAct()}});
-addEventListener('mouseup',e=>{if(e.button===0)mouseDown=false});
+// popping can be held, or switched on and off with a click (settings, or the Q key)
+let popLatch=false;
+function togglePop(){if(mouseDown&&popLatch){mouseDown=false;popLatch=false}else{mouseDown=true;popLatch=true;clickAct()}}
+renderer.domElement.addEventListener('mousedown',e=>{lastInput=performance.now();if(!playing||shopOpen||ended)return;if(!locked&&!freeLook){lockPointer();return}if(e.button===0){if(settings.tog&&(popLatch||(target&&target.type==='canyon'))){togglePop();return}mouseDown=true;popLatch=false;clickAct()}});
+addEventListener('mouseup',e=>{if(e.button===0&&!popLatch)mouseDown=false});
 renderer.domElement.addEventListener('contextmenu',e=>e.preventDefault());
 
 // ---------- targeting & actions ----------
@@ -113,10 +117,13 @@ function findTarget(){eye.copy(P.pos);eye.y+=1.75;lookDir(dir);if(freeLook&&!loc
   let best=-1,bc=.965;const reach=3.6;
   for(let i=0;i<CORN.length;i++){const c=CORN[i];if(c.a!==a||c.ready<1)continue;const dx=c.cx-eye.x,dz=c.cz-eye.z;if(dx*dx+dz*dz>reach*reach)continue;tmp.set(dx,c.cy-eye.y,dz);const L=tmp.length();if(L>reach)continue;const k=tmp.dot(dir)/L+(i===EV.gold?.025:0);if(k>bc){bc=k;best=i}}
   if(best>=0)return{type:'corn',i:best};
-  if(dir.y>.25)return null;
   const range=BASE.pop.range[A_().L.pop];
-  for(let s=1.5;s<=range;s+=.5){tmp.copy(eye).addScaledVector(dir,s);if(areaAt(tmp.z)!==a)break;const d=Math.abs(tmp.x-cx(tmp.z));if(tmp.y<hAt(tmp.x,tmp.z)-.2&&d>=RIM-.5)break;if(d<RIM-1.2&&tmp.y>LEVEL[a]+.5)return{type:'canyon',p:tmp.clone().addScaledVector(dir,1.2)}}
-  return null}
+  const cast=d0=>{for(let s=1.5;s<=range;s+=.5){tmp.copy(eye).addScaledVector(d0,s);if(areaAt(tmp.z)!==a)break;const d=Math.abs(tmp.x-cx(tmp.z));if(tmp.y<hAt(tmp.x,tmp.z)-.2&&d>=RIM-.5)break;if(d<RIM-1.2&&tmp.y>LEVEL[a]+.5)return{type:'canyon',p:tmp.clone().addScaledVector(d0,1.2)}}return null};
+  let hit=dir.y<=.25?cast(dir):null;
+  // looking up a bit (not straight up): aim at the canyon in the direction you're facing
+  if(!hit&&dir.y<.8){const fl=aimTmp.set(dir.x,0,dir.z);if(fl.lengthSq()>1e-4){fl.normalize();for(const dy of [0,-.12,-.3]){const d2=aimTmp2.set(fl.x,dy,fl.z).normalize();hit=cast(d2);if(hit)break}}}
+  return hit}
+const aimTmp=new T.Vector3(),aimTmp2=new T.Vector3();
 function screenOf(p){const v=tmp2.copy(p).project(camera);if(v.z>1)return null;return{x:(v.x+1)/2*innerWidth,y:(1-v.y)/2*innerHeight}}
 function clickAct(){if(!target)return;if(target.type==='corn')harvest(target.i);if(target.type==='find'&&!AREAS[curA].finds.hold)collect(target.f)}
 function harvest(i){busy();if(i===EV.gold){const c=CORN[i];c.ready=0;c.grow=0;c.regrow=14;setCob(c);if(CO.role==='guest'){CO.req({k:'gold'});CO.goldTaken=i;const st=A_();st.kern=Math.max(st.kern,bagCap());EV.gold=-1;goldCob.visible=false;banner('GOLDEN COB!','A full bag of kernels, and a pile of money for the team',1);fanfare();for(let j=0;j<20;j++)spawnPop(tmp.set(c.cx,c.cy,c.cz),new T.Vector3((Math.random()-.5)*5,3+Math.random()*4,(Math.random()-.5)*5),.6);return}goldHarvest();return}
@@ -189,11 +196,13 @@ $('shopBody').addEventListener('click',e=>{const b=e.target.closest('[data-c],[d
   const m=doBuy(r);if(m===null){toast('Not enough money yet');return}if(m)toast(m);ding(true);dirty=true;save();drawShop()});
 
 // ---------- pause & settings ----------
-function showPause(why){if(!playing)return;if(CO.role==='host')why=(why?why+' ':'')+'While a friend is still playing, your helpers keep working.';mouseDown=false;$('pauseWhy').textContent=why||'';$('pause').hidden=false;save()}
-function syncSettingsUI(){$('sens').value=settings.sens;$('vol').value=settings.vol;$('mus').value=settings.mus;$('invOff').setAttribute('aria-pressed',!settings.inv);$('invOn').setAttribute('aria-pressed',settings.inv);$('qHigh').setAttribute('aria-pressed',settings.q==='high');$('qLow').setAttribute('aria-pressed',settings.q!=='high')}
+function showPause(why){if(!playing)return;popLatch=false;if(CO.role==='host')why=(why?why+' ':'')+'While a friend is still playing, your helpers keep working.';mouseDown=false;$('pauseWhy').textContent=why||'';$('pause').hidden=false;save()}
+function syncSettingsUI(){$('sens').value=settings.sens;$('vol').value=settings.vol;$('mus').value=settings.mus;$('popHold').setAttribute('aria-pressed',!settings.tog);$('popTog').setAttribute('aria-pressed',!!settings.tog);$('invOff').setAttribute('aria-pressed',!settings.inv);$('invOn').setAttribute('aria-pressed',settings.inv);$('qHigh').setAttribute('aria-pressed',settings.q==='high');$('qLow').setAttribute('aria-pressed',settings.q!=='high')}
 $('sens').addEventListener('input',e=>{settings.sens=+e.target.value;saveSettings()});
 $('mus').addEventListener('input',e=>{if(window.MUS)MUS.setVol(+e.target.value);else settings.mus=+e.target.value;saveSettings()});
 $('vol').addEventListener('input',e=>{settings.vol=+e.target.value;if(master)master.gain.value=settings.vol;saveSettings()});
+$('popHold').addEventListener('click',()=>{settings.tog=false;popLatch=false;syncSettingsUI();saveSettings()});
+$('popTog').addEventListener('click',()=>{settings.tog=true;syncSettingsUI();saveSettings()});
 $('invOff').addEventListener('click',()=>{settings.inv=false;syncSettingsUI();saveSettings()});
 $('invOn').addEventListener('click',()=>{settings.inv=true;syncSettingsUI();saveSettings()});
 const applyQ=()=>{const hi=settings.q==='high';rest1.count=hi?RN1:900;rest2.count=hi?RN2:800;sunL.shadow.mapSize.set(hi?1024:512,hi?1024:512);if(sunL.shadow.map){sunL.shadow.map.dispose();sunL.shadow.map=null}};
@@ -316,7 +325,7 @@ function frame(){
   if(canMove&&nearStand())ptxt='<kbd>E</kbd>Shop at the '+(curA?'DINO POPS stand':'POP SHOP');
   else if(target&&target.type==='find'){const F=AREAS[curA].finds;ptxt=F.hold?(digF===target.f?`Digging… ${Math.floor(digT/F.hold*100)}%`:`<kbd>Hold click</kbd>${F.verb}: ${F.kind.toLowerCase()}`):`<kbd>Click</kbd>${F.verb}: ${esc(target.f.name)}`}
   else if(target&&target.type==='corn')ptxt=target.i===EV.gold?'<kbd>Click</kbd>Harvest the GOLDEN COB':st.kern>=bagCap()?'Bag full: go pop it':'<kbd>Click</kbd>Harvest corn';
-  else if(target&&target.type==='canyon')ptxt=st.kern>0?'<kbd>Hold click</kbd>Pop kernels':'No kernels: harvest corn first';
+  else if(target&&target.type==='canyon')ptxt=st.kern>0?(popLatch&&mouseDown?'<kbd>Click</kbd>Stop popping':settings.tog?'<kbd>Click</kbd>Start popping':'<kbd>Hold click</kbd>Pop kernels'):'No kernels: harvest corn first';
   if(pr.dataset.t!==ptxt){pr.dataset.t=ptxt;pr.innerHTML=ptxt;pr.hidden=!ptxt}
   cr.classList.toggle('on',!!target);
   popTick(dt);digTick(dt);
@@ -366,7 +375,9 @@ function animHelpers(dt,live){
       if(u.t>1&&here){u.t=0;spawnPop(tmp.copy(o.position).add(new T.Vector3(-.9,2,0)),new T.Vector3(-3-Math.random()*3,3+Math.random()*2,(Math.random()-.5)*2),.8);if(near)popSnd(.35)}}
     if(id==='robot'||id==='raptor'){u.ph+=dt*(id==='raptor'?.45:.25);const s=(Math.sin(u.ph)+1)/2,z=Z-10+k*3.2,x0=px+16,x1=cx(z)+RIM+.8,x=x0+(x1-x0)*s;o.position.set(x,hAt(x,z)+Math.abs(Math.sin(u.ph*(id==='raptor'?20:14)))*(id==='raptor'?.25:.08),z);
       const avoid=(ax,az,R)=>{const dx=o.position.x-ax,dz=o.position.z-az,dd=Math.hypot(dx,dz);if(dd<R){const f=R/(dd||.01);o.position.x=ax+dx*f;o.position.z=az+dz*f;o.position.y=hAt(o.position.x,o.position.z)}};avoid(P.pos.x,P.pos.z,2.6);if(P.tp)avoid(camera.position.x,camera.position.z,2.4);
-      o.rotation.y=Math.cos(u.ph)>0?Math.PI/2:-Math.PI/2;if(here&&s>.97&&Math.random()<dt*8)for(let j=0;j<3;j++)spawnPop(tmp.set(x-1,o.position.y+1.8,z),new T.Vector3(-3-Math.random()*4,3+Math.random()*3,(Math.random()-.5)*3),.9)}
+      {const ty=Math.cos(u.ph)>0?Math.PI/2:-Math.PI/2;let d=ty-o.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));o.rotation.y+=d*Math.min(1,dt*7)}
+      if(id==='raptor'){const U=o.userData,r=u.ph*20;U.legs[0].rotation.x=Math.sin(r)*.75;U.legs[1].rotation.x=-Math.sin(r)*.75;U.tail.rotation.y=Math.sin(r*.5)*.28;U.tailTip.rotation.y=Math.sin(r*.5-.8)*.35;U.head.rotation.x=Math.sin(r)*.07}
+      if(here&&s>.97&&Math.random()<dt*8)for(let j=0;j<3;j++)spawnPop(tmp.set(x-1,o.position.y+1.8,z),new T.Vector3(-3-Math.random()*4,3+Math.random()*3,(Math.random()-.5)*3),.9)}
     if(id==='duster'||id==='ptero'){u.ph+=dt*.18;const r=22+k*6,cz=Z+5,an=u.ph+k*1.6;o.position.set(cx(cz)+Math.cos(an)*r*.6,37+k*3+Math.sin(an*2)*1.5,cz+Math.sin(an)*r);
       tmp.set(cx(cz)+Math.cos(an+.05)*r*.6,o.position.y,cz+Math.sin(an+.05)*r);o.lookAt(tmp);o.rotateY(Math.PI);if(id==='duster')u.prop.rotation.z+=dt*40;o.rotation.z+=.25;
       if(u.wings)u.wings.forEach((w,i)=>w.rotation.z=(i?-1:1)*Math.sin(t*5+k)*.5);if(here&&Math.random()<dt*14)spawnPop(tmp.copy(o.position).add(new T.Vector3(0,-1,0)),new T.Vector3((Math.random()-.5)*2,-2,(Math.random()-.5)*2),1.1)}
