@@ -35,10 +35,11 @@ const hypeMul=a=>1+(hypeMax(a)-1)*hypeLvl();
 const busy=()=>{HY.last=performance.now()/1000};
 function hypeTick(dt){const idle=performance.now()/1000-HY.last;if(idle<.5)HY.v=Math.min(1,HY.v+dt/6);else if(idle>1.5)HY.v=Math.max(0,HY.v-dt/4)}
 const price=(a=curA)=>val('price',a)*PM()*pjMul(a,'price');
-const helperRate=(a,i)=>BASE.help[i].r*AREAS[a].vm*Math.pow(2,S.areas[a].hu[i])*(1+.15*perk('union'))*pjMul(a,'help');
+const evoStage=n=>BASE.evoAt.filter(x=>n>=x).length;
+const helperRate=(a,i)=>BASE.help[i].r*AREAS[a].vm*Math.pow(2,S.areas[a].hu[i])*Math.pow(BASE.evoMul,evoStage(S.areas[a].own[i]))*(1+.15*perk('union'))*pjMul(a,'help');
 const autoRate=(a=curA)=>S.areas[a].own.reduce((s,n,i)=>s+n*helperRate(a,i),0)*hypeMul(a);
 const upCost=(k,a=curA)=>BASE[k].cost[S.areas[a].L[k]+1]*AREAS[a].cm;
-const helpCost=(i,a=curA)=>BASE.help[i].c*AREAS[a].cm*Math.pow(1.2,S.areas[a].own[i]);
+const helpCost=(i,a=curA)=>BASE.help[i].c*AREAS[a].cm*Math.pow(1.3,S.areas[a].own[i]);
 const hupCost=(i,a=curA)=>BASE.help[i].c*AREAS[a].cm*BASE.hupCost[S.areas[a].hu[i]];
 const perkCost=p=>p.base*(perk(p.id)+1);
 const headStart=a=>perk('head')?500*AREAS[a].cm*Math.pow(3,perk('head')-1):0;
@@ -167,7 +168,7 @@ function drawShop(){document.querySelectorAll('[data-tab]').forEach(b=>b.setAttr
   if(shopTab==='tools')h=`<div class="items">${upItem('pop')}</div><p class="muted">Each tool pops faster and reaches farther over the canyon.</p>`;
   if(shopTab==='harvest')h=`<div class="items">${['kpc','rad','bag','boots'].map(upItem).join('')}</div>`;
   if(shopTab==='flavors')h=`<div class="items">${upItem('price')}</div><p class="muted">Fancier flavors pay more for every piece you or your helpers pop.</p>`;
-  if(shopTab==='helpers'){h='<div class="items">';A.helpers.forEach(([n,d],i)=>{const c=helpCost(i);h+=`<button class="it" data-help="${i}" data-c="${c}"><b>${esc(n)}<span class="own">${st.own[i]}</span></b><small>${esc(d)} · ${fmt(helperRate(a,i))} popcorn a second each</small><span class="pr">${money$(c)}</span></button>`;
+  if(shopTab==='helpers'){h='<div class="items">';A.helpers.forEach(([n,d],i)=>{const c=helpCost(i);const sg=evoStage(st.own[i]),nx=BASE.evoAt[sg];h+=`<button class="it" data-help="${i}" data-c="${c}"><b>${sg?BASE.evoNames[sg-1]+' ':''}${esc(n)}<span class="own">${st.own[i]}</span></b><small>${esc(d)} · ${fmt(helperRate(a,i))} popcorn a second each${nx?` · evolves into <em>${BASE.evoNames[sg]}</em> at ${nx}`:' · fully evolved!'}</small><span class="pr">${money$(c)}</span></button>`;
       const u=st.hu[i];if(u<3){const need=BASE.hupAt[u];if(st.own[i]>=need){const hc=hupCost(i);h+=`<button class="it up" data-hup="${i}" data-c="${hc}"><b>${esc(n)}: ${BASE.hupNames[u]}</b><small>Doubles what every ${esc(n.toLowerCase())} makes</small><span class="pr">${money$(hc)}</span></button>`}
         else h+=`<div class="it max"><b>${esc(n)}: ${BASE.hupNames[u]}</b><small>Unlocks when you own ${need}</small></div>`}});h+='</div><p class="muted">Helpers only work while you are playing.</p>'}
   if(shopTab==='projects'){const P=A.projects;h='<div class="items">';P.forEach(([n,d,c],i)=>{const cc=c*1;if(i<st.pj)h+=`<div class="it max"><b>${esc(n)}</b><small>${esc(d)}</small><span class="pr">Built ✓</span></div>`;
@@ -186,7 +187,7 @@ function doBuy(r){const a=r.a;
   if(r.k==='proj'){const P=AREAS[a].projects,i=r.i;if(i!==st.pj||i>=P.length)return null;const c=P[i][2];if(c>st.money)return null;st.money-=c;st.pj++;return `${P[i][0]} built! ${P[i][1]}.`}
   if(r.k==='up'){const k=r.key;if(!['pop','kpc','rad','bag','boots','price'].includes(k)||st.L[k]>=BASE[k].val.length-1)return null;const c=upCost(k,a);if(c>st.money)return null;st.money-=c;st.L[k]++;if(k==='pop'){toolKey='';equip()}return 'Upgraded!'}
   const i=r.i;if(!(Number.isInteger(i)&&i>=0&&i<AREAS[a].helpers.length))return null;
-  if(r.k==='help'){const c=helpCost(i,a);if(c>st.money)return null;st.money-=c;st.own[i]++;syncHelpers();return ''}
+  if(r.k==='help'){const c=helpCost(i,a);if(c>st.money)return null;const was=evoStage(st.own[i]);st.money-=c;st.own[i]++;syncHelpers();if(evoStage(st.own[i])>was)evoParty(a,i);return ''}
   if(r.k==='hup'){const u=st.hu[i];if(u>=3||st.own[i]<BASE.hupAt[u])return null;const c=hupCost(i,a);if(c>st.money)return null;st.money-=c;st.hu[i]++;return `${AREAS[a].helpers[i][0]}s now make twice as much!`}
   return null}
 $('shopBody').addEventListener('click',e=>{const b=e.target.closest('[data-c],[data-g]');if(!b)return;let r;
@@ -233,6 +234,9 @@ function events(dt,t){
   const b=$('buff');const txt=BUFF.tornado>0?`Tornado power: 3x popping · ${Math.ceil(BUFF.tornado)}s`:BUFF.butter>0?`Butter rain: double money · ${Math.ceil(BUFF.butter)}s`:'';if(b.dataset.t!==txt){b.dataset.t=txt;$('bufftxt').textContent=txt;b.hidden=!txt}}
 function tornSpin(t){const im=torn.userData.im;for(let i=0;i<70;i++){const h=(i/70)*7,an=t*(4+i%5)+i*1.7,r=.5+h*.3;dmy.position.set(Math.cos(an)*r,h+Math.sin(t*3+i)*.2,Math.sin(an)*r);dmy.rotation.set(an,an*.7,0);dmy.scale.setScalar(.9);dmy.updateMatrix();im.setMatrixAt(i,dmy.matrix)}im.instanceMatrix.needsUpdate=true}
 function endGold(){if(EV.gold<0)return;const c=CORN[EV.gold];c.grow=1;setCob(c);EV.gold=-1;goldCob.visible=false}
+function evoParty(a,i){const sg=evoStage(S.areas[a].own[i]),A=AREAS[a],n=A.helpers[i][0],id=A.helperModel[i];
+  banner(`${BASE.evoNames[sg-1].toUpperCase()} ${n.toUpperCase()}S!`,`Your ${n.toLowerCase()}s evolved and make 1.5× as much.${BASE.evoAt[sg]?` Next evolution at ${BASE.evoAt[sg]}.`:' Fully evolved!'}`);fanfare();
+  (HV[a][id]||[]).forEach(o=>{flash(o.position,1.6);for(let j=0;j<10;j++)spawnPop(tmp.copy(o.position).add(new T.Vector3(0,2,0)),new T.Vector3((Math.random()-.5)*7,4+Math.random()*5,(Math.random()-.5)*7),.9)})}
 function goldFor(who){if(EV.gold<0)return;const a=CORN[EV.gold].a,st=S.areas[a];const inc=(autoRate(a)+popRate())*val('price',a);const v=Math.max(2000*AREAS[a].cm,inc*20)*PM();st.money+=v;endGold();addGK(1);banner(`${who} got the GOLDEN COB!`,`+${money$(v)} for the team`,1);fanfare()}
 function goldHarvest(){const st=A_();const inc=(autoRate()+popRate())*val('price');const v=Math.max(2000*AREAS[curA].cm,inc*20)*PM();st.money+=v;st.kern=Math.max(st.kern,bagCap());EV.gold=-1;goldCob.visible=false;addGK(1);
   banner('GOLDEN COB!',`+${money$(v)} and a full bag of kernels`,1);fanfare();for(let i=0;i<20;i++)spawnPop(goldCob.position,new T.Vector3((Math.random()-.5)*5,3+Math.random()*4,(Math.random()-.5)*5),.6)}
@@ -369,7 +373,7 @@ function hud(){const st=A_(),A=AREAS[curA];{const hasH=st.own.some(n=>n>0),hm=hy
 // ---------- helper animation ----------
 function animHelpers(dt,live){
   HV.forEach((h,a)=>{const here=a===curA&&live,Z=AZ[a],px=APX[a],st=S.areas[a];
-  for(const id in h)h[id].forEach((o,k)=>{const u=o.userData;if(u.s<1){u.s=Math.min(1,u.s+dt*2);const e=u.s;o.scale.setScalar(Math.max(.001,(1+2.7*Math.pow(e-1,3)+1.7*Math.pow(e-1,2))*(id==='duster'?1.5:1)))}
+  for(const id in h)h[id].forEach((o,k)=>{const u=o.userData,base=(id==='duster'?1.5:1)*(u.es||1);if(u.s<1){u.s=Math.min(1,u.s+dt*2);const e=u.s;o.scale.setScalar(Math.max(.001,(1+2.7*Math.pow(e-1,3)+1.7*Math.pow(e-1,2))*base))}else if(Math.abs(o.scale.x-base)>.002)o.scale.setScalar(o.scale.x+(base-o.scale.x)*Math.min(1,dt*3));evoAnim(o,dt,t);
     const near=Math.hypot(o.position.x-P.pos.x,o.position.z-P.pos.z)<16;
     if(id==='cart'||id==='trike'){u.t+=dt*Math.min(5,1+st.own[A_i(a,id)]/Math.max(1,h[id].length)*.3);if(id==='trike'&&u.head)u.head.rotation.x=Math.sin(t*6+k)*.2;if(id==='trike')o.position.y=hAt(o.position.x,o.position.z)+Math.max(0,Math.sin(t*6+k))*.12;
       if(u.t>1&&here){u.t=0;spawnPop(tmp.copy(o.position).add(new T.Vector3(-.9,2,0)),new T.Vector3(-3-Math.random()*3,3+Math.random()*2,(Math.random()-.5)*2),.8);if(near)popSnd(.35)}}

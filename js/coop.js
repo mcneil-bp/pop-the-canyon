@@ -130,7 +130,7 @@ function mirror(h){if(!h||typeof h!=='object'||!Array.isArray(h.a))return;
   // queue: drop what the host has handled
   const done=num(ak[2]);queue=queue.filter(r=>r.s>done);
   if(!CO.synced){CO.synced=true;firstSync();events2(h);return}
-  if(S.areas.some((s,a)=>s.own.join()+'|'+s.hu.join()!==prev.own[a]))syncHelpers();
+  const prevOwn=prev.own.map(x=>x.split('|')[0].split(',').map(Number));if(S.areas.some((s,a)=>s.own.join()+'|'+s.hu.join()!==prev.own[a])){syncHelpers();S.areas.forEach((s,a)=>s.own.forEach((n,i)=>{if(evoStage(n)>evoStage(prevOwn[a][i]||0))evoParty(a,i)}))}
   if(S.areas[curA].L.pop!==prev.pop[curA]){toolKey='';equip()}
   AREAS.forEach((A,a)=>{const s=S.areas[a];
     for(let i=prev.miles[a];i<s.miles;i++){const m=A.miles[i];banner(m.t,m.s,2);fanfare();if(m.fx==='balloon')balloonLift()}

@@ -8,7 +8,9 @@ const BASE={
   boots:{names:['Sneakers','Butter boots','Rocket boots','Teleport toes'],val:[6,8,10,13],cost:[0,500,20000,600000]},
   price:{names:['Plain','Salted','Butter','Caramel','Cheddar','Kettle corn','Truffle'],val:[1,1.5,2.5,4,6,9,14],cost:[0,800,8000,70000,500000,3.5e6,20e6]},
   help:[{c:100,r:2},{c:1400,r:12},{c:18000,r:90},{c:250000,r:700},{c:3e6,r:5000}],
-  hupCost:[25,400,6000],hupAt:[5,15,30],hupNames:['Overtime','Turbo','Gold plated']
+  hupCost:[25,400,6000],hupAt:[5,15,30],hupNames:['Overtime','Double shift','Gold plated'],
+  // helpers evolve on their own when you own enough of them: new look and 1.5× output each time
+  evoAt:[10,20,30,40],evoNames:['Shiny','Turbo','Golden','Cosmic'],evoMul:1.5
 };
 const AREAS=[
   {id:'gulch',name:'Sunset Gulch',zN:64,zS:-62,Z:10,goal:2e9,goalTxt:'2,000,000,000',vm:1,cm:1,gk:25,
