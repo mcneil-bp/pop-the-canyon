@@ -131,8 +131,8 @@ function popTick(dt){const st=A_();
   const active=mouseDown&&target&&target.type==='canyon'&&st.kern>0&&!shopOpen&&!ended;beam.visible=active;if(!active)return;
   const n=Math.min(st.kern,popRate()*dt+popAcc);const whole=Math.floor(n);popAcc=n-whole;if(whole<=0)return;
   st.kern-=whole;st.fill+=whole;const earn=whole*price();st.money+=earn;dirty=true;if(CO.role==='guest'){CO.C.p[curA]+=whole;CO.C.m[curA]+=earn}
-  popVis+=Math.min(whole/AREAS[curA].vm,40)*.6;
-  while(popVis>=1){popVis--;const p=target.p;spawnPop(tmp.set(p.x+(Math.random()-.5)*1.2,p.y+(Math.random()-.5)*1.2,p.z+(Math.random()-.5)*1.2),new T.Vector3((Math.random()-.5)*4+dir.x*3,1+Math.random()*4,(Math.random()-.5)*4+dir.z*3),1);popSnd(.8)}
+  popVis+=Math.min(whole/AREAS[curA].vm*.6,70*dt);
+  while(popVis>=1){popVis--;const p=target.p;spawnPop(tmp.set(p.x+(Math.random()-.5)*1.2,p.y+(Math.random()-.5)*1.2,p.z+(Math.random()-.5)*1.2),new T.Vector3((Math.random()-.5)*4+dir.x*3,1+Math.random()*4,(Math.random()-.5)*4+dir.z*3),1,true);popSnd(.8)}
   if(Math.random()<.15)flash(target.p,1);earnAcc+=earn}
 setInterval(()=>{if(earnAcc>0&&target&&target.type==='canyon'){const s=screenOf(target.p);if(s)floatAt(s.x+(Math.random()*60-30),s.y-20,'+'+money$(earnAcc))}earnAcc=0},450);
 

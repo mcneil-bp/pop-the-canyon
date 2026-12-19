@@ -190,7 +190,7 @@ function avatars(dt){if(!room||!CO.role){if(AV.size)clearAvatars();return}const 
     const ai=Array.isArray(pr.ai)?pr.ai:null;v.bm.visible=!!ai;
     if(ai){tq.set(num(ai[0]),num(ai[1]),num(ai[2]));v.g.updateMatrixWorld(true);v.tool.userData.tip.getWorldPosition(tv);const fx=TOOLFX[k];if(fx.sky)tv.set(tq.x+8,tq.y+160,tq.z-10);
       v.bm.position.copy(tv).lerp(tq,.5);const w=fx.sky?fx.w:fx.w;v.bm.scale.set(w,tv.distanceTo(tq),w);v.bm.quaternion.setFromUnitVectors(UP,tmp2.copy(tq).sub(tv).normalize());v.bm.material.color.setRGB(...fx.c);v.bm.material.opacity=fx.o+Math.sin(t*30)*.05;
-      v.pv+=dt*14;while(v.pv>=1){v.pv--;spawnPop(tmp.set(tq.x+(Math.random()-.5)*1.2,tq.y+(Math.random()-.5)*1.2,tq.z+(Math.random()-.5)*1.2),new T.Vector3((Math.random()-.5)*4,1+Math.random()*4,(Math.random()-.5)*4),1)}
+      v.pv+=dt*14;while(v.pv>=1){v.pv--;spawnPop(tmp.set(tq.x+(Math.random()-.5)*1.2,tq.y+(Math.random()-.5)*1.2,tq.z+(Math.random()-.5)*1.2),new T.Vector3((Math.random()-.5)*4,1+Math.random()*4,(Math.random()-.5)*4),1,true)}
       if(Math.random()<dt*8&&P.pos.distanceTo(tq)<30)popSnd(.35)}}
   for(const k of [...AV.keys()])if(!seen.has(k))dropAvatar(k)}
 

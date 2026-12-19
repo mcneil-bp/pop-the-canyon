@@ -119,10 +119,11 @@ function relayout(a){const lv=Math.min(LEVEL[a],30.5);const dm=new T.Object3D();
     dm.position.set(x,lv+1+r[2]*.8,z);dm.rotation.set(r[3]*6,r[4]*6,r[5]*6);dm.scale.setScalar(ok&&lv>-.5?(near?2:2.5)+r[2]*1.2:.0001);dm.updateMatrix();im.setMatrixAt(i,dm.matrix)}im.instanceMatrix.needsUpdate=true};
   put(rest1,RN1,0,true);put(rest2,RN2,RN1,false);restLevel=lv;restArea=a}
 // flying popcorn pool
-const FN=500,fly=new T.InstancedMesh(PGlo,popMat,FN),flyP=[];fly.frustumCulled=false;scene.add(fly);
+const FN=800,PN=300,fly=new T.InstancedMesh(PGlo,popMat,FN),flyP=[];fly.frustumCulled=false;scene.add(fly);
 for(let i=0;i<FN;i++)flyP.push({p:new T.Vector3(),v:new T.Vector3(),r:new T.Vector3(),on:false,t:0,s:1});
-let flyI=0;const dmy=new T.Object3D();
-function spawnPop(p,v,s=1){const f=flyP[flyI++%FN];f.p.copy(p);f.v.copy(v);f.r.set(Math.random()*6,Math.random()*6,0);f.on=true;f.t=0;f.s=s}
+let flyI=0,flyJ=0;const dmy=new T.Object3D();
+// players' tools use the first PN slots, helpers and bursts use the rest, so heavy popping never wipes out helper popcorn
+function spawnPop(p,v,s=1,pl=false){const f=pl?flyP[flyJ++%PN]:flyP[PN+(flyI++%(FN-PN))];f.p.copy(p);f.v.copy(v);f.r.set(Math.random()*6,Math.random()*6,0);f.on=true;f.t=0;f.s=s}
 const flashes=[];for(let i=0;i<16;i++){const s=new T.Sprite(new T.SpriteMaterial({map:glowTex,color:new T.Color(2,1.6,1),transparent:true,depthWrite:false,blending:T.AdditiveBlending,fog:false}));s.visible=false;scene.add(s);flashes.push({s,t:1})}
 let fi=0;function flash(p,k=1){const F=flashes[fi++%flashes.length];F.s.position.copy(p);F.t=0;F.k=k;F.s.visible=true}
 
