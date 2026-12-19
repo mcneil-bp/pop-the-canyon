@@ -13,7 +13,7 @@ const zeros=()=>AREAS.map(()=>0);
 const PALETTE=['#2a7ad8','#2aa84a','#d87a1a','#8a3ad8','#d83a8a','#1aa8a8'];
 
 let room=null,user=null,myPeer=null,myId=null,myColor='#e2362a',myName='';
-let WEB=false,net=null,connecting=false,hostOpening=false;
+let WEB=false,net=null,connecting=false,hostOpening=false,pendingJoin=null,joinFailed=false,rejoining=false,rejoinT=0;
 const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
 let myNick=(ls('canyon-nick')||'').slice(0,16);
 const cleanName=s=>typeof s==='string'?s.replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g,'').trim().slice(0,16):'';
@@ -70,19 +70,25 @@ async function makeNet(mode,hostId){await loadPeerJS();
   const bcast=()=>{if(A.bQ)return;const wait=Math.max(0,50-(performance.now()-A.bT));A.bQ=setTimeout(()=>{A.bQ=null;A.bT=performance.now();sendAll()},wait)};
   A.presence=o=>{A.mine=strip(o);if(A.id){setP(A.id,A.mine);rebuild();if(mode==='host')bcast();else{const c=A.conns.get(hostId);if(c&&c.open)try{c.send({t:'p',p:A.mine})}catch(e){}}}return Promise.resolve()};
   A.peers=()=>A.snap;A.onPeers=(f)=>{A.subs.push(f);setTimeout(()=>f({peers:A.snap,joined:A.snap,left:[],updated:[]}),0);return()=>{A.subs=A.subs.filter(x=>x!==f)}};
-  A.connected=()=>!A.dead;A.close=()=>{A.dead=true;try{A.peer.destroy()}catch(e){}A.map.clear();rebuild()};
+  A.connected=()=>!A.dead;A.status=()=>'live';A.close=()=>{A.dead=true;clearInterval(A.watch);clearInterval(A.keep);try{A.peer.destroy()}catch(e){}A.map.clear();rebuild()};
   const open=id=>new Promise((res,rej)=>{const pr=new Peer(id,Object.assign({debug:0},window.PEER_OPTS||{}));A.peer=pr;let done=false;const to=setTimeout(()=>{if(!done){done=true;try{pr.destroy()}catch(e){}rej(new Error('timeout'))}},15000);
     pr.on('open',pid=>{if(done)return;done=true;clearTimeout(to);A.id=pid;setP(pid,A.mine);rebuild();res(pr)});
     pr.on('error',e=>{if(!done){done=true;clearTimeout(to);try{pr.destroy()}catch(x){}rej(e)}});
-    pr.on('disconnected',()=>{if(!A.dead)setTimeout(()=>{try{if(!A.dead&&pr.disconnected&&!pr.destroyed)pr.reconnect()}catch(e){}},2000)})});
+    pr.on('disconnected',()=>{if(!A.dead)setTimeout(()=>{try{if(!A.dead&&pr.disconnected&&!pr.destroyed)pr.reconnect()}catch(e){}},1500)})});
   if(mode==='host'){let pid=ls('canyon-host-id');if(!/^ptcf-[a-z0-9]{10}$/.test(pid||'')){pid='ptcf-'+rid(10);ls('canyon-host-id',pid)}
     let pr;try{pr=await open(pid)}catch(e){if(e&&e.type==='unavailable-id'){pid='ptcf-'+rid(10);ls('canyon-host-id',pid);pr=await open(pid)}else throw e}
-    pr.on('connection',c=>{c.on('open',()=>{if(A.conns.size>=MAXG){try{c.send({t:'full'})}catch(e){}setTimeout(()=>c.close(),500);return}A.conns.set(c.peer,c);sendAll()});
-      c.on('data',d=>{if(!d||typeof d!=='object'||d.t!=='p'||!d.p||typeof d.p!=='object'||!A.conns.has(c.peer))return;if(JSON.stringify(d.p).length>6000)return;setP(c.peer,d.p);rebuild();bcast()});
-      c.on('close',()=>{if(A.conns.get(c.peer)===c){A.conns.delete(c.peer);A.map.delete(c.peer);rebuild();bcast()}});c.on('error',()=>{})})}
+    // stay findable: if the matchmaking connection drops, keep trying to get it back
+    A.pid=pid;A.watch=setInterval(()=>{if(A.dead)return;const pe=A.peer;try{if(pe.destroyed){open(A.pid).then(np=>wire(np)).catch(()=>{})}else if(pe.disconnected)pe.reconnect()}catch(e){}
+      // friends who vanished without saying goodbye (closed laptop, crashed browser)
+      const now=Date.now();for(const [id,c] of A.conns)if(now-(c._seen||now)>30000){try{c.close()}catch(e){}A.conns.delete(id);A.map.delete(id);rebuild();bcast()}},5000);
+    A.status=()=>A.peer&&!A.peer.disconnected&&!A.peer.destroyed?'live':'reconnecting';
+    const wire=pr=>{pr.on('connection',c=>{c._seen=Date.now();c.on('open',()=>{const now=Date.now();if(A.conns.size>=MAXG)for(const [id,o] of A.conns)if(now-(o._seen||now)>15000){try{o.close()}catch(e){}A.conns.delete(id);A.map.delete(id)}
+      if(A.conns.size>=MAXG){try{c.send({t:'full'})}catch(e){}setTimeout(()=>c.close(),500);return}A.conns.set(c.peer,c);sendAll()});
+      c.on('data',d=>{c._seen=Date.now();if(!d||typeof d!=='object'||d.t!=='p'||!d.p||typeof d.p!=='object'||!A.conns.has(c.peer))return;if(JSON.stringify(d.p).length>6000)return;setP(c.peer,d.p);rebuild();bcast()});
+      c.on('close',()=>{if(A.conns.get(c.peer)===c){A.conns.delete(c.peer);A.map.delete(c.peer);rebuild();bcast()}});c.on('error',()=>{})})};wire(pr)}
   else{await open(undefined);await new Promise((res,rej)=>{const c=A.peer.connect(hostId,{reliable:true,serialization:'json'});let done=false;
       const to=setTimeout(()=>{if(!done){done=true;rej(new Error('timeout'))}},15000);A.peer.on('error',e=>{if(!done&&e&&e.type==='peer-unavailable'){done=true;clearTimeout(to);rej(e)}});
-      c.on('open',()=>{if(done)return;done=true;clearTimeout(to);A.conns.set(hostId,c);try{c.send({t:'p',p:A.mine})}catch(e){}res()});
+      c.on('open',()=>{if(done)return;done=true;clearTimeout(to);A.conns.set(hostId,c);try{c.send({t:'p',p:A.mine})}catch(e){}A.keep=setInterval(()=>{if(c.open)try{c.send({t:'p',p:A.mine})}catch(e){}},8000);res()});
       c.on('data',d=>{if(!d||typeof d!=='object')return;if(d.t==='full'){toast('That canyon is full (4 players).');return}if(d.t!=='all'||!Array.isArray(d.ps))return;
         const keep=A.map.get(A.id);A.map.clear();for(const x of d.ps){if(!Array.isArray(x)||typeof x[0]!=='string'||!x[1]||typeof x[1]!=='object'||x[0]===A.id)continue;A.map.set(x[0],{presence:x[1],updatedAt:Date.now()})}A.map.set(A.id,keep||{presence:A.mine,updatedAt:Date.now()});rebuild()});
       c.on('close',()=>{for(const k of [...A.map.keys()])if(k!==A.id)A.map.delete(k);rebuild()});c.on('error',()=>{})})}
@@ -200,7 +206,9 @@ CO.tick=(dt)=>{if(!room){HY.team=0;return}
   if(!CO.role)HY.team=0;
   if(CO.role==='guest'){const hp=room.peers().find(p=>p.peer===hostPeer);const ok=hp&&hp.presence&&hp.presence.r==='h';const now=performance.now();
     if(ok){lastHostSeen=now;if(hp.presence!==lastHostPres){lastHostPres=hp.presence;mirror(hp.presence.st)}}
-    else if(now-lastHostSeen>(CO.synced?7000:9000)){leaveGame(CO.synced?'Your friend stopped hosting, so you\u2019re back in your own canyon.':'Couldn\u2019t reach that game, so you\u2019re back in your own canyon.');return}}
+    else if(WEB&&CO.synced&&now-lastHostSeen>3500&&now-lastHostSeen<30000){if(!rejoining&&now-rejoinT>5000){rejoining=true;rejoinT=now;toast('Lost the connection to your friend. Reconnecting\u2026');
+        makeNet('guest',hostPeer).then(n=>{if(CO.role!=='guest'){n.close();return}const old=net;attach(n);if(old)old.close();CO.C={p:zeros(),m:zeros()};queue=[];seq=0;lastHostSeen=performance.now();lastHostPres=null;toast('Back in!');rejoining=false},()=>{rejoining=false})}}
+    else if(now-lastHostSeen>(WEB&&CO.synced?30000:CO.synced?7000:9000)){leaveGame(CO.synced?'Your friend stopped hosting, so you\u2019re back in your own canyon.':'Couldn\u2019t reach that game, so you\u2019re back in your own canyon.');return}}
   avatars(dt);pub(false)};
 // keep a host's canyon running while their tab is hidden but friends are still playing
 setInterval(()=>{if(!document.hidden||!room||CO.role!=='host')return;hostProcess();
@@ -210,7 +218,8 @@ setInterval(()=>{if(!document.hidden||!room||CO.role!=='host')return;hostProcess
 // ---------- screens ----------
 function pctOf(st){try{const a=int(st.un,0,AREAS.length-1),f=num(st.a[a][0]);return{a,p:pvOf(f,a)}}catch(e){return{a:0,p:0}}}
 function hostRows(el){el.textContent='';if(WEB&&connecting){const m=document.createElement('p');m.className='muted';m.textContent='Connecting to your friend\u2019s game\u2026';el.appendChild(m);return}
-  if(!room){if(WEB){const m=document.createElement('p');m.className='muted';m.textContent='Got an invite link from a friend? Open it and their canyon shows up here.';el.appendChild(m)}return}const hosts=room.peers().filter(p=>!p.isMe&&p.kind==='viewer'&&p.presence&&p.presence.r==='h'&&p.presence.st);
+  if(!room){if(WEB){const m=document.createElement('p');m.className='muted';m.textContent=joinFailed?'Couldn\u2019t reach your friend\u2019s game. Make sure they\u2019re hosting right now, then try again.':'Got an invite link from a friend? Open it and their canyon shows up here.';el.appendChild(m);
+      if(joinFailed&&pendingJoin){const b=document.createElement('button');b.className='ghost';b.textContent='Try again';b.addEventListener('click',()=>tryJoin(pendingJoin));el.appendChild(b)}}return}const hosts=room.peers().filter(p=>!p.isMe&&p.kind==='viewer'&&p.presence&&p.presence.r==='h'&&p.presence.st);
   if(!hosts.length){const m=document.createElement('p');m.className='muted';m.textContent=WEB?'Got an invite link from a friend? Open it and their canyon shows up here.':'Nobody is hosting right now. When a friend hosts, their canyon shows up here.';el.appendChild(m);return}
   for(const p of hosts){const row=document.createElement('div');row.className='hostrow';const img=document.createElement('img');img.alt='';const id=pidOf(p);img.src=(id&&prof[id]&&prof[id].avatarUrl)||'data:,';if(!(id&&prof[id]&&prof[id].avatarUrl))img.style.background=colorOf(p);
     const sp=document.createElement('span');const {a,p:pc}=pctOf(p.presence.st);const n=room.peers().filter(q=>q.presence&&q.presence.r==='g'&&q.presence.h===p.peer).length;
@@ -225,7 +234,7 @@ function refreshUI(){if(!room&&!WEB)return;$('coopStart').hidden=false;$('coopPa
   $('reset').hidden=guest||host;$('newFromStart').hidden=$('newFromStart').hidden||guest;$('newGame').hidden=guest;
   $('pauseSave').textContent=guest?'You\u2019re playing in a friend\u2019s canyon. Your own save is safe and waiting for you.':'Your game is saved. Close the tab any time and pick up right here.';
   const hp=guest?room.peers().find(p=>p.peer===hostPeer):null;
-  $('coopPauseTxt').textContent=guest?`You\u2019re in ${nameOf(hp)}\u2019s canyon.`:host?`You\u2019re hosting. ${guests().length?guests().map(nameOf).join(', ')+' joined.':WEB?'Send your friends the invite link below.':'Nobody has joined yet.'}`:'Open your canyon so a friend can join, or join a friend who is hosting.';
+  $('coopPauseTxt').textContent=guest?`You\u2019re in ${nameOf(hp)}\u2019s canyon.`:host?`You\u2019re hosting. ${guests().length?guests().map(nameOf).join(', ')+' joined.':WEB?'Send your friends the invite link below.':'Nobody has joined yet.'}${WEB&&net&&net.status&&net.status()!=='live'?' Reconnecting so new friends can find you\u2026':''}`:'Open your canyon so a friend can join, or join a friend who is hosting.';
   $('coopPauseBtn').textContent=guest?'Leave and go back to my canyon':host?'Stop hosting':'Host co-op in my canyon';
   let pl=$('hostListP');if(!pl){pl=document.createElement('div');pl.className='hosts';pl.id='hostListP';$('coopPause').insertBefore(pl,$('coopPause').lastElementChild)}if(!CO.role)hostRows(pl);else pl.textContent='';
   // HUD panel
@@ -250,7 +259,8 @@ function startWeb(){WEB=true;let c=ls('canyon-color');if(!/^#[0-9a-f]{6}$/i.test
     if(navigator.clipboard)navigator.clipboard.writeText(u).then(ok,()=>{$('inviteUrl').select();document.execCommand('copy');ok()});else{$('inviteUrl').select();document.execCommand('copy');ok()}});
   $('saveNote').textContent='Your progress saves in this browser automatically.';refreshUI();
   const j=new URLSearchParams(location.search).get('join');
-  if(j&&/^ptcf-[a-z0-9]{6,20}$/.test(j)){connecting=true;refreshUI();makeNet('guest',j).then(n=>{connecting=false;attach(n);refreshUI()},e=>{connecting=false;refreshUI();toast(webErr(e))})}}
+  if(j&&/^ptcf-[a-z0-9]{6,20}$/.test(j)){pendingJoin=j;tryJoin(j)}}
+function tryJoin(j){if(connecting)return;connecting=true;joinFailed=false;refreshUI();makeNet('guest',j).then(n=>{connecting=false;attach(n);refreshUI()},e=>{connecting=false;joinFailed=true;refreshUI();toast(webErr(e))})}
 (async()=>{const C=window.claude;if(!C||!C.use){startWeb();return}let r=null;try{r=await C.use('room')}catch(e){}if(!r)return;room=r;
   try{user=await C.use('user')}catch(e){}
   if(user){try{const me=await user.me();myId=me.id;myColor=me.color||myColor;myName=me.name||''}catch(e){}}
