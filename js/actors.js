@@ -150,7 +150,20 @@ MK.aurora=()=>{const g=new T.Group(),m=part(g),st=STD(0x5a6a8a,{metalness:.5,rou
   const barrel=new T.Group();barrel.rotation.x=-.7;tur.add(barrel);const bm=part(barrel);bm(new T.CylinderGeometry(.55,.75,5.5,20),st,0,0,-2.7,Math.PI/2);[-1.2,-2.8,-4.6].forEach(z=>bm(new T.TorusGeometry(.72,.12,8,22),gold,0,0,z));
   const glow=new T.Mesh(new T.CircleGeometry(.5,20),new T.MeshBasicMaterial({color:new T.Color(.6,3,1.8),fog:false}));glow.position.set(0,0,-5.48);glow.rotation.y=Math.PI;barrel.add(glow);
   const mouth=new T.Object3D();mouth.position.set(0,0,-5.6);barrel.add(mouth);g.userData.mouthObj=mouth;g.userData.barrel=barrel;g.userData.tur=tur;return g};
-const CAP={cart:12,robot:8,duster:4,volcano:3,blimp:2,raptor:8,ptero:4,trike:10,brachio:3,meteor:3,penguin:12,plow:4,sled:6,combine:2,aurora:3};
+// Yeti: the Frozen Night's signature helper. Big, few, and each one rolls a popcorn snowball you can kick.
+MK.yeti=()=>{const g=new T.Group(),m=part(g),fur=STD(0xf2f6ff,{roughness:.95,flatShading:true}),fur2=STD(0xdde6f5,{roughness:.95,flatShading:true}),face=STD(0x6aa2d6,{roughness:.7}),horn=STD(0xe6dcc0,{roughness:.6}),dk=STD(0x1a2230);
+  m(new T.IcosahedronGeometry(1,1),fur,0,1.5,0).scale.set(1.05,1.25,.9);m(new T.IcosahedronGeometry(.62,1),fur2,0,1.35,-.5).scale.set(1,1.1,.5);
+  m(new T.IcosahedronGeometry(.62,1),fur,0,2.75,-.08);m(new T.SphereGeometry(.42,16,12),face,0,2.68,-.42).scale.set(1,.9,.55);
+  [-1,1].forEach(s=>{m(new T.SphereGeometry(.09,10,8),STD(0xffffff),s*.17,2.82,-.6);m(new T.SphereGeometry(.05,8,6),dk,s*.17,2.82,-.67);
+    m(new T.ConeGeometry(.12,.5,8),horn,s*.42,3.25,-.05,0,0,-s*.5);m(new T.CylinderGeometry(.26,.32,.75,10),fur,s*.42,.38,0);m(new T.BoxGeometry(.42,.18,.62),fur2,s*.42,.05,-.1)});
+  m(new T.BoxGeometry(.32,.06,.05),dk,0,2.52,-.63);m(new T.BoxGeometry(.07,.1,.04),STD(0xffffff),-.07,2.49,-.65);m(new T.BoxGeometry(.07,.1,.04),STD(0xffffff),.07,2.49,-.65);
+  for(let j=0;j<10;j++){const an=j/10*Math.PI*2;m(new T.ConeGeometry(.16,.34,5),fur,Math.cos(an)*.9,.75+(j%2)*.15,Math.sin(an)*.8,Math.PI)}
+  g.userData.arms=[-1,1].map(s=>{const a=new T.Group();a.position.set(s*1.02,2.15,-.05);g.add(a);const am=part(a);am(new T.CylinderGeometry(.22,.26,1.25,10),fur,0,-.6,0);am(new T.IcosahedronGeometry(.3,1),fur2,0,-1.28,0);return a});
+  return g};
+function yetiBall(){const g=new T.Group(),m=part(g);const snow=STD(0xf7fbff,{roughness:.85,flatShading:true});m(new T.IcosahedronGeometry(1,2),snow,0,0,0);
+  const pm=STD(0xffd86a,{roughness:.6,flatShading:true}),pm2=STD(0xfff1c8,{roughness:.7,flatShading:true});for(let j=0;j<34;j++){const v=new T.Vector3(Math.random()-.5,Math.random()-.5,Math.random()-.5).normalize();const p=m(new T.IcosahedronGeometry(.2+Math.random()*.12,0),j%3?pm2:pm,v.x*1.02,v.y*1.02,v.z*1.02);p.userData.small=true}
+  g.visible=false;scene.add(g);return g}
+const CAP={cart:12,robot:8,duster:4,volcano:3,blimp:2,raptor:8,ptero:4,trike:10,brachio:3,meteor:3,penguin:12,plow:4,sled:6,yeti:4,combine:2,aurora:3};
 const HV=AREAS.map(()=>({}));
 const dispN=n=>n?Math.min(99,1+Math.floor(Math.log2(n)*1.6)):0;
 function syncHelpers(){AREAS.forEach((A,a)=>{const st=S.areas[a],Z=AZ[a],px=APX[a];A.helperModel.forEach((id,i)=>{const arr=HV[a][id]||(HV[a][id]=[]);const want=Math.min(CAP[id],dispN(st.own[i]));
@@ -158,7 +171,7 @@ function syncHelpers(){AREAS.forEach((A,a)=>{const st=S.areas[a],Z=AZ[a],px=APX[
     if(id==='cart'||id==='trike'){const z=Z+5+k*2.6,x=cx(z)+RIM+1.6;o.position.set(x,hAt(x,z),z);o.rotation.y=Math.PI/2}
     if(id==='volcano'||id==='brachio'){const z=Z-26+k*22,x=cx(z)-RIM-(id==='brachio'?9:5.5);o.position.set(x,hAt(x,z)-.6,z);if(id==='brachio')o.rotation.y=-Math.PI/2+.3}
     o.scale.setScalar(.001);o.userData.s=0;scene.add(o);arr.push(o)}
-  while(arr.length>want)scene.remove(arr.pop());
+  while(arr.length>want){const o=arr.pop();scene.remove(o);if(o.userData.ball)scene.remove(o.userData.ball)}
   const sg=evoStage(st.own[i]);arr.forEach(o=>evoDecorate(o,sg))})})}
 // ---------- helper evolutions: looks for Shiny, Turbo, Golden, Cosmic ----------
 const EVO_SCALE=[1,1.08,1.16,1.25,1.36];const evoMats=new Map();
