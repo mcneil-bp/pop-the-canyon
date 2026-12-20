@@ -7,7 +7,7 @@ const LS='canyon-save-v3',OLDLS='canyon-save-v1';
 const freshArea=()=>({money:0,kern:0,fill:0,L:{pop:0,kpc:0,rad:0,bag:0,boots:0,price:0},own:[0,0,0,0,0],hu:[0,0,0,0,0],miles:0,done:false,found:[],entered:false,pj:0});
 const fresh=()=>({v:3,gk:0,perks:{},unlocked:0,areas:AREAS.map(freshArea),time:0,pos:null,vet:0,ended:false,t:Date.now()});
 let S=fresh();
-const ST=(()=>{const d={fed:0,trexTip:0,aur:0,aurTip:0,kicks:0,yetiTip:0,popped:0,harv:0,earned:0,time:0,hypeBest:0,maxHype:0,gold:0,torn:0,jumps:0,ride:0,coop:0,bought:0};try{const o=JSON.parse(localStorage.getItem('canyon-stats-v1')||'{}');for(const k in d)if(typeof o[k]==='number'&&isFinite(o[k]))d[k]=o[k];d.ach=Array.isArray(o.ach)?o.ach.filter(x=>typeof x==='string'):[]}catch(e){d.ach=[]}return d})();
+const ST=(()=>{const d={bunch:0,bunchTip:0,wheel:0,wheelTip:0,fed:0,trexTip:0,aur:0,aurTip:0,kicks:0,yetiTip:0,popped:0,harv:0,earned:0,time:0,hypeBest:0,maxHype:0,gold:0,torn:0,jumps:0,ride:0,coop:0,bought:0};try{const o=JSON.parse(localStorage.getItem('canyon-stats-v1')||'{}');for(const k in d)if(typeof o[k]==='number'&&isFinite(o[k]))d[k]=o[k];d.ach=Array.isArray(o.ach)?o.ach.filter(x=>typeof x==='string'):[]}catch(e){d.ach=[]}return d})();
 const CO={role:null,C:{p:AREAS.map(()=>0),m:AREAS.map(()=>0)},req(){},guestLive(){return false},areas(a){return[a]},tick(){},pub(){}};
 function norm(x){const s=fresh();if(!x||typeof x!=='object'||x.v!==3)return s;
   s.gk=Math.max(0,+x.gk||0);s.unlocked=Math.max(0,Math.min(AREAS.length-1,Math.floor(+x.unlocked||0)));s.time=Math.max(0,+x.time||0);s.vet=+x.vet||0;s.ended=!!x.ended;s.t=+x.t||Date.now();
@@ -88,6 +88,7 @@ function legal(x,z){const p=W2P(x,z),s=p.s,d=p.d;if(s<0)return false;const a=are
   if(d<(hovering()?-RIM-14:RIM-.1)||d>RIM+56)return false;if(s>SB[S.unlocked+1]-5)return false;
   for(const s of STANDS)if(Math.hypot(x-s.pos.x,z-s.pos.z)<2.6)return false;
   // the fences between areas: only the gate by the rim lets you through
+  if(z>BZ&&Math.abs(Math.abs(x-cx(z))-Math.abs(cx2(z)-x))<3.2)return false;// the fence down the middle of the mesa
   for(let i=1;i<=Math.min(S.unlocked,AREAS.length-1);i++)if(d>RIM+GATE_W-.3&&Math.abs(s-SB[i])<3){P2W(SB[i],d,LG1);P2W(SB[i]+1,d,LG2);const k=Math.hypot(LG2.x-LG1.x,LG2.z-LG1.z)||1;if(Math.abs(s-SB[i])*k<1.6)return false}return true}
 const LG1={},LG2={};
 const nearStand=()=>{const s=STANDS[curA].pos;return Math.hypot(P.pos.x-s.x,P.pos.z-s.z)<5.2};
@@ -368,7 +369,7 @@ function frame(){
   // rockslide clearing
   gateTick(dt);
   if(RINK&&MOOD.k>0)RINK.children.forEach(c=>{if(c.userData.skate!==undefined){const an=c.userData.skate+t*.5;c.position.set(Math.cos(an)*3,Math.abs(Math.sin(t*4+an))*.05,Math.sin(an)*3);c.rotation.y=-an}});
-  {const want=AREAS[Math.min(AREAS.length-1,areaAt(P.pos.x,P.pos.z))].night?1:0;MOOD.k+=(want-MOOD.k)*Math.min(1,dt*.7);if(Math.abs(want-MOOD.k)<.003)MOOD.k=want;setMood(MOOD.k);snowTick(dt,P.pos.x,P.pos.y,P.pos.z)}
+  {const AA=AREAS[Math.min(AREAS.length-1,areaAt(P.pos.x,P.pos.z))],want=AA.night?1:0,wj=AA.jungle?1:0;MOOD.k+=(want-MOOD.k)*Math.min(1,dt*.7);if(Math.abs(want-MOOD.k)<.003)MOOD.k=want;MOOD.j=(MOOD.j||0)+(wj-(MOOD.j||0))*Math.min(1,dt*.7);if(Math.abs(wj-MOOD.j)<.003)MOOD.j=wj;setMood(MOOD.k,MOOD.j);snowTick(dt,P.pos.x,P.pos.y,P.pos.z);jungleTick(dt,P.pos.x,P.pos.y,P.pos.z)}
   // canyon levels
   AREAS.forEach((A,a)=>{const tgt=ended&&a===curA&&endT>=0?Math.min(31.4,LEVEL[a]+dt*.5):(S.areas[a].done?Math.max(levelOf(pv(a)),30.2):levelOf(pv(a)));LEVEL[a]+=(tgt-LEVEL[a])*Math.min(1,dt*3);FILLS[a].position.y=LEVEL[a];FILLS[a].visible=LEVEL[a]>-.9});
   if(restArea!==curA||Math.abs(LEVEL[curA]-restLevel)>.12)relayout(curA);farTick(curA);
@@ -396,7 +397,7 @@ function hud(){const st=A_(),A=AREAS[curA];{const hasH=st.own.some(n=>n>0),hm=hy
 // ---------- helper animation ----------
 // Ground helpers step around the player and the popcorn stand instead of walking through them.
 // Their animation sets their position fresh every frame, so a smoothed side-step offset is added on top here.
-const AVOID={cart:1.1,robot:1,raptor:1.3,trike:1.6,trex:2.6,penguin:.7,plow:2.3,yeti:1.7,combine:2.8},AVV=new T.Vector3();
+const AVOID={elephant:2.4,cart:1.1,robot:1,raptor:1.3,trike:1.6,trex:2.6,penguin:.7,plow:2.3,yeti:1.7,combine:2.8},AVV=new T.Vector3();
 function helperAvoid(dt){const k=1-Math.exp(-dt*6);
   HV.forEach((h,a)=>{const sp=STANDS[a].pos,near=Math.hypot(P.pos.x-sp.x,P.pos.z-sp.z)<120||a===curA;if(!near)return;
     for(const id in AVOID){const arr=h[id];if(!arr)continue;const r=AVOID[id];
@@ -411,6 +412,7 @@ function animHelpers(dt,live){
   for(const id in h)h[id].forEach((o,k)=>{const u=o.userData,base=(id==='duster'?1.5:1)*(u.es||1);if(u.s<1){u.s=Math.min(1,u.s+dt*2);const e=u.s;o.scale.setScalar(Math.max(.001,(1+2.7*Math.pow(e-1,3)+1.7*Math.pow(e-1,2))*base))}else if(Math.abs(o.scale.x-base)>.002)o.scale.setScalar(o.scale.x+(base-o.scale.x)*Math.min(1,dt*3));evoAnim(o,dt,t);
     const near=Math.hypot(o.position.x-P.pos.x,o.position.z-P.pos.z)<16;
     if(id==='trex'){trexTick(o,u,k,a,st,h,dt,t,here);return}
+    if(AREAS[a].jungle){jungleHelperTick(o,u,id,k,a,st,h,dt,t,here);return}
     if(id==='cart'||id==='trike'){u.t+=dt*Math.min(5,1+st.own[A_i(a,id)]/Math.max(1,h[id].length)*.3);if(id==='trike'&&u.head)u.head.rotation.x=Math.sin(t*6+k)*.2;if(id==='trike')o.position.y=hAt(o.position.x,o.position.z)+Math.max(0,Math.sin(t*6+k))*.12;
       if(u.t>1&&here){u.t=0;spawnPop(tmp.copy(o.position).add(new T.Vector3(-.9,2,0)),new T.Vector3(-3-Math.random()*3,3+Math.random()*2,(Math.random()-.5)*2),.8);if(near)popSnd(.35)}}
     if(id==='robot'||id==='raptor'){u.ph+=dt*(id==='raptor'?.45:.25);const s=(Math.sin(u.ph)+1)/2,z=Z-10+k*3.2,x0=px+16,x1=cx(z)+RIM+.8,x=x0+(x1-x0)*s;o.position.set(x,hAt(x,z)+Math.abs(Math.sin(u.ph*(id==='raptor'?20:14)))*(id==='raptor'?.25:.08),z);
@@ -453,6 +455,45 @@ const A_i=(a,id)=>AREAS[a].helperModel.indexOf(id);
 const LOBV=new T.Vector3(),LOBP={};
 function lobTo(from,s,d,a,vy){P2W(s,d,LOBP);const ty=LEVEL[a]+1,t=(vy+Math.sqrt(vy*vy+24*Math.max(0,from.y-ty)))/12;return new T.Vector3((LOBP.x-from.x)/t,vy,(LOBP.z-from.z)/t)}
 const YPER=22,YPUSH=.72,YV=new T.Vector3(),YV2=new T.Vector3();
+// ---------- Jungle Falls helpers ----------
+// Monkeys sit along the far rim throwing popcorn in, and now and then toss a golden banana bunch over to you: catch it for a bonus.
+// Waterfall wheels sit on your rim: step on a wheel's glowing plate to open its floodgate, and for 15 s it spins fast and pays extra.
+const BUNCH={o:null,t:0,from:null,to:null,land:0,val:0,cool:12};const WW_BOOST=15,WW_COOL=25;
+function helperShare(a,id,h){const i=A_i(a,id);return helperRate(a,i)*S.areas[a].own[i]*hypeMul(a)/Math.max(1,h[id].length)}
+function jungleHelperTick(o,u,id,k,a,st,h,dt,t,here){const sm=S_MID[a],s0=SB[a],s1=SB[a+1];
+  if(id==='monkey'){const s=sm-42+k*9.2;P2W(s,-(RIM+1.2),RO);o.position.set(RO.x,hAt(RO.x,RO.z),RO.z);o.rotation.y=Math.atan2(-RO.nx,-RO.nz);// face across the canyon toward your side
+    const th=(t*1.3+k*.7)%2.2;u.arms[0].rotation.x=th<.4?-2.6*Math.sin(th/.4*Math.PI):Math.sin(t*3+k)*.2;u.arms[1].rotation.x=Math.sin(t*3+k+1)*.25;u.head.rotation.z=Math.sin(t*2+k)*.15;u.tail.rotation.z=Math.sin(t*2.6+k)*.4;u.body.position.y=1.25+Math.abs(Math.sin(t*4+k))*.06;
+    if(here&&th<.05&&!u.thrown){u.thrown=1;tmp.set(RO.x,o.position.y+2.4,RO.z);spawnPop(tmp,lobTo(tmp,s+(Math.random()-.5)*6,RIM*(Math.random()-.5)*1.2,a,5+Math.random()*3),1.1)}if(th>.2)u.thrown=0;
+    // the banana-bunch toss (one monkey at a time, only when you are on your rim nearby)
+    if(k===0&&here)bunchTick(a,h,dt);return}
+  if(id==='toucan'){u.ph=(u.ph||k*1.7)+dt*.25;const s=sm+Math.sin(u.ph*.6+k)*50,d=Math.cos(u.ph*.9+k*2)*14;P2W(s,d,RO);o.position.set(RO.x,LEVEL[a]+20+k*2.5+Math.sin(u.ph*2)*1.5,RO.z);
+    const dx=Math.cos(u.ph*.6+k)*.6*30,dd=-Math.sin(u.ph*.9+k*2)*.9*14;P2W(s+dx*.05,d+dd*.05,LG1);o.rotation.y=Math.atan2(-(LG1.x-RO.x),-(LG1.z-RO.z));
+    u.wings.forEach((w,i)=>w.rotation.z=(i?-1:1)*Math.sin(t*9+k)*.7);if(here&&Math.random()<dt*7)spawnPop(tmp.set(o.position.x,o.position.y-.6,o.position.z),new T.Vector3((Math.random()-.5)*1.5,-2,(Math.random()-.5)*1.5),1.1);return}
+  if(id==='wwheel'){const s=sm-50+k*28;P2W(s,RIM+.3,RO);o.position.set(RO.x,hAt(RO.x,RO.z)-.5,RO.z);o.rotation.y=Math.atan2(RO.nx,RO.nz);
+    if(u.boost===undefined){u.boost=0;u.cool=0}u.boost=Math.max(0,u.boost-dt);u.cool=Math.max(0,u.cool-dt);const on=u.boost>0;
+    u.wheel.rotation.x-=dt*(on?5:1.1);u.fall.scale.x=on?1.8:1;u.fall.material.opacity=on?.85:.6;u.water.material.emissive.setRGB(.05,on?.4:.15,on?.6:.25);
+    const ready=u.cool<=0&&!on;u.plate.material.emissiveIntensity=ready?.8+Math.sin(t*4)*.4:.1;u.lever.rotation.z=on?-1:0;
+    if(here){const pw=new T.Vector3();u.plate.getWorldPosition(pw);if(ready&&Math.hypot(P.pos.x-pw.x,P.pos.z-pw.z)<1.4){u.boost=WW_BOOST;u.cool=WW_BOOST+WW_COOL;popSnd(.8);flash(pw,3);ST.wheel=(ST.wheel||0)+1;toast('Floodgate open! The water wheel is spinning like crazy for 15 seconds.')}
+      if(!ST.wheelTip&&Math.hypot(P.pos.x-o.position.x,P.pos.z-o.position.z)<14){ST.wheelTip=1;toast('Step on the glowing blue plate next to a water wheel to open its floodgate!')}
+      if(on){const whole=helperShare(a,'wwheel',h)*3*dt*PM();yetiPay(a,whole);u.acc=(u.acc||0)+whole;if((u.accT=(u.accT||0)+dt)>1.2){const sp=screenOf(YV.copy(o.position).add(AV2.set(0,7,0)));if(sp)floatAt(sp.x,sp.y,'+'+fmt(u.acc));u.acc=0;u.accT=0}}
+      if(Math.random()<dt*(on?28:5)){tmp.set(o.position.x-RO.nx*1.5,o.position.y+3,o.position.z-RO.nz*1.5);spawnPop(tmp,lobTo(tmp,s+(Math.random()-.5)*8,RIM*(Math.random()*.9-.2),a,on?9+Math.random()*4:4+Math.random()*2),1.1)}}
+    return}
+  if(id==='elephant'){const s=sm-36+k*28;P2W(s,RIM+5,RO);o.position.set(RO.x,hAt(RO.x,RO.z),RO.z);o.rotation.y=Math.atan2(RO.nx,RO.nz);
+    u.ph=(u.ph||k)+dt;const c=u.ph%6,spray=c>4.2;u.trunk.forEach((sg,i)=>{sg.rotation.x=spray?-.35-i*.02:(.25+Math.sin(t*1.5+k)*.1)*(i?1:.5);sg.rotation.z=Math.sin(t*1.2+i+k)*.06});u.head.rotation.x=spray?-.25:Math.sin(t+k)*.05;
+    if(spray&&here&&Math.random()<dt*30){u.nose.getWorldPosition(tmp);spawnPop(tmp,lobTo(tmp,s+(Math.random()-.5)*5,RIM*(.2+Math.random()*.5),a,7+Math.random()*3),1.2)}return}
+  if(id==='idol'){const s=k?s1-12:s0+16;P2W(s,RIM+6,RO);o.position.set(RO.x,hAt(RO.x,RO.z)-.2,RO.z);o.rotation.y=Math.atan2(RO.nx,RO.nz);
+    u.ph=(u.ph||k*2)+dt;const c=u.ph%5,fire=c>3.4;o.traverse(e=>{if(e.userData.eye)e.material.emissive.setRGB(fire?2.4:.3,fire?1.6:2,fire?.3:1.2)});
+    if(fire&&here){u.mouth.getWorldPosition(tmp);if(Math.random()<dt*40)spawnPop(tmp,lobTo(tmp,s+(Math.random()-.5)*10,RIM*(Math.random()-.5),a,6+Math.random()*4),1.3);if(c<3.45)flash(tmp,4)}return}}
+function bunchTick(a,h,dt){const B=BUNCH;if(!B.o)B.o=bananaBunch();const o=B.o;
+  if(B.t===0){B.cool-=dt;const w=W2P(P.pos.x,P.pos.z);if(B.cool<=0&&w.d>RIM&&w.d<RIM+30&&h.monkey&&h.monkey.length){const m=h.monkey[Math.floor(Math.random()*h.monkey.length)];
+      B.from=new T.Vector3(m.position.x,m.position.y+2.6,m.position.z);const ang=Math.random()*6.28,r=2.5+Math.random()*2;B.to=new T.Vector3(P.pos.x+Math.cos(ang)*r,0,P.pos.z+Math.sin(ang)*r);
+      if(!legal(B.to.x,B.to.z))B.to.set(P.pos.x,0,P.pos.z);B.to.y=hAt(B.to.x,B.to.z)+.5;B.t=.001;B.val=helperShare(a,'monkey',h)*h.monkey.length*25*PM();o.visible=true;popSnd(.5);
+      if(!ST.bunchTip){ST.bunchTip=1;toast('A monkey tossed you a golden banana bunch! Grab it before it disappears.')}}
+    return}
+  B.t+=dt;if(B.t<2.2){const q=B.t/2.2;o.position.lerpVectors(B.from,B.to,q);o.position.y+=Math.sin(q*Math.PI)*22;o.rotation.y+=dt*6;return}
+  const life=B.t-2.2;o.position.copy(B.to);o.position.y=B.to.y+Math.sin(life*4)*.15;o.rotation.y+=dt*2;
+  if(Math.hypot(P.pos.x-B.to.x,P.pos.z-B.to.z)<1.6){yetiPay(a,B.val);ST.bunch=(ST.bunch||0)+1;flash(o.position,3);crunch();const sp=screenOf(YV.copy(o.position).add(AV2.set(0,1.5,0)));if(sp)floatAt(sp.x,sp.y,`CAUGHT! +${fmt(B.val)} popcorn`);B.t=0;B.cool=18+Math.random()*12;o.visible=false;return}
+  if(life>9){B.t=0;B.cool=14+Math.random()*10;o.visible=false}}
 // ---------- T-rex stomper ----------
 // Walks the Badlands rim. Every so often it gets hungry ("FEED ME!"): walk up with kernels in your bag and it eats 40% of them,
 // then does a giant stomp that pays those kernels as popcorn at triple value. Left hungry too long, it does a small stomp by itself.
@@ -530,7 +571,7 @@ function yetiTick(o,u,k,a,st,h,dt,t,here,sm){
 
 // ---------- boot ----------
 function bootState(x){S=norm(x);curA=Math.min(AREAS.length-1,S.pos?areaAt(S.pos.x,S.pos.z):0);if(curA>S.unlocked)curA=0;
-  if(S.pos&&legal(S.pos.x,S.pos.z)){P.pos.set(S.pos.x,hAt(S.pos.x,S.pos.z),S.pos.z);P.yaw=S.pos.yaw}else{P.pos.set(APX[curA]+2.5,hAt(APX[curA]+2.5,AZ[curA]),AZ[curA]);P.yaw=Math.PI/2}
+  if(S.pos&&legal(S.pos.x,S.pos.z)){P.pos.set(S.pos.x,hAt(S.pos.x,S.pos.z),S.pos.z);P.yaw=S.pos.yaw}else{P.pos.set(ax(curA,2.5),hAt(ax(curA,2.5),AZ[curA]),AZ[curA]);P.yaw=MX[curA]*Math.PI/2}
   curA=Math.min(AREAS.length-1,areaAt(P.pos.x,P.pos.z));applyWorld();onArea(curA);hud();startScreen()}
 function veteran(old){if(!old||typeof old!=='object')return 0;const fill=+old.fill||0;return old.done?30:Math.min(25,5+Math.floor(Math.log10(fill+1)*2))}
 setupRender();buildGrass();applyQ();

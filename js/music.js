@@ -141,9 +141,47 @@ function barFrozen(t,sec,i,nextCh,rep){const quiet=sec==='Q';const ch=quiet?'F':
   // tornado: sleigh bells on every eighth, timpani on the downbeat
   if(torLvl>.02){timp(at(0),.12,tornG);for(let s=0;s<6;s++)jingle(at(s),.006,tornG)}}
 
+// ---------- Jungle Falls: calypso with steel pan, marimba, congas and shaker ----------
+function steelPan(m,t,vol,out){const f=mtof(m),dur=m<64?1.1:.75;[[1,1,dur],[2.0,.3,dur*.45],[3.01,.07,dur*.2]].forEach(([r,a,d])=>{const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.setValueAtTime(f*r*1.006,t);o.frequency.exponentialRampToValueAtTime(f*r,t+.06);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol*a,t+.006);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(out||bus);o.start(t);o.stop(t+d+.05)})}
+const CH3={C:[60,64,67],F:[60,65,69],G:[62,67,71],Am:[60,64,69],Dm:[62,65,69],E7:[62,64,68]};
+const BASS3={C:36,F:41,G:43,Am:45,Dm:38,E7:40};
+const MA3=[[[0,76,1],[1,79,1],[2,76,1],[3,72,1],[4,74,2],[6,76,2]],[[0,77,1],[1,76,1],[2,74,2],[4,72,4]],[[0,74,1],[1,76,1],[2,77,1],[3,79,1],[4,81,2],[6,79,2]],[[0,79,1],[1,77,1],[2,76,2],[4,74,4]],
+  [[0,76,1],[1,79,1],[2,84,2],[4,81,1],[5,79,1],[6,76,2]],[[0,77,2],[2,81,1],[3,79,1],[4,77,2],[6,74,2]],[[0,76,1],[1,74,1],[2,72,1],[3,74,1],[4,76,2],[6,74,2]],[[0,72,6]]];
+const MB3=[[[0,69,2],[2,72,1],[3,76,1],[4,81,3]],[[0,77,2],[2,76,1],[3,74,1],[4,72,2],[6,74,2]],[[0,79,1],[1,81,1],[2,79,1],[3,76,1],[4,74,4]],[[0,76,2],[2,79,2],[4,72,4]],
+  [[0,69,2],[2,72,1],[3,76,1],[4,81,2],[6,84,2]],[[0,83,2],[2,81,1],[3,79,1],[4,77,2],[6,76,2]],[[0,74,1],[1,76,1],[2,77,2],[4,79,2],[6,80,2]],[[0,81,4],[4,79,2],[6,76,2]]];
+const PROG3={I:['C','F','G','C'],A:['C','F','G','C','C','F','G','C'],B:['Am','F','C','G','Am','Dm','G','E7'],O:['C','F','G','C']};
+const FORM3=FORM0;
+function barJungle(t,sec,i,nextCh,rep){const quiet=sec==='Q';const ch=quiet?'C':PROG3[sec][i],tones=CH3[ch],bs=BASS3[ch];const soft=sec==='O'?.6:1;
+  const at=s=>t+s*E+(s%2?SWING*E:0)+(Math.random()-.5)*.01;
+  if(!quiet){
+    // calypso bass: root, then the bouncy push on the "and" of two
+    logBass(bs,at(0),.14*soft);logBass(bs+7,at(3),.1*soft);logBass(bs+12,at(4),.08*soft);logBass(bs+7,at(6),.08*soft);
+    if(nextCh&&nextCh!==ch&&sec!=='O'){const to=BASS3[nextCh];logBass(to+(to>bs?-2:2),at(7),.06*soft)}
+    // marimba strum on the off-beats (the calypso "chuck")
+    [1,3,5,7].forEach(s=>tones.forEach((m,k)=>marimba(m+12,at(s)+k*.008,.035*soft)));
+    // congas, bongos and shaker
+    if(sec!=='I'||i>1){tom(at(0),.07*soft);bongo(at(2),true,.035);bongo(at(3),false,.03);tom(at(4),.05*soft);bongo(at(6),false,.035);
+      if(sec==='B'){bongo(at(5),true,.03);bongo(at(7),true,.03);if(i%2)tom(at(7),.04)}else if(i%2)bongo(at(7),true,.022)}
+    for(let s=0;s<8;s++)shaker(at(s),sec==='B'?(s%2?.025:.035):(s%2?.016:.024));
+    // guiro scrape on the backbeat in the B section
+    if(sec==='B'){noise(at(2),.16,.012,'bandpass',2400,3);noise(at(6),.16,.012,'bandpass',2400,3)}
+    if(sec==='B'||(sec==='A'&&rep))pad(tones.map(m=>m-12),t,8*E,sec==='B'?.015:.01);
+    // marimba counter-line under the B melody: rolling arpeggio low in the chord
+    if(sec==='B'){const arp=[0,1,2,1,0,2,1,2];for(let s=0;s<8;s++)marimba(tones[arp[s]],at(s),.035)}
+    // steel pan melody, with a soft echo pan a sixth below on repeats
+    const mel=sec==='A'?MA3[i]:sec==='B'?MB3[i]:null;if(mel)mel.forEach(([s,m,l])=>{const tt=at(s);steelPan(m,tt,sec==='B'?.05:.058);if(l>=2)steelPan(m,tt+l*E*.5,.022);if(rep&&sec==='A')steelPan(m-9,tt+.012,.02,harm)});
+    if(sec==='I'&&i===3)[72,76,79,84].forEach((m,j)=>steelPan(m,at(4+j),.05));}
+  // while popping: bright pan arpeggios
+  if(popLvl>.02){const up=tones.map(m=>m+12),run=[0,1,2,1,2,0,1,2];for(let s=0;s<8;s++)steelPan(up[run[s]],at(s),.03,popG)}
+  if(torLvl>.02){for(let s=0;s<8;s+=2)tom(at(s),.12,tornG);for(let s=1;s<8;s+=2)bongo(at(s),true,.04,tornG)}
+  // jungle birds: an occasional two-note call far off in the mix (more often in quiet and intro bars)
+  if(Math.random()<(quiet||sec==='I'?.5:.18)){const b=84+[0,2,4,7][Math.floor(Math.random()*4)],tt=at(Math.floor(Math.random()*6));whistle(b,tt,E*.35,.012,harm,true);whistle(b+(Math.random()<.5?5:-3),tt+E*.45,E*.4,.01,harm,true)}}
+
 const THEMES=[{bpm:92,swing:.2,root:55,scale:[0,2,4,5,7,9,11],form:FORM0,prog:PROG0,quiet:'G',bar:barGulch},
   {bpm:84,swing:.08,root:62,scale:[0,2,3,5,7,9,10],form:FORM1,prog:PROG1,quiet:'Dm',bar:barBad},
-  {bpm:132,swing:0,root:65,scale:[0,2,4,5,7,9,11],form:FORM2,prog:PROG2,quiet:'F',bar:barFrozen,steps:6}];
+  {bpm:132,swing:0,root:65,scale:[0,2,4,5,7,9,11],form:FORM2,prog:PROG2,quiet:'F',bar:barFrozen,steps:6},
+  {bpm:104,swing:.14,root:60,scale:[0,2,4,5,7,9,11],form:FORM3,prog:PROG3,quiet:'C',bar:barJungle}];
 let themeI=0;const TH=()=>THEMES[themeI];
 function useTheme(i){themeI=i;E=60/THEMES[i].bpm/2;SWING=THEMES[i].swing;if(echoDl)echoDl.delayTime.setValueAtTime(E*3+SWING*E,ac.currentTime)}
 // ---------- scheduler ----------
