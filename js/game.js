@@ -370,7 +370,7 @@ function frame(){
   {const want=AREAS[Math.min(AREAS.length-1,areaAt(P.pos.x,P.pos.z))].night?1:0;MOOD.k+=(want-MOOD.k)*Math.min(1,dt*.7);if(Math.abs(want-MOOD.k)<.003)MOOD.k=want;setMood(MOOD.k);snowTick(dt,P.pos.x,P.pos.y,P.pos.z)}
   // canyon levels
   AREAS.forEach((A,a)=>{const tgt=ended&&a===curA&&endT>=0?Math.min(31.4,LEVEL[a]+dt*.5):(S.areas[a].done?Math.max(levelOf(pv(a)),30.2):levelOf(pv(a)));LEVEL[a]+=(tgt-LEVEL[a])*Math.min(1,dt*3);FILLS[a].position.y=LEVEL[a];FILLS[a].visible=LEVEL[a]>-.9});
-  if(restArea!==curA||Math.abs(LEVEL[curA]-restLevel)>.12)relayout(curA);
+  if(restArea!==curA||Math.abs(LEVEL[curA]-restLevel)>.12)relayout(curA);farTick(curA);
   // flyers
   for(let i=0;i<FN;i++){const f=flyP[i];if(f.on){f.v.y-=12*dt;f.p.addScaledVector(f.v,dt);f.r.x+=dt*5;f.r.y+=dt*4;f.t+=dt;const d=cDist(f.p.x,f.p.z);const fl=d>RIM?hAt(f.p.x,f.p.z):Math.max(hAt(f.p.x,f.p.z),levelAt(f.p.x,f.p.z)+.9);if(f.p.y<fl||f.t>7)f.on=false}
     dmy.position.copy(f.p);dmy.rotation.set(f.r.x,f.r.y,0);dmy.scale.setScalar(f.on?Math.min(1.4,.3+f.t*5)*f.s:.0001);dmy.updateMatrix();fly.setMatrixAt(i,dmy.matrix)}fly.instanceMatrix.needsUpdate=true;

@@ -136,7 +136,7 @@ const FILLS=AREAS.map((A,a)=>{const s0=Math.max(SB[a],-12),s1=Math.min(SB[a+1],L
   for(let j=0;j<ns;j++)for(let i=0;i<nd;i++){const q=j*(nd+1)+i;idx.push(q,q+nd+1,q+1,q+1,q+nd+1,q+nd+2)}
   const FG=new T.BufferGeometry();FG.setAttribute('position',new T.Float32BufferAttribute(pos,3));FG.setAttribute('color',new T.Float32BufferAttribute(cols,3));FG.setIndex(idx);FG.computeVertexNormals();
   const nm=FG.attributes.normal;for(let i=0;i<nm.count;i++)if(nm.getY(i)<0)nm.setXYZ(i,-nm.getX(i),-nm.getY(i),-nm.getZ(i));
-  const m=new T.Mesh(FG,STD(0xffffff,{vertexColors:true,roughness:.6,emissive:col(0x2a1606),emissiveIntensity:.3,side:T.DoubleSide}));m.receiveShadow=true;m.position.y=-3;scene.add(m);return m});
+  const m=new T.Mesh(FG,STD(0xffffff,{vertexColors:true,roughness:.6,emissive:col(0x6a4a24),emissiveIntensity:.45,side:T.DoubleSide}));m.receiveShadow=true;m.position.y=-3;scene.add(m);return m});
 // resting popcorn (for the area you're in)
 const RN1=1700,RN2=1500;const rest1=new T.InstancedMesh(PG,popMat,RN1),rest2=new T.InstancedMesh(PGlo,popMat,RN2);[rest1,rest2].forEach(m=>{m.receiveShadow=true;m.frustumCulled=false;scene.add(m)});
 const restSeed=Array.from({length:RN1+RN2},()=>[Math.random(),Math.random()*2-1,Math.random(),Math.random(),Math.random(),Math.random()]);
@@ -146,6 +146,14 @@ function relayout(a){const lv=Math.min(LEVEL[a],30.5);const dm=new T.Object3D();
   const put=(im,n,off,near)=>{for(let i=0;i<n;i++){const r=restSeed[i+off];const s=near?Math.max(s0+1,Math.min(s1-1,sm-33+r[0]*55)):s0+3+r[0]*(s1-s0-6);let dd=r[1]*RIM,ok=false,x,z;for(let k=0;k<7;k++){P2W(s,dd,RO);x=RO.x;z=RO.z;if(hAt(x,z)<lv+.2){ok=true;break}dd*=.72}
     dm.position.set(x,lv+1+r[2]*.8,z);dm.rotation.set(r[3]*6,r[4]*6,r[5]*6);dm.scale.setScalar(ok&&lv>-.5?(near?2:2.5)+r[2]*1.2:.0001);dm.updateMatrix();im.setMatrixAt(i,dm.matrix)}im.instanceMatrix.needsUpdate=true};
   put(rest1,RN1,0,true);put(rest2,RN2,RN1,false);restLevel=lv;restArea=a}
+// popcorn on top of the OTHER areas' canyons, so finished areas still look full of popcorn when you look back at them
+const FARN=1600,farSeed=Array.from({length:FARN},()=>[Math.random(),Math.random()*2-1,Math.random(),Math.random(),Math.random(),Math.random()]);
+const FAR=AREAS.map(()=>{const m=new T.InstancedMesh(PGlo,popMat,FARN);m.frustumCulled=false;m.receiveShadow=true;m.visible=false;m.userData.lv=-99;scene.add(m);return m});
+function farLayout(a){const m=FAR[a],lv=Math.min(LEVEL[a],30.5),dm=new T.Object3D(),s0=Math.max(SB[a],-12),s1=Math.min(SB[a+1],L1+LB+30);
+  for(let i=0;i<FARN;i++){const r=farSeed[i],s=s0+2+r[0]*(s1-s0-4);let dd=r[1]*RIM,ok=false;for(let k=0;k<6;k++){P2W(s,dd,RO);if(hAt(RO.x,RO.z)<lv+.2){ok=true;break}dd*=.72}
+    dm.position.set(RO.x,lv+.9+r[2]*.7,RO.z);dm.rotation.set(r[3]*6,r[4]*6,r[5]*6);dm.scale.setScalar(ok?2.6+r[2]*1.3:.0001);dm.updateMatrix();m.setMatrixAt(i,dm.matrix)}
+  m.instanceMatrix.needsUpdate=true;m.userData.lv=lv}
+function farTick(cur){AREAS.forEach((A,a)=>{const m=FAR[a],show=a!==cur&&LEVEL[a]>-.5;m.visible=show;if(show&&Math.abs(Math.min(LEVEL[a],30.5)-m.userData.lv)>.3)farLayout(a)})}
 // flying popcorn pool
 const FN=800,PN=300,fly=new T.InstancedMesh(PGlo,popMat,FN),flyP=[];fly.frustumCulled=false;scene.add(fly);
 for(let i=0;i<FN;i++)flyP.push({p:new T.Vector3(),v:new T.Vector3(),r:new T.Vector3(),on:false,t:0,s:1});
