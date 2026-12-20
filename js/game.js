@@ -7,7 +7,7 @@ const LS='canyon-save-v3',OLDLS='canyon-save-v1';
 const freshArea=()=>({money:0,kern:0,fill:0,L:{pop:0,kpc:0,rad:0,bag:0,boots:0,price:0},own:[0,0,0,0,0],hu:[0,0,0,0,0],miles:0,done:false,found:[],entered:false,pj:0});
 const fresh=()=>({v:3,gk:0,perks:{},unlocked:0,areas:AREAS.map(freshArea),time:0,pos:null,vet:0,ended:false,t:Date.now()});
 let S=fresh();
-const ST=(()=>{const d={kicks:0,yetiTip:0,popped:0,harv:0,earned:0,time:0,hypeBest:0,maxHype:0,gold:0,torn:0,jumps:0,ride:0,coop:0,bought:0};try{const o=JSON.parse(localStorage.getItem('canyon-stats-v1')||'{}');for(const k in d)if(typeof o[k]==='number'&&isFinite(o[k]))d[k]=o[k];d.ach=Array.isArray(o.ach)?o.ach.filter(x=>typeof x==='string'):[]}catch(e){d.ach=[]}return d})();
+const ST=(()=>{const d={aur:0,aurTip:0,kicks:0,yetiTip:0,popped:0,harv:0,earned:0,time:0,hypeBest:0,maxHype:0,gold:0,torn:0,jumps:0,ride:0,coop:0,bought:0};try{const o=JSON.parse(localStorage.getItem('canyon-stats-v1')||'{}');for(const k in d)if(typeof o[k]==='number'&&isFinite(o[k]))d[k]=o[k];d.ach=Array.isArray(o.ach)?o.ach.filter(x=>typeof x==='string'):[]}catch(e){d.ach=[]}return d})();
 const CO={role:null,C:{p:AREAS.map(()=>0),m:AREAS.map(()=>0)},req(){},guestLive(){return false},areas(a){return[a]},tick(){},pub(){}};
 function norm(x){const s=fresh();if(!x||typeof x!=='object'||x.v!==3)return s;
   s.gk=Math.max(0,+x.gk||0);s.unlocked=Math.max(0,Math.min(AREAS.length-1,Math.floor(+x.unlocked||0)));s.time=Math.max(0,+x.time||0);s.vet=+x.vet||0;s.ended=!!x.ended;s.t=+x.t||Date.now();
@@ -423,9 +423,7 @@ function animHelpers(dt,live){
       if(id==='combine'){u.ph+=dt*.06;const lane=k*10,q=(Math.sin(u.ph+k)+1)/2,x=APX[a]+18+lane,z=AZ[a]-12+q*26;o.position.set(x,hAt(x,z),z);const fwd=Math.cos(u.ph+k)>0;o.rotation.y=fwd?Math.PI:0;
         u.reel.rotation.x+=dt*4;u.wheels.forEach(w=>w.rotation.x-=dt*2*(fwd?1:-1));o.updateMatrixWorld();const mo=tmp2.copy(u.mouth).applyMatrix4(o.matrixWorld);const cv=P2W(sm,0,{});
         if(here&&Math.random()<dt*10){const dx=cv.x-mo.x,dz=cv.z-mo.z,L=Math.hypot(dx,dz)||1;spawnPop(mo,new T.Vector3(dx/L*(10+Math.random()*4),9+Math.random()*4,dz/L*(10+Math.random()*4)),1.2)}}
-      if(id==='aurora'){P2W(sm+(k-1)*42,RIM+11,RO);o.position.set(RO.x,hAt(RO.x,RO.z)-.3,RO.z);o.rotation.y=Math.atan2(RO.nx,RO.nz);u.tur.rotation.y=Math.sin(t*.3+k)*.35;
-        u.cool-=dt;if(u.cool<=0){u.cool=2.2+Math.random()*2;if(here){o.updateMatrixWorld();const mo=new T.Vector3();u.mouthObj.getWorldPosition(mo);flash(mo,5);popSnd(.6);
-          const dir=new T.Vector3();u.mouthObj.getWorldDirection(dir);dir.negate();for(let j=0;j<22;j++)spawnPop(mo,new T.Vector3(dir.x*14+(Math.random()-.5)*5,dir.y*14+6+Math.random()*5,dir.z*14+(Math.random()-.5)*5),1.4)}}}
+      if(id==='aurora')auroraTick(o,u,k,a,st,h,dt,t,here,sm);
       return}
     if(id==='meteor'){u.t+=dt*.28;if(u.t>=1){u.t=0;u.tz=Z-40+Math.random()*80}const q=u.t,tz=u.tz||Z,tx=cx(tz)+(Math.random()-.5)*.5;o.position.set(tx+60*(1-q),LEVEL[a]+1+120*(1-q),tz-30*(1-q));u.rock.rotation.x+=dt*3;
       if(q>.97&&!u.hit){u.hit=1;if(here){flash(o.position,6);boom();for(let j=0;j<24;j++)spawnPop(o.position,new T.Vector3((Math.random()-.5)*10,6+Math.random()*10,(Math.random()-.5)*10),1.4)}}if(q<.5)u.hit=0}
@@ -434,6 +432,30 @@ const A_i=(a,id)=>AREAS[a].helperModel.indexOf(id);
 // ---------- Yeti snowball crew ----------
 // Each yeti pushes a popcorn snowball from the mesa to the rim; it grows as it rolls. Run into it before it goes over to kick it in for a bonus.
 const YPER=22,YPUSH=.72,YV=new T.Vector3(),YV2=new T.Vector3();
+// ---------- Aurora cannon ----------
+// Charges up (coils light one by one), then fires a beam of northern lights into the sky that comes down on the canyon as a column of light raining popcorn.
+// Standing next to a cannon supercharges it: it charges 2.5x faster and each blast pays a bonus.
+const AUR_CH=10,AUP=new T.Vector3(0,1,0),AV=new T.Vector3(),AV2=new T.Vector3();
+function aurFx(r0,r1){const m=new T.Mesh(new T.CylinderGeometry(r0,r1,1,16,1,true),new T.MeshBasicMaterial({color:new T.Color(.4,2,1.3),transparent:true,opacity:0,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide,fog:false}));m.geometry.translate(0,.5,0);m.visible=false;scene.add(m);return m}
+function auroraTick(o,u,k,a,st,h,dt,t,here,sm){
+  const s=sm+(k-1)*42;P2W(s,RIM+11,RO);o.position.set(RO.x,hAt(RO.x,RO.z)-.3,RO.z);o.rotation.y=Math.atan2(RO.nx,RO.nz);u.tur.rotation.y=Math.sin(t*.25+k)*.22;
+  if(!u.beam){u.beam=aurFx(.35,.7);u.col=aurFx(3.2,2.2);u.c=k*.33}
+  const near=here&&Math.hypot(P.pos.x-o.position.x,P.pos.z-o.position.z)<9;
+  if(near&&!ST.aurTip){ST.aurTip=1;toast('You are supercharging the aurora cannon! Stay close for bigger blasts.')}
+  u.c+=dt/AUR_CH*(near?2.5:1);const c=Math.min(1,u.c),hue=(t*.08+k*.2)%1;
+  u.coils.forEach((r,i)=>{const on=Math.max(0,Math.min(1,c*3-i));r.material.emissive.setHSL((.38+i*.12)%1,1,.5*on)});
+  u.core.rotation.y+=dt*(.6+c*5);u.core.rotation.x+=dt*.3;u.core.material.emissive.setHSL((.4+c*.35)%1,1,.25+c*.35);u.core.scale.setScalar(1+Math.sin(t*(4+c*10))*.04*c);
+  u.tip.material.emissive.setHSL(.75,1,.3+c*.4*(.6+.4*Math.sin(t*12)));if(near)u.tip.scale.set(1.15,1.15,1.8);else u.tip.scale.set(1,1,1.6);
+  if(u.c>=1){u.c=0;u.fx=1.6;
+    if(here){o.updateMatrixWorld();u.mouthObj.getWorldPosition(AV);flash(AV,6);popSnd(1);
+      P2W(s,0,RO);u.tgt=new T.Vector3(RO.x,LEVEL[a],RO.z);u.rain=1.4;
+      if(near){const i=A_i(a,'aurora'),R=helperRate(a,i)*st.own[i]*hypeMul(a)/Math.max(1,h.aurora.length),whole=Math.max(1,R*AUR_CH)*PM();yetiPay(a,whole);ST.aur=(ST.aur||0)+1;
+        const sp=screenOf(YV.copy(AV).add(AV2.set(0,2,0)));if(sp)floatAt(sp.x,sp.y,`AURORA BLAST! +${fmt(whole)} popcorn`)}}}
+  if(u.fx>0&&here&&u.tgt){u.fx-=dt;const f=Math.max(0,u.fx/1.6),op=Math.min(1,f*2.2)*.85;o.updateMatrixWorld();u.mouthObj.getWorldPosition(AV);u.barrel.getWorldDirection(AV2).negate();
+    const B=u.beam;B.visible=true;B.position.copy(AV);B.quaternion.setFromUnitVectors(AUP,AV2);B.scale.set(1+(1-f)*1.5,60,1+(1-f)*1.5);B.material.opacity=op;B.material.color.setHSL((hue+.1)%1,1,.6).multiplyScalar(2);
+    const C=u.col;C.visible=true;C.position.copy(u.tgt);C.scale.set(1+(1-f)*.6,55,1+(1-f)*.6);C.material.opacity=op*.8;C.material.color.setHSL((hue+.25)%1,1,.6).multiplyScalar(1.8)}
+  else if(u.beam){u.beam.visible=false;u.col.visible=false}
+  if(u.rain>0&&here&&u.tgt){u.rain-=dt;const n=Math.ceil(dt*60);for(let j=0;j<n;j++)spawnPop(YV.set(u.tgt.x+(Math.random()-.5)*6,u.tgt.y+16+Math.random()*10,u.tgt.z+(Math.random()-.5)*6),YV2.set((Math.random()-.5)*2,-4-Math.random()*4,(Math.random()-.5)*2),1.1+Math.random()*.5)}}
 function yetiPay(a,whole){const st=S.areas[a];st.fill+=whole;const earn=whole*price(a);st.money+=earn;dirty=true;if(CO.role==='guest'){CO.C.p[a]+=whole;CO.C.m[a]+=earn}}
 function yetiBurst(p,big){flash(p,big?7:4);popSnd(big?1:.5);for(let j=0;j<(big?44:24);j++)spawnPop(p,new T.Vector3((Math.random()-.5)*9,5+Math.random()*(big?11:7),(Math.random()-.5)*9),1.2+Math.random()*.6)}
 function yetiTick(o,u,k,a,st,h,dt,t,here,sm){

@@ -43,6 +43,8 @@ const ACH=[
   ['ar3','Snowed in','Fill the Frozen Night','❄️',3,n(doneN,3)],
   ['yt1','Goal!','Kick a popcorn snowball','⛄',1,n(()=>ST.kicks,1)],
   ['yt2','Snowball season','Kick 50 popcorn snowballs','☃️',2,n(()=>ST.kicks,50)],
+  ['au1','Light show','Fire a supercharged aurora blast','🌌',1,n(()=>ST.aur,1)],
+  ['au2','Northern lights crew','Fire 25 supercharged aurora blasts','🌠',2,n(()=>ST.aur,25)],
   ['jp1','Bunny hop','Jump 200 times','🐰',1,n(()=>ST.jumps,200)],
   ['sh1','Big spender','Buy 100 things','🛒',1,n(()=>ST.bought,100)],
   ['sh2','Shopaholic','Buy 1,000 things','🛍️',2,n(()=>ST.bought,1000)],
@@ -76,7 +78,7 @@ function statRows(){return[
   ['Time played',fmtT(ST.time)],['Popcorn you popped',fmt(ST.popped)],['Kernels harvested',fmt(ST.harv)],['Money earned',money$(ST.earned)],
   ['Longest max-Hype streak',fmtT(ST.hypeBest)],['Times Hype hit max',fmt(ST.maxHype)],['Golden cobs grabbed',fmt(ST.gold)],['Tornadoes caught',fmt(ST.torn)],
   ['Treasures found',fmt(findsN())],['Helpers hired',fmt(own())],['Projects built',fmt(projN())],['Areas filled',`${doneN()} of ${AREAS.length}`],
-  ['Things bought',fmt(ST.bought)],['Snowballs kicked',fmt(ST.kicks)],['Time on rides',fmtT(ST.ride)],['Jumps',fmt(ST.jumps)],['Co-op time',fmtT(ST.coop)]]}
+  ['Things bought',fmt(ST.bought)],['Snowballs kicked',fmt(ST.kicks)],['Aurora blasts',fmt(ST.aur)],['Time on rides',fmtT(ST.ride)],['Jumps',fmt(ST.jumps)],['Co-op time',fmtT(ST.coop)]]}
 function drawStats(tab){const b=$('statsBody');b.textContent='';
   $('stTabS').setAttribute('aria-selected',tab==='s');$('stTabT').setAttribute('aria-selected',tab==='t');
   $('stCount').textContent=`${ST.ach.length} of ${ACH.length} trophies`;
