@@ -208,7 +208,9 @@ function evoDecorate(o,sg){const u=o.userData;if(u.evo===sg)return;
     // the main colour (most volume) becomes the skin; other colours are trim
     let dom=null,dv=-1;vol.forEach((v,m)=>{if(!m.color||m.transparent||!m.isMeshStandardMaterial)return;if(v>dv){dv=v;dom=m}});u.dom=dom;
     let torso=null;meshes.forEach(e=>{e.m.userData.rank=e.m.material===dom?'skin':(e.bx.getSize(new T.Vector3()).length()<.2?'tiny':'trim');if(e.m.material===dom&&(!torso||e.v>torso.v))torso=e});
-    const tb=torso?torso.bx:u.bb;u.backP=new T.Vector3((tb.min.x+tb.max.x)/2,(tb.min.y+tb.max.y)/2+(tb.max.y-tb.min.y)*.12,tb.max.z);
+    const tb=torso?torso.bx:u.bb,ts=tb.getSize(new T.Vector3());u.flat=ts.z>ts.y*1.15;u.packK=Math.max(ts.x,ts.y,ts.z);
+    // upright bodies wear the jetpack on the back; long horizontal bodies (dinos) wear it like a saddle on top
+    u.backP=u.flat?new T.Vector3((tb.min.x+tb.max.x)/2,tb.max.y-ts.y*.08,(tb.min.z+tb.max.z)/2+ts.z*.1):new T.Vector3((tb.min.x+tb.max.x)/2,(tb.min.y+tb.max.y)/2+ts.y*.12,tb.max.z);
     o.position.copy(p);o.rotation.copy(r);o.scale.copy(s);o.updateMatrixWorld(true)}
   o.traverse(m=>{if(!m.isMesh||m.userData.evoPart)return;if(!m.userData.m0)m.userData.m0=m.material;const m0=m.userData.m0,rk=m.userData.rank;
     const lum=m0.color?m0.color.r*.3+m0.color.g*.59+m0.color.b*.11:0;
@@ -225,7 +227,7 @@ function evoDecorate(o,sg){const u=o.userData;if(u.evo===sg)return;
       g.scale.setScalar(k*.8);g.position.set(tp.x,tp.y,tp.z);add(g);u.beacon=dome}}
   if(sg>=2){const packMat=sg>=3?EVO_GOLD:STD(0xd23a2a,{roughness:.35,metalness:.2}),pipeMat=sg>=3?EVO_GOLD:STD(0x9aa4b0,{roughness:.25,metalness:.7});
     if(creature){const g=new T.Group();const pack=new T.Mesh(new T.BoxGeometry(.5,.55,.24),packMat);g.add(pack);[-1,1].forEach(s=>{const c=new T.Mesh(new T.CylinderGeometry(.09,.11,.42,10),pipeMat);c.position.set(s*.17,-.12,.1);g.add(c);const f=flameMesh(sg>=4);f.position.set(s*.17,-.33,.1);g.add(f);u.flames.push(f)});
-      g.scale.setScalar(k*.95);g.position.copy(u.backP);g.position.z+=.08*k;add(g)}
+      const pk=Math.min(k*.95,u.packK*.5);g.scale.setScalar(pk);g.position.copy(u.backP);if(u.flat){g.rotation.x=-Math.PI/2+.25;g.position.y+=.1*pk}else g.position.z+=.08*pk;add(g)}
     else{[-1,1].forEach(s=>{const g=new T.Group();const p=new T.Mesh(new T.CylinderGeometry(.08,.1,.5,10),pipeMat);p.rotation.x=Math.PI/2;g.add(p);const f=flameMesh(sg>=4);f.rotation.x=-Math.PI/2;f.position.z=.25;g.add(f);u.flames.push(f);
       g.scale.setScalar(Math.max(1,k*1.1));g.position.set(cx+s*sz.x*.24,bb.min.y+sz.y*.32,bb.max.z+.15*k);add(g)})}}
   u.es=EVO_SCALE[sg];u.evo=sg}
