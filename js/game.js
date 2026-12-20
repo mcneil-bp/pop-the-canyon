@@ -350,7 +350,7 @@ function frame(){
   // targeting
   target=canMove?findTarget():null;const st=A_();
   const pr=$('prompt');let ptxt='';
-  if(canMove&&nearStand())ptxt='<kbd>E</kbd>Shop at the '+(curA?'DINO POPS stand':'POP SHOP');
+  if(canMove&&nearStand())ptxt='<kbd>E</kbd>Shop at the '+(curA?AREAS[curA].stand.text+' stand':'POP SHOP');
   else if(target&&target.type==='find'){const F=AREAS[curA].finds;ptxt=F.hold?(digF===target.f?`Digging… ${Math.floor(digT/F.hold*100)}%`:`<kbd>Hold click</kbd>${F.verb}: ${F.kind.toLowerCase()}`):`<kbd>Click</kbd>${F.verb}: ${esc(target.f.name)}`}
   else if(target&&target.type==='corn')ptxt=target.i===EV.gold?'<kbd>Click</kbd>Harvest the GOLDEN COB':st.kern>=bagCap()?'Bag full: go pop it':'<kbd>Click</kbd>Harvest corn';
   else if(target&&target.type==='canyon')ptxt=st.kern>0?(popLatch&&mouseDown?'<kbd>Click</kbd>Stop popping':settings.tog?'<kbd>Click</kbd>Start popping':'<kbd>Hold click</kbd>Pop kernels'):'No kernels: harvest corn first';
@@ -448,7 +448,7 @@ function animHelpers(dt,live){
         if(here&&Math.random()<dt*10)spawnPop(mo,lobTo(mo,sm+(Math.random()-.5)*50,RIM*(Math.random()-.5)*1.2,a,13+Math.random()*4),1.2)}
       if(id==='aurora')auroraTick(o,u,k,a,st,h,dt,t,here,sm);
       return}
-    if(id==='meteor'){u.t+=dt*.28;if(u.t>=1){u.t=0;u.tz=Z-40+Math.random()*80}const q=u.t,tz=u.tz||Z,tx=cx(tz)+(Math.random()-.5)*.5;o.position.set(tx+60*(1-q),LEVEL[a]+1+120*(1-q),tz-30*(1-q));u.rock.rotation.x+=dt*3;
+    if(id==='meteor'){u.t+=dt*.28;if(u.t>=1){u.t=0;u.tz=Z-40+Math.random()*80}const q=u.t,tz=u.tz||Z,tx=cx(tz)+(Math.random()-.5)*.5;o.position.set(tx-60*(1-q),LEVEL[a]+1+120*(1-q),tz-30*(1-q));/* fall in from the far (west) side, away from the mesa and Jungle Falls */u.rock.rotation.x+=dt*3;
       if(q>.97&&!u.hit){u.hit=1;if(here){flash(o.position,6);boom();for(let j=0;j<24;j++)spawnPop(o.position,new T.Vector3((Math.random()-.5)*10,6+Math.random()*10,(Math.random()-.5)*10),1.4)}}if(q<.5)u.hit=0}
   })})}
 const A_i=(a,id)=>AREAS[a].helperModel.indexOf(id);
