@@ -357,3 +357,24 @@ const giant=new T.Group();giant.visible=false;scene.add(giant);
  const smile=m(new T.TorusGeometry(8,1.4,12,32,Math.PI),STD(0x8a2a1a),0,-6,19);smile.rotation.z=Math.PI;
  const hand=new T.Group();hand.position.set(30,-6,10);giant.add(hand);const cup=new T.Mesh(new T.CylinderGeometry(5,4,14,24),SHIRT);hand.add(cup);const lid=new T.Mesh(new T.CylinderGeometry(5.2,5.2,1,24),STD(0xffffff));lid.position.y=7;hand.add(lid);
  const straw=new T.Mesh(new T.CylinderGeometry(.5,.5,9,10),STD(0xffffff));straw.position.set(1.5,11,0);straw.rotation.z=-.3;hand.add(straw);const fist=new T.Mesh(new T.SphereGeometry(6.5,20,16),SKIN);fist.position.set(0,-2,5);hand.add(fist)}
+// ---------- fences between areas ----------
+// A fence runs across the mesa at every area border, with one gate by the canyon rim, so you only cross into the
+// next or previous area on purpose. GATE_W is the gate's width measured out from the rim.
+const GATE_W=8;
+function signTex(txt){const c=document.createElement('canvas');c.width=512;c.height=128;const g=c.getContext('2d');g.fillStyle='#4a2a12';g.fillRect(0,0,512,128);
+  g.strokeStyle='#ffd23a';g.lineWidth=8;g.strokeRect(6,6,500,116);g.fillStyle='#ffe9a8';g.font='bold 46px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(txt,256,66);const t=new T.CanvasTexture(c);return t}
+const FENCES=[];
+(function buildFences(){const wood=STD(0x8a5a2e,{roughness:.85}),wood2=STD(0x6e4520,{roughness:.85}),snow=STD(0xf6fbff,{roughness:.9});
+  for(let i=1;i<AREAS.length;i++){const s=SB[i],g=new T.Group(),m=part(g),icy=!!(AREAS[i].night||AREAS[i-1].night),o={},o2={};
+    // fence posts and rails from just past the gate to the middle of the mesa
+    let prev=null;for(let d=RIM+GATE_W;d<=RIM+44.01;d+=2.6){P2W(s,d,o);const y=hAt(o.x,o.z);m(new T.BoxGeometry(.28,1.7,.28),wood2,o.x,y+.75,o.z);if(icy)m(new T.BoxGeometry(.34,.14,.34),snow,o.x,y+1.66,o.z);
+      if(prev){[.55,1.15].forEach(h=>{const mx=(prev.x+o.x)/2,mz=(prev.z+o.z)/2,my=(prev.y+y)/2+h,L=Math.hypot(o.x-prev.x,o.z-prev.z);const r=m(new T.BoxGeometry(L,.16,.1),wood,mx,my,mz);r.rotation.y=-Math.atan2(o.z-prev.z,o.x-prev.x)})}prev={x:o.x,z:o.z,y}}
+    // the gate: two tall posts by the rim and an arch with a sign on each side naming the area you would walk into
+    const pa=P2W(s,RIM+.6,{}),pb=P2W(s,RIM+GATE_W,{}),ya=hAt(pa.x,pa.z),yb=hAt(pb.x,pb.z),top=Math.max(ya,yb)+4.2;
+    [[pa,ya],[pb,yb]].forEach(([p,y])=>{const hh=top-y+.4;m(new T.BoxGeometry(.42,hh,.42),wood2,p.x,y+hh/2,p.z);if(icy)m(new T.BoxGeometry(.5,.18,.5),snow,p.x,y+hh+.05,p.z)});
+    const mx=(pa.x+pb.x)/2,mz=(pa.z+pb.z)/2,L=Math.hypot(pb.x-pa.x,pb.z-pa.z),ang=-Math.atan2(pb.z-pa.z,pb.x-pa.x);
+    const beam=m(new T.BoxGeometry(L+.6,.3,.3),wood,mx,top,mz);beam.rotation.y=ang;
+    P2W(s+1,RIM+4,o);P2W(s-1,RIM+4,o2);const tx=o.x-o2.x,tz=o.z-o2.z,tl=Math.hypot(tx,tz)||1;// direction of travel into area i
+    [['To '+AREAS[i].name,1],['To '+AREAS[i-1].name,-1]].forEach(([txt,side])=>{const pl=new T.Mesh(new T.PlaneGeometry(L*.8,L*.2),new T.MeshBasicMaterial({map:signTex(txt),fog:false}));
+      pl.position.set(mx-tx/tl*.17*side,top-.75,mz-tz/tl*.17*side);pl.lookAt(pl.position.x-tx/tl*side,pl.position.y,pl.position.z-tz/tl*side);g.add(pl)});
+    scene.add(g);FENCES.push({s,g})}})();

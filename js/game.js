@@ -85,7 +85,10 @@ const keys={};let locked=false,freeLook=false,mouseDown=false,shopOpen=false,end
 const hovering=()=>{const r=rideType();return r==='hover'||r==='rocket'};
 function legal(x,z){const p=W2P(x,z),s=p.s,d=p.d;if(s<0)return false;const a=areaAtS(s);if(a>=AREAS.length||a>S.unlocked)return false;
   if(d<(hovering()?-RIM-14:RIM-.1)||d>RIM+56)return false;if(s>SB[S.unlocked+1]-5)return false;
-  for(const s of STANDS)if(Math.hypot(x-s.pos.x,z-s.pos.z)<2.6)return false;return true}
+  for(const s of STANDS)if(Math.hypot(x-s.pos.x,z-s.pos.z)<2.6)return false;
+  // the fences between areas: only the gate by the rim lets you through
+  for(let i=1;i<=Math.min(S.unlocked,AREAS.length-1);i++)if(d>RIM+GATE_W-.3&&Math.abs(s-SB[i])<3){P2W(SB[i],d,LG1);P2W(SB[i]+1,d,LG2);const k=Math.hypot(LG2.x-LG1.x,LG2.z-LG1.z)||1;if(Math.abs(s-SB[i])*k<1.6)return false}return true}
+const LG1={},LG2={};
 const nearStand=()=>{const s=STANDS[curA].pos;return Math.hypot(P.pos.x-s.x,P.pos.z-s.z)<5.2};
 addEventListener('keydown',e=>{lastInput=performance.now();if(!playing)return;const k=e.key.toLowerCase();keys[k]=true;if(e.code==='Space')keys[' ']=true;
   if(k==='e'){e.preventDefault();if(shopOpen)closeShop();else if(nearStand())openShop()}
@@ -359,6 +362,7 @@ function frame(){
   CO.tick(dt,live);
   if(live)hypeTick(dt);else if(!econ)HY.v=Math.max(0,HY.v-dt/4);
   animHelpers(dt*(1+(hypeMul(curA)-1)*.5),live||econ);
+  helperAvoid(dt);
   if(balloon.visible){const u=balloon.userData;if(u.lift>=0){u.lift+=dt;balloon.position.y+=dt*(2+u.lift*.6);balloon.position.x+=dt*1.5;if(u.lift>45)balloon.visible=false}else balloon.position.y=10.5+Math.sin(t*.8)*.3}
   // rockslide clearing
   gateTick(dt);
@@ -389,6 +393,18 @@ function hud(){const st=A_(),A=AREAS[curA];{const hasH=st.own.some(n=>n>0),hm=hy
   setGoal();if(playing&&!ended&&CO.role!=='guest')for(let a=0;a<=Math.min(S.unlocked,AREAS.length-1);a++){if(!ended)checkMiles(a)}if(shopOpen)paintShop()}
 
 // ---------- helper animation ----------
+// Ground helpers step around the player and the popcorn stand instead of walking through them.
+// Their animation sets their position fresh every frame, so a smoothed side-step offset is added on top here.
+const AVOID={cart:1.1,robot:1,raptor:1.3,trike:1.6,penguin:.7,plow:2.3,yeti:1.7,combine:2.8},AVV=new T.Vector3();
+function helperAvoid(dt){const k=1-Math.exp(-dt*6);
+  HV.forEach((h,a)=>{const sp=STANDS[a].pos,near=Math.hypot(P.pos.x-sp.x,P.pos.z-sp.z)<120||a===curA;if(!near)return;
+    for(const id in AVOID){const arr=h[id];if(!arr)continue;const r=AVOID[id];
+      for(const o of arr){const u=o.userData;if(!u.av)u.av=new T.Vector3();AVV.set(0,0,0);
+        const push=(x,z,R)=>{const dx=o.position.x-x,dz=o.position.z-z,dd=Math.hypot(dx,dz);if(dd<R){const f=(R-dd)/Math.max(dd,.3);AVV.x+=dx*f;AVV.z+=dz*f}};
+        push(P.pos.x,P.pos.z,r+1.4);push(sp.x,sp.z,r+3.4);
+        // never push a helper over the rim into the canyon
+        const w=W2P(o.position.x+AVV.x,o.position.z+AVV.z);if(w.d<RIM+.6&&!u.ball)AVV.multiplyScalar(.2);
+        u.av.lerp(AVV,k);if(u.av.lengthSq()>1e-4){o.position.x+=u.av.x;o.position.z+=u.av.z;o.position.y=hAt(o.position.x,o.position.z)+(o.position.y-hAt(o.position.x-u.av.x,o.position.z-u.av.z))}}}})}
 function animHelpers(dt,live){
   HV.forEach((h,a)=>{const here=a===curA&&live,Z=AZ[a],px=APX[a],st=S.areas[a];
   for(const id in h)h[id].forEach((o,k)=>{const u=o.userData,base=(id==='duster'?1.5:1)*(u.es||1);if(u.s<1){u.s=Math.min(1,u.s+dt*2);const e=u.s;o.scale.setScalar(Math.max(.001,(1+2.7*Math.pow(e-1,3)+1.7*Math.pow(e-1,2))*base))}else if(Math.abs(o.scale.x-base)>.002)o.scale.setScalar(o.scale.x+(base-o.scale.x)*Math.min(1,dt*3));evoAnim(o,dt,t);
@@ -413,16 +429,16 @@ function animHelpers(dt,live){
     if(AREAS[a].night){const sm=S_MID[a],s0=SB[a],s1=SB[a+1];
       if(id==='penguin'){P2W(sm-24+k*4.2,RIM+1.7,RO);o.position.set(RO.x,hAt(RO.x,RO.z)+Math.abs(Math.sin(t*5+k))*.12,RO.z);o.rotation.y=Math.atan2(RO.nx,RO.nz);o.rotation.z=Math.sin(t*5+k)*.12;
         u.flip.forEach((f,i)=>f.rotation.z=(i?-1:1)*(.3+Math.max(0,Math.sin(t*6+k*1.7))*.9));
-        u.t+=dt*Math.min(5,1+st.own[A_i(a,id)]/Math.max(1,h[id].length)*.3);if(u.t>1&&here){u.t=0;spawnPop(tmp.set(RO.x-RO.nx*.6,o.position.y+1.4,RO.z-RO.nz*.6),new T.Vector3(-RO.nx*(3+Math.random()*3),3+Math.random()*2,-RO.nz*(3+Math.random()*3)),.8);if(near)popSnd(.35)}}
+        u.t+=dt*Math.min(5,1+st.own[A_i(a,id)]/Math.max(1,h[id].length)*.3);if(u.t>1&&here){u.t=0;{const s=sm-24+k*4.2;spawnPop(tmp.set(RO.x-RO.nx*.6,o.position.y+1.4,RO.z-RO.nz*.6),lobTo(tmp,s+(Math.random()-.5)*4,RIM*(.15+Math.random()*.6),a,4+Math.random()*2),.8)}if(near)popSnd(.35)}}
       if(id==='plow'){u.ph+=dt*.09;const s=sm+Math.sin(u.ph+k*1.7)*70,dir=Math.cos(u.ph+k*1.7);P2W(s,RIM+5+k*3.5,RO);o.position.set(RO.x,hAt(RO.x,RO.z),RO.z);
         const ty=Math.atan2(-RO.nz,RO.nx)+(dir>0?Math.PI:0);let d=ty-o.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));o.rotation.y+=d*Math.min(1,dt*3);u.wheels.forEach(w=>w.rotation.x-=dt*3*Math.sign(dir));
-        if(here&&Math.random()<dt*9)spawnPop(tmp.set(RO.x-RO.nx*2.5,o.position.y+2.4,RO.z-RO.nz*2.5),new T.Vector3(-RO.nx*(4+Math.random()*3),2+Math.random()*2,-RO.nz*(4+Math.random()*3)),1)}
+        if(here&&Math.random()<dt*9)spawnPop(tmp.set(RO.x-RO.nx*2.5,o.position.y+2.4,RO.z-RO.nz*2.5),lobTo(tmp,s+(Math.random()-.5)*6,RIM*(-.2+Math.random()*.8),a,5+Math.random()*3),1)}
       if(id==='sled'){u.ph=(u.ph+dt*.035)%2;const lap=u.ph<1,q=lap?u.ph:2-u.ph,s=s0+8+(s1-s0-16)*q,dd=(lap?-9:9)+(k%3-1)*3;P2W(s,dd,RO);o.position.set(RO.x,LEVEL[a]+3.4+Math.sin(t*8+k)*.08,RO.z);
         o.rotation.y=Math.atan2(-RO.nz,RO.nx)+(lap?Math.PI:0);o.rotation.z=Math.sin(t*3+k)*.06;if(here&&Math.random()<dt*10)spawnPop(tmp.copy(o.position).add(new T.Vector3(0,.4,0)),new T.Vector3((Math.random()-.5)*2,2+Math.random()*2,(Math.random()-.5)*2),.9)}
       if(id==='yeti')yetiTick(o,u,k,a,st,h,dt,t,here,sm);
       if(id==='combine'){u.ph+=dt*.06;const lane=k*10,q=(Math.sin(u.ph+k)+1)/2,x=APX[a]+18+lane,z=AZ[a]-12+q*26;o.position.set(x,hAt(x,z),z);const fwd=Math.cos(u.ph+k)>0;o.rotation.y=fwd?Math.PI:0;
         u.reel.rotation.x+=dt*4;u.wheels.forEach(w=>w.rotation.x-=dt*2*(fwd?1:-1));o.updateMatrixWorld();const mo=tmp2.copy(u.mouth).applyMatrix4(o.matrixWorld);const cv=P2W(sm,0,{});
-        if(here&&Math.random()<dt*10){const dx=cv.x-mo.x,dz=cv.z-mo.z,L=Math.hypot(dx,dz)||1;spawnPop(mo,new T.Vector3(dx/L*(10+Math.random()*4),9+Math.random()*4,dz/L*(10+Math.random()*4)),1.2)}}
+        if(here&&Math.random()<dt*10)spawnPop(mo,lobTo(mo,sm+(Math.random()-.5)*50,RIM*(Math.random()-.5)*1.2,a,13+Math.random()*4),1.2)}
       if(id==='aurora')auroraTick(o,u,k,a,st,h,dt,t,here,sm);
       return}
     if(id==='meteor'){u.t+=dt*.28;if(u.t>=1){u.t=0;u.tz=Z-40+Math.random()*80}const q=u.t,tz=u.tz||Z,tx=cx(tz)+(Math.random()-.5)*.5;o.position.set(tx+60*(1-q),LEVEL[a]+1+120*(1-q),tz-30*(1-q));u.rock.rotation.x+=dt*3;
@@ -431,6 +447,9 @@ function animHelpers(dt,live){
 const A_i=(a,id)=>AREAS[a].helperModel.indexOf(id);
 // ---------- Yeti snowball crew ----------
 // Each yeti pushes a popcorn snowball from the mesa to the rim; it grows as it rolls. Run into it before it goes over to kick it in for a bonus.
+// Throw popcorn so it lands in the canyon: aim at canyon point (s,d) for area a, with upward speed vy (popcorn gravity is 12).
+const LOBV=new T.Vector3(),LOBP={};
+function lobTo(from,s,d,a,vy){P2W(s,d,LOBP);const ty=LEVEL[a]+1,t=(vy+Math.sqrt(vy*vy+24*Math.max(0,from.y-ty)))/12;return new T.Vector3((LOBP.x-from.x)/t,vy,(LOBP.z-from.z)/t)}
 const YPER=22,YPUSH=.72,YV=new T.Vector3(),YV2=new T.Vector3();
 // ---------- Aurora cannon ----------
 // Charges up (coils light one by one), then fires a beam of northern lights into the sky that comes down on the canyon as a column of light raining popcorn.
@@ -466,7 +485,6 @@ function yetiTick(o,u,k,a,st,h,dt,t,here,sm){
   if(q<YPUSH&&!u.kick){const f=q/YPUSH,d=D0-(D0-D1)*f,r=.55+2.05*f;P2W(s,d,RO);const gy=hAt(RO.x,RO.z);
     o.position.set(RO.x,gy+Math.abs(Math.sin(t*4+k))*.08,RO.z);o.rotation.y=Math.atan2(RO.nx,RO.nz);arms.forEach((m,i)=>m.rotation.x=-1.25+Math.sin(t*4+k+i*3)*.12);
     const sc=o.scale.x,bd=d-(1.15*sc+r);P2W(s,bd,RO);const by=hAt(RO.x,RO.z)+r*.92;B.visible=true;B.scale.setScalar(r);B.position.set(RO.x,by,RO.z);B.rotation.x-=dt*1.4/r*Math.sign(RO.nz||1);B.rotation.z+=dt*1.4/r*(RO.nx||0);
-    if(here&&Math.random()<dt*3)spawnPop(YV.set(RO.x,by-r*.7,RO.z),YV2.set((Math.random()-.5)*2,1.5,(Math.random()-.5)*2),.5);
     // kick: walk (or ride) into it
     if(here&&Math.hypot(P.pos.x-RO.x,P.pos.z-RO.z)<r+1.25&&P.pos.y<by+r+2.2){
       const i=A_i(a,'yeti'),R=helperRate(a,i)*st.own[i]*hypeMul(a)/Math.max(1,h.yeti.length),whole=Math.max(1,R*u.cyc*1.5)*PM();
