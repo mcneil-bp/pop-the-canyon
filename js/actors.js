@@ -347,9 +347,13 @@ MK.idol=()=>{const g=new T.Group(),m=part(g),st=STD(0x9a957e,{roughness:.85}),st
   const vg=new T.CylinderGeometry(.05,.05,3,5);[-1.6,1.4].forEach(x=>m(vg,STD(0x3f8a2e),x,4.6,-1.4));
   const mouth=new T.Object3D();mouth.position.set(0,2.85,-2.3);g.add(mouth);g.userData.mouth=mouth;return g};
 // golden banana bunches the monkeys toss to you
-function bananaBunch(){const g=new T.Group(),m=part(g),y=new T.MeshStandardMaterial({color:0xffd23a,emissive:new T.Color(.9,.6,0),roughness:.35});
+function bananaBunch(){const g=new T.Group(),m=part(g),y=new T.MeshStandardMaterial({color:0xffd23a,emissive:new T.Color(.22,.14,0),roughness:.4}),tipM=STD(0x4a3a22);
   for(let i=0;i<5;i++){const b=m(new T.TorusGeometry(.42,.11,8,14,Math.PI*.7),y,0,0,0,0,i*1.25,.25);b.position.y=.1}m(new T.CylinderGeometry(.06,.06,.3,6),STD(0x6a4a2a),0,.45,0);
-  const glow=new T.Sprite(new T.SpriteMaterial({map:glowTex,color:new T.Color(2.4,1.8,.4),transparent:true,depthWrite:false,blending:T.AdditiveBlending}));glow.scale.setScalar(3);g.add(glow);g.visible=false;scene.add(g);return g}
+  for(let i=0;i<5;i++){const an=i*1.25;m(new T.SphereGeometry(.05,6,5),tipM,Math.cos(an)*.42,.18,Math.sin(an)*.42)}
+  // a soft ring on the ground and a thin light pillar mark the spot without washing out the bananas
+  const ring=new T.Mesh(new T.RingGeometry(.75,.95,28),new T.MeshBasicMaterial({color:new T.Color(1.6,1.2,.3),transparent:true,opacity:.7,depthWrite:false,side:T.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=-.45;g.add(ring);
+  const pil=new T.Mesh(new T.CylinderGeometry(.12,.12,7,8,1,true),new T.MeshBasicMaterial({color:new T.Color(1.4,1.1,.3),transparent:true,opacity:.25,depthWrite:false,blending:T.AdditiveBlending}));pil.position.y=3.6;g.add(pil);
+  g.userData.ring=ring;g.visible=false;scene.add(g);return g}
 const CAP={cart:12,robot:8,duster:4,volcano:3,blimp:2,raptor:8,ptero:4,trike:10,trex:3,monkey:10,toucan:6,wwheel:4,elephant:3,idol:2,brachio:3,meteor:3,penguin:12,plow:4,sled:6,yeti:4,combine:2,aurora:3};
 const HV=AREAS.map(()=>({}));
 const dispN=n=>n?Math.min(99,1+Math.floor(Math.log2(n)*1.6)):0;

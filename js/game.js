@@ -494,7 +494,7 @@ function bunchTick(a,h,dt){const B=BUNCH;if(!B.o)B.o=bananaBunch();const o=B.o;
       if(!ST.bunchTip){ST.bunchTip=1;toast('A monkey tossed you a golden banana bunch! Grab it before it disappears.')}}
     return}
   B.t+=dt;if(B.t<2.2){const q=B.t/2.2;o.position.lerpVectors(B.from,B.to,q);o.position.y+=Math.sin(q*Math.PI)*22;o.rotation.y+=dt*6;return}
-  const life=B.t-2.2;o.position.copy(B.to);o.position.y=B.to.y+Math.sin(life*4)*.15;o.rotation.y+=dt*2;
+  const life=B.t-2.2;o.position.copy(B.to);o.position.y=B.to.y+Math.sin(life*4)*.15;o.rotation.y+=dt*2;if(o.userData.ring){const s=1+Math.sin(life*5)*.12;o.userData.ring.scale.set(s,s,s)}
   if(Math.hypot(P.pos.x-B.to.x,P.pos.z-B.to.z)<1.6){yetiPay(a,B.val);ST.bunch=(ST.bunch||0)+1;flash(o.position,3);crunch();const sp=screenOf(YV.copy(o.position).add(AV2.set(0,1.5,0)));if(sp)floatAt(sp.x,sp.y,`CAUGHT! +${fmt(B.val)} popcorn`);B.t=0;B.cool=18+Math.random()*12;o.visible=false;return}
   if(life>9){B.t=0;B.cool=14+Math.random()*10;o.visible=false}}
 function templeTick(dt){const C=TEMPLE.chest;if(!C||JA_<0)return;if(S.areas[JA_].chest){TEMPLE.lid.rotation.x=Math.min(1.9,TEMPLE.lid.rotation.x+dt*3);TEMPLE.glow.visible=false;return}
