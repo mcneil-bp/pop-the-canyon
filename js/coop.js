@@ -188,7 +188,7 @@ const tv=new T.Vector3(),tq=new T.Vector3(),UP=new T.Vector3(0,1,0);
 function avatars(dt){if(!room||!CO.role){if(AV.size)clearAvatars();return}const seen=new Set();
   for(const p of room.peers()){if(!inMyGame(p))continue;const pr=p.presence;if(typeof pr.x!=='number')continue;seen.add(p.peer);const v=avatar(p);
     tv.set(num(pr.x),num(pr.y),num(pr.z));if(v.pos.distanceTo(tv)>20)v.pos.copy(tv);else v.pos.lerp(tv,Math.min(1,dt*12));v.g.position.copy(v.pos);
-    const rd=typeof pr.rd==='string'&&Object.prototype.hasOwnProperty.call(RIDES,pr.rd)?pr.rd:0;if(v.rd!==rd){if(v.rg)scene.remove(v.rg);v.rg=rd?RIDES[rd]():null;if(v.rg)scene.add(v.rg);v.rd=rd}
+    const rd=typeof pr.rd==='string'&&Object.prototype.hasOwnProperty.call(RIDES,pr.rd)?pr.rd:0;if(v.rd!==rd){if(v.rg)scene.remove(v.rg);v.rg=rd?themedRide(rd,curArea()):null;if(v.rg)scene.add(v.rg);v.rd=rd}
     if(v.rg){v.rg.position.copy(v.pos);v.rg.rotation.y=v.yaw;v.g.position.y+=v.rg.userData.seat;const U=v.rg.userData;if(U.wheels)U.wheels.forEach(w=>w.rotation.x-=num(pr.mv)*dt*2.6);if(U.flames)U.flames.forEach(f=>f.scale.set(1,.5+Math.min(1,num(pr.mv)/10)*.9,1))}
     let dy=num(pr.yw)-v.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));v.yaw+=dy*Math.min(1,dt*12);v.g.rotation.y=v.yaw;
     const mv=num(pr.mv);v.walk+=mv*dt*1.6;const sw=v.rg?0:Math.sin(v.walk*2)*Math.min(1,mv/3);v.g.userData.legs.forEach((l,i)=>l.rotation.x=v.rg?-1.3:(i?-1:1)*sw*.6);v.g.userData.armL.rotation.x=-sw*.5;

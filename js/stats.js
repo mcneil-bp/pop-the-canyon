@@ -45,6 +45,8 @@ const ACH=[
   ['yt2','Snowball season','Kick 50 popcorn snowballs','☃️',2,n(()=>ST.kicks,50)],
   ['au1','Light show','Fire a supercharged aurora blast','🌌',1,n(()=>ST.aur,1)],
   ['au2','Northern lights crew','Fire 25 supercharged aurora blasts','🌠',2,n(()=>ST.aur,25)],
+  ['tr1','Dino chef','Feed the hungry T-rex','🦖',1,n(()=>ST.fed,1)],
+  ['tr2','Snack time','Feed the T-rex 25 times','🍖',2,n(()=>ST.fed,25)],
   ['jp1','Bunny hop','Jump 200 times','🐰',1,n(()=>ST.jumps,200)],
   ['sh1','Big spender','Buy 100 things','🛒',1,n(()=>ST.bought,100)],
   ['sh2','Shopaholic','Buy 1,000 things','🛍️',2,n(()=>ST.bought,1000)],
@@ -55,7 +57,7 @@ const ACH=[
 
 const fmtT=s=>{s=Math.floor(s);const h=Math.floor(s/3600),m=Math.floor(s/60)%60;return h?`${h}h ${m}m`:m?`${m}m ${s%60}s`:`${s}s`};
 let stDirty=0;
-function stSave(){try{localStorage.setItem('canyon-stats-v1',JSON.stringify(ST))}catch(e){}}
+function stSave(){if(window.__noSave)return;try{localStorage.setItem('canyon-stats-v1',JSON.stringify(ST))}catch(e){}}
 const achQ=[];let achBusy=false;
 function achShow(){if(achBusy||!achQ.length||!playing||ended||shopOpen||!$('pause').hidden)return;achBusy=true;const a=achQ.shift();
   const d=document.createElement('div');d.className='achpop';
@@ -78,7 +80,7 @@ function statRows(){return[
   ['Time played',fmtT(ST.time)],['Popcorn you popped',fmt(ST.popped)],['Kernels harvested',fmt(ST.harv)],['Money earned',money$(ST.earned)],
   ['Longest max-Hype streak',fmtT(ST.hypeBest)],['Times Hype hit max',fmt(ST.maxHype)],['Golden cobs grabbed',fmt(ST.gold)],['Tornadoes caught',fmt(ST.torn)],
   ['Treasures found',fmt(findsN())],['Helpers hired',fmt(own())],['Projects built',fmt(projN())],['Areas filled',`${doneN()} of ${AREAS.length}`],
-  ['Things bought',fmt(ST.bought)],['Snowballs kicked',fmt(ST.kicks)],['Aurora blasts',fmt(ST.aur)],['Time on rides',fmtT(ST.ride)],['Jumps',fmt(ST.jumps)],['Co-op time',fmtT(ST.coop)]]}
+  ['Things bought',fmt(ST.bought)],['T-rex feedings',fmt(ST.fed)],['Snowballs kicked',fmt(ST.kicks)],['Aurora blasts',fmt(ST.aur)],['Time on rides',fmtT(ST.ride)],['Jumps',fmt(ST.jumps)],['Co-op time',fmtT(ST.coop)]]}
 function drawStats(tab){const b=$('statsBody');b.textContent='';
   $('stTabS').setAttribute('aria-selected',tab==='s');$('stTabT').setAttribute('aria-selected',tab==='t');
   $('stCount').textContent=`${ST.ach.length} of ${ACH.length} trophies`;
@@ -98,3 +100,25 @@ $('stTabS').addEventListener('click',()=>drawStats(stTab='s'));
 $('stTabT').addEventListener('click',()=>drawStats(stTab='t'));
 $('statsBack').addEventListener('click',()=>{$('stats').hidden=true});
 $('resume').addEventListener('click',()=>{$('stats').hidden=true});
+// ---------- save codes: copy your progress out, paste it back in ----------
+// Code = "PTC1." + base64 of the deflated JSON {s: game save, st: personal stats}; falls back to "PTC0." (not compressed) where the browser has no CompressionStream.
+async function packCode(){const json=JSON.stringify({s:S,st:ST});const enc=new TextEncoder().encode(json);
+  if(window.CompressionStream){const buf=await new Response(new Blob([enc]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer();return 'PTC1.'+b64(new Uint8Array(buf))}
+  return 'PTC0.'+b64(enc)}
+async function unpackCode(code){code=code.replace(/\s+/g,'');const m=/^PTC([01])\.([A-Za-z0-9+/=_-]+)$/.exec(code);if(!m)throw new Error('That does not look like a save code.');
+  let bytes=unb64(m[2]);if(m[1]==='1'){if(!window.DecompressionStream)throw new Error('This browser cannot open compressed codes.');bytes=new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer())}
+  const o=JSON.parse(new TextDecoder().decode(bytes));if(!o||typeof o!=='object'||!o.s||o.s.v!==3)throw new Error('That code is from a different game or version.');return o}
+function b64(u){let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)}
+function unb64(t){t=t.replace(/-/g,'+').replace(/_/g,'/');const s=atob(t),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u}
+$('codeBtn').addEventListener('click',async()=>{$('codes').hidden=false;$('codeErr').textContent='';$('codeMsg').textContent='';$('codeIn').value='';$('codeOut').value='Making your code...';
+  S.pos={x:P.pos.x,z:P.pos.z,yaw:P.yaw};try{$('codeOut').value=await packCode()}catch(e){$('codeOut').value='';$('codeErr').textContent='Could not make a code here.'}
+  const guest=CO.role==='guest';$('codeLoad').disabled=guest;if(guest)$('codeErr').textContent='You are playing in a friend\u2019s canyon, so this code is their save. Leave co-op to load a save.'});
+$('codeCopy').addEventListener('click',async()=>{const t=$('codeOut');try{await navigator.clipboard.writeText(t.value);$('codeMsg').textContent='Copied!'}catch(e){t.select();try{document.execCommand('copy');$('codeMsg').textContent='Copied!'}catch(e2){$('codeMsg').textContent='Select the code and copy it.'}}});
+let codeArm=0;
+$('codeLoad').addEventListener('click',async()=>{$('codeErr').textContent='';let o;try{o=await unpackCode($('codeIn').value)}catch(e){$('codeErr').textContent=e.message||'That code did not work.';return}
+  if(!codeArm){codeArm=1;$('codeLoad').textContent='Tap again: this replaces your current progress';setTimeout(()=>{codeArm=0;$('codeLoad').textContent='Load this save'},5000);return}
+  try{const ns=norm(o.s);localStorage.setItem(LS,JSON.stringify(ns));if(o.st&&typeof o.st==='object'){const keep={};for(const k in ST)if(k==='ach')keep.ach=Array.isArray(o.st.ach)?o.st.ach.filter(x=>typeof x==='string'):ST.ach;else keep[k]=typeof o.st[k]==='number'&&isFinite(o.st[k])?o.st[k]:ST[k];localStorage.setItem('canyon-stats-v1',JSON.stringify(keep))}
+    if(typeof dbOK!=='undefined'&&dbOK){try{await db.doc('data/users/'+uid+'/canyon3').set(ns)}catch(e){}}
+    loaded=false;window.__noSave=true;location.reload()}catch(e){$('codeErr').textContent='That code did not work.'}});
+$('codeBack').addEventListener('click',()=>{$('codes').hidden=true});
+$('resume').addEventListener('click',()=>{$('codes').hidden=true});

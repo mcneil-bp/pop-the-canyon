@@ -7,7 +7,7 @@ const LS='canyon-save-v3',OLDLS='canyon-save-v1';
 const freshArea=()=>({money:0,kern:0,fill:0,L:{pop:0,kpc:0,rad:0,bag:0,boots:0,price:0},own:[0,0,0,0,0],hu:[0,0,0,0,0],miles:0,done:false,found:[],entered:false,pj:0});
 const fresh=()=>({v:3,gk:0,perks:{},unlocked:0,areas:AREAS.map(freshArea),time:0,pos:null,vet:0,ended:false,t:Date.now()});
 let S=fresh();
-const ST=(()=>{const d={aur:0,aurTip:0,kicks:0,yetiTip:0,popped:0,harv:0,earned:0,time:0,hypeBest:0,maxHype:0,gold:0,torn:0,jumps:0,ride:0,coop:0,bought:0};try{const o=JSON.parse(localStorage.getItem('canyon-stats-v1')||'{}');for(const k in d)if(typeof o[k]==='number'&&isFinite(o[k]))d[k]=o[k];d.ach=Array.isArray(o.ach)?o.ach.filter(x=>typeof x==='string'):[]}catch(e){d.ach=[]}return d})();
+const ST=(()=>{const d={fed:0,trexTip:0,aur:0,aurTip:0,kicks:0,yetiTip:0,popped:0,harv:0,earned:0,time:0,hypeBest:0,maxHype:0,gold:0,torn:0,jumps:0,ride:0,coop:0,bought:0};try{const o=JSON.parse(localStorage.getItem('canyon-stats-v1')||'{}');for(const k in d)if(typeof o[k]==='number'&&isFinite(o[k]))d[k]=o[k];d.ach=Array.isArray(o.ach)?o.ach.filter(x=>typeof x==='string'):[]}catch(e){d.ach=[]}return d})();
 const CO={role:null,C:{p:AREAS.map(()=>0),m:AREAS.map(()=>0)},req(){},guestLive(){return false},areas(a){return[a]},tick(){},pub(){}};
 function norm(x){const s=fresh();if(!x||typeof x!=='object'||x.v!==3)return s;
   s.gk=Math.max(0,+x.gk||0);s.unlocked=Math.max(0,Math.min(AREAS.length-1,Math.floor(+x.unlocked||0)));s.time=Math.max(0,+x.time||0);s.vet=+x.vet||0;s.ended=!!x.ended;s.t=+x.t||Date.now();
@@ -56,7 +56,7 @@ async function save(){if(!loaded||CO.role==='guest')return;S.t=Date.now();S.pos=
   if(playing)saveFlash()}
 setInterval(()=>{if(dirty)save()},5000);
 addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){save();if(playing&&!ended&&!shopOpen)showPause('Paused while you were in another tab.')}});
-addEventListener('beforeunload',()=>{if(CO.role==='guest')return;try{S.pos={x:P.pos.x,z:P.pos.z,yaw:P.yaw};localStorage.setItem(LS,JSON.stringify(S))}catch(e){}});
+addEventListener('beforeunload',()=>{if(CO.role==='guest'||window.__noSave)return;try{S.pos={x:P.pos.x,z:P.pos.z,yaw:P.yaw};localStorage.setItem(LS,JSON.stringify(S))}catch(e){}});
 
 // ---------- audio ----------
 let ac=null,master=null,lastPop=0,NB=null;
@@ -328,7 +328,7 @@ function frame(){
   if(ended){const k=Math.min(1,Math.max(0,endT)/8),E=endFrame();camera.position.set(E.x+E.nx*(57-k*6)+E.tx*(26-k*4),46+k*6,E.z+E.nz*(57-k*6)+E.tz*(26-k*4));camera.lookAt(E.x-E.nx*38-E.tx*16,22+k*6,E.z-E.nz*38-E.tz*16);character.visible=true;fpRig.visible=false}
   equipRide();const riding=!!rideMesh,seat=riding?rideMesh.userData.seat:0;if(ended)fpRide.visible=false;
   if(ended){}else if(P.tp){lookDir(dir);camera.position.copy(P.pos).add(tmp.set(0,2.3+seat,0)).addScaledVector(dir,riding?-6:-4.6);camera.position.y=Math.max(camera.position.y,hAt(camera.position.x,camera.position.z)+.4,cDist(camera.position.x,camera.position.z)<RIM?LEVEL[Math.min(AREAS.length-1,areaAt(camera.position.x,camera.position.z))]+6:-99);camera.rotation.set(P.pitch-.12,P.yaw,0);character.visible=true;fpRig.visible=false;fpRide.visible=false}
-  else{camera.position.set(P.pos.x,P.pos.y+1.75+seat*.8+(riding?0:bob),P.pos.z);camera.rotation.set(P.pitch,P.yaw,0);character.visible=false;fpRig.visible=!riding;fpRide.visible=riding;
+  else{camera.position.set(P.pos.x,P.pos.y+1.75+seat*.8+(riding?0:bob),P.pos.z);camera.rotation.set(P.pitch,P.yaw,0);character.visible=false;fpRig.visible=!riding;fpRide.visible=riding;if(SHAKE>0){camera.position.x+=(Math.random()-.5)*SHAKE*.5;camera.position.y+=(Math.random()-.5)*SHAKE*.5;camera.position.z+=(Math.random()-.5)*SHAKE*.5;SHAKE=Math.max(0,SHAKE-dt*1.6)}
     const kick=beam.visible?Math.sin(t*40)*.006:0;fpRig.position.set(.4+Math.sin(P.walk)*.012,-.4+bob*.5+kick,-.8+kick)}
   // glow fades out when the camera is close above bright popcorn, so it doesn't wash out
   if(typeof bloom!=='undefined'&&bloom){const cz=camera.position.z,over=cDist(camera.position.x,cz)<RIM+4,near=over?Math.max(0,Math.min(1,(LEVEL[Math.min(AREAS.length-1,areaAt(camera.position.x,cz))]+14-camera.position.y)/10)):0;bloom.strength=.36*(1-.8*near)}
@@ -395,7 +395,7 @@ function hud(){const st=A_(),A=AREAS[curA];{const hasH=st.own.some(n=>n>0),hm=hy
 // ---------- helper animation ----------
 // Ground helpers step around the player and the popcorn stand instead of walking through them.
 // Their animation sets their position fresh every frame, so a smoothed side-step offset is added on top here.
-const AVOID={cart:1.1,robot:1,raptor:1.3,trike:1.6,penguin:.7,plow:2.3,yeti:1.7,combine:2.8},AVV=new T.Vector3();
+const AVOID={cart:1.1,robot:1,raptor:1.3,trike:1.6,trex:2.6,penguin:.7,plow:2.3,yeti:1.7,combine:2.8},AVV=new T.Vector3();
 function helperAvoid(dt){const k=1-Math.exp(-dt*6);
   HV.forEach((h,a)=>{const sp=STANDS[a].pos,near=Math.hypot(P.pos.x-sp.x,P.pos.z-sp.z)<120||a===curA;if(!near)return;
     for(const id in AVOID){const arr=h[id];if(!arr)continue;const r=AVOID[id];
@@ -409,6 +409,7 @@ function animHelpers(dt,live){
   HV.forEach((h,a)=>{const here=a===curA&&live,Z=AZ[a],px=APX[a],st=S.areas[a];
   for(const id in h)h[id].forEach((o,k)=>{const u=o.userData,base=(id==='duster'?1.5:1)*(u.es||1);if(u.s<1){u.s=Math.min(1,u.s+dt*2);const e=u.s;o.scale.setScalar(Math.max(.001,(1+2.7*Math.pow(e-1,3)+1.7*Math.pow(e-1,2))*base))}else if(Math.abs(o.scale.x-base)>.002)o.scale.setScalar(o.scale.x+(base-o.scale.x)*Math.min(1,dt*3));evoAnim(o,dt,t);
     const near=Math.hypot(o.position.x-P.pos.x,o.position.z-P.pos.z)<16;
+    if(id==='trex'){trexTick(o,u,k,a,st,h,dt,t,here);return}
     if(id==='cart'||id==='trike'){u.t+=dt*Math.min(5,1+st.own[A_i(a,id)]/Math.max(1,h[id].length)*.3);if(id==='trike'&&u.head)u.head.rotation.x=Math.sin(t*6+k)*.2;if(id==='trike')o.position.y=hAt(o.position.x,o.position.z)+Math.max(0,Math.sin(t*6+k))*.12;
       if(u.t>1&&here){u.t=0;spawnPop(tmp.copy(o.position).add(new T.Vector3(-.9,2,0)),new T.Vector3(-3-Math.random()*3,3+Math.random()*2,(Math.random()-.5)*2),.8);if(near)popSnd(.35)}}
     if(id==='robot'||id==='raptor'){u.ph+=dt*(id==='raptor'?.45:.25);const s=(Math.sin(u.ph)+1)/2,z=Z-10+k*3.2,x0=px+16,x1=cx(z)+RIM+.8,x=x0+(x1-x0)*s;o.position.set(x,hAt(x,z)+Math.abs(Math.sin(u.ph*(id==='raptor'?20:14)))*(id==='raptor'?.25:.08),z);
@@ -451,6 +452,32 @@ const A_i=(a,id)=>AREAS[a].helperModel.indexOf(id);
 const LOBV=new T.Vector3(),LOBP={};
 function lobTo(from,s,d,a,vy){P2W(s,d,LOBP);const ty=LEVEL[a]+1,t=(vy+Math.sqrt(vy*vy+24*Math.max(0,from.y-ty)))/12;return new T.Vector3((LOBP.x-from.x)/t,vy,(LOBP.z-from.z)/t)}
 const YPER=22,YPUSH=.72,YV=new T.Vector3(),YV2=new T.Vector3();
+// ---------- T-rex stomper ----------
+// Walks the Badlands rim. Every so often it gets hungry ("FEED ME!"): walk up with kernels in your bag and it eats 40% of them,
+// then does a giant stomp that pays those kernels as popcorn at triple value. Left hungry too long, it does a small stomp by itself.
+let SHAKE=0;const TRX_HUNGRY=15;
+function trexTick(o,u,k,a,st,h,dt,t,here){
+  const sm=S_MID[a];if(!u.mode){u.mode='walk';u.hun=k*.3;u.ph=k*2.1}
+  const L=u.legs,body=u.body;
+  if(u.mode==='walk'){u.ph+=dt*.045;const s=sm-5+Math.sin(u.ph+k*2)*44,dir=Math.cos(u.ph+k*2);P2W(s,RIM+5.5+k*2.4,RO);o.position.set(RO.x,hAt(RO.x,RO.z),RO.z);
+    P2W(s+(dir>0?1:-1),RIM+5.5+k*2.4,LG1);const ty=Math.atan2(-(LG1.x-RO.x),-(LG1.z-RO.z));let dd=ty-o.rotation.y;dd=Math.atan2(Math.sin(dd),Math.cos(dd));o.rotation.y+=dd*Math.min(1,dt*3);
+    L.forEach((l,i)=>l.rotation.x=Math.sin(t*4.5+k+i*Math.PI)*.45);body.position.y=2.2+Math.abs(Math.sin(t*4.5+k))*.08;u.tail.rotation.y=Math.sin(t*2.2+k)*.25;u.head.rotation.x=Math.sin(t*4.5+k)*.06;u.jaw.rotation.x=0;
+    u.hun+=dt/18;if(u.hun>=1){u.mode='hungry';u.ht=TRX_HUNGRY;if(here)popSnd(.4)}}
+  else if(u.mode==='hungry'){u.ht-=dt;L.forEach(l=>l.rotation.x*=.9);u.tail.rotation.y=Math.sin(t*4+k)*.4;u.jaw.rotation.x=.35+Math.sin(t*6)*.25;u.head.rotation.x=-.15+Math.sin(t*3)*.05;
+    const near=here&&Math.hypot(P.pos.x-o.position.x,P.pos.z-o.position.z);
+    if(here&&near<16){const ty=Math.atan2(-(P.pos.x-o.position.x),-(P.pos.z-o.position.z));let dd=ty-o.rotation.y;dd=Math.atan2(Math.sin(dd),Math.cos(dd));o.rotation.y+=dd*Math.min(1,dt*2)}
+    u.bubble.visible=true;u.bubble.position.y=5.4+Math.sin(t*4)*.15;
+    if(here&&!ST.trexTip){ST.trexTip=1;toast('The T-rex is hungry! Walk up to it with kernels in your bag to feed it.')}
+    if(here&&near<4.8){if(st.kern>=1){const fed=Math.max(1,Math.floor(st.kern*.4));st.kern-=fed;const whole=fed*3*PM();yetiPay(a,whole);ST.fed=(ST.fed||0)+1;
+        const sp=screenOf(YV.copy(o.position).add(AV2.set(0,5,0)));if(sp)floatAt(sp.x,sp.y,`CHOMP! +${fmt(whole)} popcorn`);crunch();u.mode='stomp';u.st=0;u.big=true;u.bubble.visible=false}
+      else if(!u.warned){u.warned=1;toast('Harvest some corn first, then feed the T-rex!')}}
+    if(u.ht<=0){u.mode='stomp';u.st=0;u.big=false;u.bubble.visible=false}}
+  else if(u.mode==='stomp'){u.st+=dt;const q=u.st;
+    // rear up, then slam down at 0.55s
+    const up=q<.55?Math.sin(q/.55*Math.PI/2):Math.max(0,1-(q-.55)*4);body.rotation.x=-.35*up;body.position.y=2.2+up*.5;L[0].rotation.x=-.6*up;u.jaw.rotation.x=.5*up;u.head.rotation.x=-.3*up;
+    if(q>=.55&&!u.slam){u.slam=1;if(here){const d=Math.hypot(P.pos.x-o.position.x,P.pos.z-o.position.z);SHAKE=Math.max(SHAKE,(u.big?.9:.35)*Math.max(0,1-d/40));flash(o.position,u.big?7:3.5);popSnd(u.big?1:.6);
+        const W=W2P(o.position.x,o.position.z);for(let j=0;j<(u.big?60:18);j++)spawnPop(YV.set(o.position.x,o.position.y+.6,o.position.z),lobTo(YV,W.s+(Math.random()-.5)*(u.big?40:16),RIM*(Math.random()-.4)*1.1,a,8+Math.random()*7),1.2+Math.random()*.7)}}
+    if(q>1.6){u.mode='walk';u.hun=0;u.slam=0;u.warned=0;body.rotation.x=0}}}
 // ---------- Aurora cannon ----------
 // Charges up (coils light one by one), then fires a beam of northern lights into the sky that comes down on the canyon as a column of light raining popcorn.
 // Standing next to a cannon supercharges it: it charges 2.5x faster and each blast pays a bonus.

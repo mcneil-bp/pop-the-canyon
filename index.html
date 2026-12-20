@@ -173,7 +173,7 @@ kbd{display:inline-block;background:var(--cream);color:var(--ink);border-radius:
     <div class="set"><span>Graphics</span><div class="seg2"><button id="qHigh" aria-pressed="true">High</button><button id="qLow" aria-pressed="false">Fast</button></div></div>
     <div class="set"><span>Volume</span><input type="range" id="vol" min="0" max="1" step="0.05" value="0.7"></div>
     <div class="set"><span>Music</span><input type="range" id="mus" min="0" max="1" step="0.05" value="0.5"></div>
-    <div class="row" style="margin-top:14px"><button class="cta" id="resume">Keep playing</button><button class="ghost" id="statsBtn">Stats &amp; trophies</button><button class="ghost" id="reset">Start over</button></div>
+    <div class="row" style="margin-top:14px"><button class="cta" id="resume">Keep playing</button><button class="ghost" id="statsBtn">Stats &amp; trophies</button><button class="ghost" id="codeBtn">Save code</button><button class="ghost" id="reset">Start over</button></div>
     <p class="muted" id="pauseSave">Your game is saved. Close the tab any time and pick up right here.</p>
     <div class="coop" id="coopPause" hidden><h3>Co-op</h3><p class="muted" id="coopPauseTxt"></p>
       <div class="invite" id="invite" hidden><input id="inviteUrl" readonly aria-label="Invite link"><button class="cta" id="copyInvite">Copy link</button></div><div class="row"><button class="ghost" id="coopPauseBtn"></button></div></div>
@@ -186,6 +186,19 @@ kbd{display:inline-block;background:var(--cream);color:var(--ink);border-radius:
     <div class="tabs" role="tablist"><button id="stTabT" role="tab" aria-selected="true">Trophies</button><button id="stTabS" role="tab" aria-selected="false">Stats</button></div>
     <div id="statsBody"></div>
     <div class="row" style="margin-top:14px"><button class="cta" id="statsBack">Back</button></div>
+  </div>
+</div>
+
+<div class="over" id="codes" hidden>
+  <div class="card stcard">
+    <h2 style="margin:0 0 6px">Save code</h2>
+    <p style="margin:0 0 8px">Your progress lives in this browser. Copy this code somewhere safe to back it up, or paste it into the game on another computer to keep playing there.</p>
+    <textarea id="codeOut" readonly rows="4" style="width:100%;font:13px monospace;border-radius:10px;padding:8px;box-sizing:border-box"></textarea>
+    <div class="row" style="margin:8px 0 16px"><button class="cta" id="codeCopy">Copy code</button><span id="codeMsg" style="align-self:center"></span></div>
+    <h3 style="margin:0 0 6px">Load a code</h3>
+    <textarea id="codeIn" rows="3" placeholder="Paste a save code here" style="width:100%;font:13px monospace;border-radius:10px;padding:8px;box-sizing:border-box"></textarea>
+    <div class="row" style="margin-top:8px"><button class="ghost" id="codeLoad">Load this save</button><button class="cta" id="codeBack">Back</button></div>
+    <p id="codeErr" style="margin:8px 0 0;color:#b3261e"></p>
   </div>
 </div>
 
@@ -261,12 +274,12 @@ kbd{display:inline-block;background:var(--cream);color:var(--ink);border-radius:
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
 <script>if(!window.THREE){document.getElementById('play').textContent="3D couldn't load";document.getElementById('play').disabled=true}</script>
-<script src="js/data.js?v=202612192208"></script>
-<script src="js/world.js?v=202612192208"></script>
-<script src="js/actors.js?v=202612192208"></script>
-<script src="js/game.js?v=202612192208"></script>
-<script src="js/coop.js?v=202612192208"></script>
-<script src="js/music.js?v=202612192208"></script>
-<script src="js/stats.js?v=202612192208"></script>
+<script src="js/data.js?v=202612192228"></script>
+<script src="js/world.js?v=202612192228"></script>
+<script src="js/actors.js?v=202612192228"></script>
+<script src="js/game.js?v=202612192228"></script>
+<script src="js/coop.js?v=202612192228"></script>
+<script src="js/music.js?v=202612192228"></script>
+<script src="js/stats.js?v=202612192228"></script>
 </body>
 </html>

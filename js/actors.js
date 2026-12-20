@@ -73,10 +73,26 @@ const part=(g)=>(geo,mat,x,y,z,rx=0,ry=0,rz=0)=>{const o=new T.Mesh(geo,mat);o.p
 MK.cart=()=>{const g=new T.Group(),m=part(g);m(new T.BoxGeometry(1.4,.8,.9),STD(0xe2362a,{roughness:.45}),0,.9,0);m(new T.BoxGeometry(1.1,.9,.75),new T.MeshStandardMaterial({color:0xfff2cc,transparent:true,opacity:.35,roughness:.05}),0,1.75,0);
   for(let i=0;i<6;i++){const p=new T.Mesh(PGlo,popMat);p.position.set((Math.random()-.5)*.8,1.45+Math.random()*.3,(Math.random()-.5)*.5);p.scale.setScalar(.45);g.add(p)}
   m(new T.ConeGeometry(.85,.4,4),STD(0xfff3dc),0,2.45,0,0,Math.PI/4);[-.5,.5].forEach(x=>m(new T.CylinderGeometry(.28,.28,.12,16),dark,x,.3,.5,Math.PI/2));return g};
-MK.robot=()=>{const g=new T.Group(),m=part(g);const w=STD(0xf0f0f0,{metalness:.4,roughness:.3});m(new T.CylinderGeometry(.4,.45,.8,18),w,0,.9,0);m(new T.SphereGeometry(.36,18,12),w,0,1.5,0);
-  m(new T.BoxGeometry(.5,.14,.08),glowM([.5,2.5,3]),0,1.55,-.33);m(new T.CylinderGeometry(.03,.03,.4,6),dark,0,1.95,0);m(new T.SphereGeometry(.07,8,6),glowM([3,.6,.4]),0,2.17,0);m(new T.SphereGeometry(.25,12,10),dark,0,.35,0);m(new T.CylinderGeometry(.35,.32,.35,16),STD(0xe2362a),0,1.25,.4);return g};
-MK.duster=()=>{const g=new T.Group(),m=part(g);const y=STD(0xffc21a,{roughness:.4});m(new T.CylinderGeometry(.5,.35,4,16),y,0,0,0,Math.PI/2);m(new T.BoxGeometry(7,.12,1.1),y,0,.5,-.4);m(new T.BoxGeometry(7,.12,1.1),y,0,-.3,-.4);
-  m(new T.BoxGeometry(2.4,.1,.6),y,0,.1,1.9);m(new T.BoxGeometry(.1,.9,.6),STD(0xe2362a),0,.5,1.9);g.userData.prop=m(new T.BoxGeometry(1.8,.12,.06),dark,0,0,-2.1);m(new T.SphereGeometry(.35,14,10),STD(0x9fdcff,{roughness:.05,metalness:.3}),0,.45,-.2);g.userData.fly=1;return g};
+MK.robot=()=>{const g=new T.Group(),m=part(g);const w=STD(0xf2f4f8,{metalness:.35,roughness:.28}),red=STD(0xe2362a,{roughness:.35}),dk=STD(0x2a2d36,{roughness:.5}),ch=STD(0xc8ced8,{metalness:.7,roughness:.2});
+  m(new T.CylinderGeometry(.3,.38,.25,16),dk,0,.22,0);m(new T.SphereGeometry(.24,14,10),dk,0,.2,0).scale.set(1,.7,1);// wheel base
+  m(new T.CylinderGeometry(.42,.48,.75,20),w,0,.78,0);m(new T.TorusGeometry(.47,.05,8,24),red,0,.5,0,Math.PI/2);m(new T.TorusGeometry(.43,.04,8,24),red,0,1.12,0,Math.PI/2);
+  m(new T.BoxGeometry(.34,.24,.05),dk,0,.82,-.46);m(new T.CircleGeometry(.05,10),glowM([.4,2.4,.8]),-.08,.86,-.49).rotation.y=Math.PI;m(new T.CircleGeometry(.05,10),glowM([2.6,1.8,.3]),.08,.86,-.49).rotation.y=Math.PI;// chest panel
+  m(new T.SphereGeometry(.4,20,14),w,0,1.5,0);m(new T.SphereGeometry(.34,18,12,0,Math.PI*2,0,Math.PI/2),dk,0,1.5,-.08,-Math.PI/2).scale.set(1,1,.55);// visor
+  [-1,1].forEach(s=>{m(new T.CircleGeometry(.075,14),glowM([.5,2.5,3]),s*.13,1.55,-.3).rotation.y=Math.PI;m(new T.CylinderGeometry(.08,.08,.1,12),ch,s*.41,1.5,0,0,0,Math.PI/2);
+    m(new T.SphereGeometry(.1,10,8),ch,s*.5,1.05,-.05);m(new T.CylinderGeometry(.05,.05,.45,8),ch,s*.52,.95,-.25,-1.2);m(new T.SphereGeometry(.08,10,8),dk,s*.48,.88,-.48)});
+  m(new T.CylinderGeometry(.025,.025,.42,6),ch,0,2.0,0);m(new T.SphereGeometry(.08,10,8),glowM([3,.6,.4]),0,2.23,0);
+  popBucket(g,0,.98,-.55,.55);return g};
+MK.duster=()=>{const g=new T.Group(),m=part(g);const y=STD(0xffc21a,{roughness:.35}),red=STD(0xe2362a,{roughness:.35}),dk=STD(0x2a2d36,{roughness:.5}),ch=STD(0xd0d6de,{metalness:.7,roughness:.2});
+  const fus=m(new T.LatheGeometry([[0,0],[.3,.1],[.52,.6],[.55,1.6],[.42,2.8],[.18,3.8],[.08,4.0]].map(([a,b])=>new T.Vector2(a,b)),18),y,0,0,-1.9,Math.PI/2);
+  m(new T.CylinderGeometry(.42,.5,.4,18),red,0,0,-1.95,Math.PI/2);m(new T.SphereGeometry(.16,10,8),ch,0,0,-2.2);// cowling + spinner
+  [.62,-.32].forEach(yy=>{m(new T.BoxGeometry(6.6,.1,1.05),y,0,yy,-.55);[-1,1].forEach(s=>m(new T.BoxGeometry(.5,.11,1.06),red,s*3.05,yy,-.55))});
+  [-2.2,-1.2,1.2,2.2].forEach(x=>{m(new T.CylinderGeometry(.03,.03,.95,6),dk,x,.15,-.3);m(new T.CylinderGeometry(.03,.03,.95,6),dk,x,.15,-.8)});
+  m(new T.BoxGeometry(2.2,.08,.55),y,0,.12,1.85);const fin=new T.Shape();fin.moveTo(0,0);fin.lineTo(.7,0);fin.lineTo(.55,.85);fin.lineTo(.2,.85);const fm=new T.Mesh(new T.ExtrudeGeometry(fin,{depth:.06,bevelEnabled:false}),red);fm.rotation.y=-Math.PI/2;fm.position.set(.03,.15,1.55);fm.castShadow=true;g.add(fm);
+  m(new T.SphereGeometry(.34,14,10,0,Math.PI*2,0,Math.PI/2),STD(0x9fdcff,{roughness:.05,metalness:.2,transparent:true,opacity:.6}),0,.42,-.15).scale.set(1,.8,1.4);
+  m(new T.SphereGeometry(.15,10,8),SKIN,0,.6,-.1);m(new T.SphereGeometry(.16,10,8,0,6.283,0,1.4),STD(0x7a4a22,{roughness:.7}),0,.66,-.1);
+  [-1,1].forEach(s=>{m(new T.CylinderGeometry(.04,.04,2.6,6),ch,s*1.6,-.42,-.3,0,0,Math.PI/2);m(new T.CylinderGeometry(.18,.18,.4,8),dk,s*.45,-.62,-.9,0,0,Math.PI/2);m(new T.CylinderGeometry(.03,.03,.45,6),dk,s*.45,-.42,-.9)});
+  const prop=new T.Group();prop.position.set(0,0,-2.3);g.add(prop);const pm=part(prop);pm(new T.BoxGeometry(2.0,.14,.05),dk,0,0,0);pm(new T.BoxGeometry(.14,2.0,.05),dk,0,0,0);
+  g.userData.prop=prop;g.userData.fly=1;return g};
 const smokeTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),gr=g.createRadialGradient(32,32,4,32,32,32);gr.addColorStop(0,'rgba(120,110,105,.9)');gr.addColorStop(1,'rgba(120,110,105,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);return new T.CanvasTexture(c)})();
 const lavaM=glowM([5,1.6,.25]);
 MK.volcano=()=>{const g=new T.Group();const cg=new T.CylinderGeometry(1.6,6,7.5,28,8,true);const p=cg.attributes.position,c=new Float32Array(p.count*3),k=new T.Color(),lo=col(0x3a2620),hi=col(0x7a3a22);
@@ -114,8 +130,17 @@ MK.raptor=()=>{const g=new T.Group(),m=part(g);const skin=STD(0x5aa84a,{roughnes
   tm(new T.CylinderGeometry(.14,.3,1,12),skin,0,0,.48,Math.PI/2);const tip=new T.Group();tip.position.set(0,0,.95);tail.add(tip);part(tip)(new T.ConeGeometry(.14,1,10),skin,0,0,.48,Math.PI/2);
   [.25,.6].forEach(z=>tm(new T.SphereGeometry(.16,8,6),dark,0,.18,z).scale.set(1.3,.35,.7));
   g.userData.tail=tail;g.userData.tailTip=tip;g.userData.head=head;return g};
-MK.ptero=()=>{const g=new T.Group(),m=part(g);const c=STD(0xa86a4a,{roughness:.6,side:T.DoubleSide});m(new T.SphereGeometry(.5,14,10),c,0,0,0).scale.set(.8,.7,1.8);m(new T.ConeGeometry(.25,1.6,10),c,0,.2,-1.6,-Math.PI/2);m(new T.ConeGeometry(.2,1,8),STD(0xe2362a),0,.6,-.6,.9);
-  const wing=s=>{const sh=new T.Shape();sh.moveTo(0,0);sh.lineTo(4.2*s,.6);sh.lineTo(3*s,-.9);sh.lineTo(0,-1.2);const w=new T.Mesh(new T.ShapeGeometry(sh),c);w.rotation.x=Math.PI/2;const p=new T.Group();p.add(w);g.add(p);return p};g.userData.wings=[wing(1),wing(-1)];g.userData.fly=1;return g};
+MK.ptero=()=>{const g=new T.Group(),m=part(g);const c=STD(0xb06a44,{roughness:.55}),mem=STD(0xd8885a,{roughness:.6,side:T.DoubleSide}),dk=STD(0x6a3a22,{roughness:.6}),crest=STD(0xe2362a,{roughness:.45}),eye=STD(0xffd23a,{emissive:col(0x402000)});
+  m(new T.SphereGeometry(.5,16,12),c,0,0,0).scale.set(.85,.75,1.6);m(new T.SphereGeometry(.32,14,10),STD(0xf0c8a0,{roughness:.6}),0,-.22,-.15).scale.set(.8,.6,1.3);
+  m(new T.CylinderGeometry(.16,.24,.6,10),c,0,.25,-.85,-1.1);
+  const hd=new T.Group();hd.position.set(0,.45,-1.15);g.add(hd);const hm=part(hd);hm(new T.SphereGeometry(.26,14,10),c,0,0,0).scale.set(.9,.9,1.1);hm(new T.ConeGeometry(.14,1.3,10),STD(0xe8c070,{roughness:.5}),0,-.05,-.8,-Math.PI/2);
+  const cr=new T.Shape();cr.moveTo(0,0);cr.lineTo(.9,.45);cr.lineTo(.2,-.05);const cm=new T.Mesh(new T.ExtrudeGeometry(cr,{depth:.05,bevelEnabled:false}),crest);cm.rotation.y=Math.PI/2;cm.position.set(.025,.12,.05);hd.add(cm);
+  [-1,1].forEach(s=>{hm(new T.SphereGeometry(.06,8,6),eye,s*.17,.08,-.12);hm(new T.SphereGeometry(.03,6,5),dk,s*.2,.08,-.15)});
+  m(new T.ConeGeometry(.12,1.1,8),c,0,0,1.25,Math.PI/2);[-1,1].forEach(s=>m(new T.CylinderGeometry(.05,.04,.45,6),dk,s*.2,-.42,.35,.6));
+  const wing=s=>{const p=new T.Group();p.position.set(s*.35,.12,-.2);g.add(p);const bone=new T.Mesh(new T.CylinderGeometry(.06,.04,3.8,6),c);bone.rotation.z=Math.PI/2;bone.position.set(s*1.9,.1,-.25);bone.castShadow=true;p.add(bone);
+    const sh=new T.Shape();sh.moveTo(0,.15);sh.lineTo(3.8,-.1);sh.lineTo(3.2,-.9);sh.lineTo(1.8,-1.35);sh.lineTo(.4,-1.1);sh.lineTo(0,-.8);const w=new T.Mesh(new T.ShapeGeometry(sh),mem);w.rotation.x=Math.PI/2;if(s<0)w.scale.x=-1;w.position.z=-.3;w.castShadow=true;p.add(w);
+    const cl=new T.Mesh(new T.ConeGeometry(.05,.18,5),dk);cl.position.set(s*3.85,.1,-.25);p.add(cl);return p};
+  g.userData.wings=[wing(1),wing(-1)];g.userData.fly=1;return g};
 MK.trike=()=>{const g=new T.Group(),m=part(g);const c=STD(0x5a7ab8,{roughness:.55});m(new T.SphereGeometry(1,18,14),c,0,1.2,0).scale.set(.9,.75,1.5);m(new T.SphereGeometry(.55,14,10),c,0,1.25,-1.4);
   const fr=m(new T.CircleGeometry(1,20),STD(0x8ab0e8,{side:T.DoubleSide}),0,1.6,-1.1);[[-.3,1.7],[.3,1.7],[0,1.25]].forEach(([x,y],i)=>m(new T.ConeGeometry(.1,i<2?.9:.5,8),STD(0xf3ead2),x,y,-1.9,-Math.PI/2));
   [[-.5,-.6],[.5,-.6],[-.5,.7],[.5,.7]].forEach(([x,z])=>m(new T.CylinderGeometry(.2,.22,.7,10),c,x,.35,z));g.userData.head=fr;return g};
@@ -130,21 +155,34 @@ MK.penguin=()=>{const g=new T.Group(),m=part(g),blk=STD(0x22252e,{roughness:.5})
   m(new T.ConeGeometry(.08,.22,8),org,0,1.18,-.3,-Math.PI/2);[-1,1].forEach(s=>{m(new T.SphereGeometry(.06,8,6),wht,s*.1,1.3,-.22);m(new T.SphereGeometry(.03,6,5),STD(0x111111),s*.1,1.31,-.27);m(new T.BoxGeometry(.18,.05,.26),org,s*.14,.04,-.08)});
   g.userData.flip=[-1,1].map(s=>{const f=new T.Group();f.position.set(s*.4,.8,0);g.add(f);part(f)(new T.SphereGeometry(.12,10,8),blk,s*.05,-.22,0).scale.set(.45,1.6,.8);return f});
   const sc=new T.Mesh(new T.TorusGeometry(.27,.07,8,18),STD(0xe2362a,{roughness:.6}));sc.position.y=1.02;sc.rotation.x=Math.PI/2;g.add(sc);return g};
-MK.plow=()=>{const g=new T.Group(),m=part(g),or=STD(0xff8a1a,{roughness:.4}),dk=STD(0x2a2a2e,{roughness:.6}),gl=STD(0x9fd8ff,{roughness:.1,metalness:.3}),ye=STD(0xffd23a,{roughness:.45});
-  m(new T.BoxGeometry(2.2,1,4.2),or,0,1.1,0);m(new T.BoxGeometry(2,1.3,1.6),or,0,2.15,-.9);m(new T.BoxGeometry(1.9,.7,.05),gl,0,2.3,-1.72);m(new T.BoxGeometry(2.1,1.1,1.8),STD(0xffffff,{roughness:.5}),0,2.05,1.1);
-  popBucket(g,0,2.8,1.1,1.6);const bl=m(new T.CylinderGeometry(1.1,1.1,3.2,20,1,true,-.9,1.8),STD(0xffd23a,{side:T.DoubleSide,roughness:.4}),0,.9,-2.6,0,0,Math.PI/2);bl.rotation.set(0,Math.PI/2,Math.PI/2);
-  m(new T.BoxGeometry(.5,.12,.12),ye,0,2.9,-.9);m(new T.SphereGeometry(.14,10,8),STD(0xff8a1a,{emissive:col(0xff6a00),emissiveIntensity:2}),0,3,-.9);
-  g.userData.wheels=[[-1.15,-1.3],[1.15,-1.3],[-1.15,1.3],[1.15,1.3]].map(([x,z])=>wheel(g,x,.5,z,.5,.4));return g};
+MK.plow=()=>{const g=new T.Group(),m=part(g),or=STD(0xff8a1a,{roughness:.35,metalness:.1}),or2=STD(0xe06a10,{roughness:.4}),dk=STD(0x2a2d36,{roughness:.6}),gl=STD(0x9fd8ff,{roughness:.05,metalness:.2}),ye=STD(0xffd23a,{roughness:.4}),ch=STD(0xd0d6de,{metalness:.7,roughness:.2}),wh=STD(0xffffff,{roughness:.5});
+  m(new T.BoxGeometry(2.2,.6,4.4),dk,0,.75,0);m(new T.BoxGeometry(2.3,.75,4.2),or,0,1.35,0);m(new T.BoxGeometry(2.32,.12,4.22),wh,0,1.2,0);// chassis, body, stripe
+  m(new T.BoxGeometry(2.0,1.3,1.7),or,0,2.35,-1.0);m(new T.BoxGeometry(2.04,.1,1.74),or2,0,3.03,-1.0);
+  m(new T.BoxGeometry(1.84,.75,.05),gl,0,2.45,-1.87);[-1,1].forEach(s=>{m(new T.BoxGeometry(.05,.65,1.2),gl,s*1.01,2.45,-1.05);m(new T.BoxGeometry(.06,.2,.32),ch,s*1.2,2.4,-1.75);m(new T.CylinderGeometry(.12,.12,.06,12),STD(0xfff6c0,{emissive:col(0xffd080),emissiveIntensity:1.2}),s*.75,1.55,-2.12,Math.PI/2)});
+  [-.55,.55].forEach(x=>m(new T.SphereGeometry(.16,12,8),STD(0xff8a1a,{emissive:col(0xff6a00),emissiveIntensity:2}),x,3.15,-1.0));m(new T.BoxGeometry(1.4,.1,.22),dk,0,3.1,-1.0);
+  m(new T.CylinderGeometry(.1,.1,1.2,10),ch,.8,3.0,-.2);// exhaust
+  m(new T.BoxGeometry(2.0,1.0,1.9),wh,0,2.15,1.15);m(new T.BoxGeometry(2.04,.12,1.94),ye,0,2.7,1.15);popBucket(g,0,2.95,1.15,1.55);// hopper
+  // curved blade with frame arms
+  const bl=new T.Mesh(new T.CylinderGeometry(1.15,1.15,3.4,24,1,true,Math.PI*1.18,Math.PI*.64),STD(0xffd23a,{side:T.DoubleSide,roughness:.35,metalness:.15}));bl.rotation.z=Math.PI/2;bl.position.set(0,1.05,-2.65);bl.castShadow=true;g.add(bl);
+  m(new T.BoxGeometry(3.42,.12,.1),dk,0,.1,-2.95);[-1,1].forEach(s=>m(new T.BoxGeometry(.12,.12,1.1),dk,s*.8,.9,-2.15));for(let i=-2;i<=2;i++)m(new T.BoxGeometry(.06,.7,.04),dk,i*.6,1.05,-2.3);
+  g.userData.wheels=[[-1.15,-1.3],[1.15,-1.3],[-1.15,1.3],[1.15,1.3]].map(([x,z])=>wheel(g,x,.55,z,.55,.45));return g};
 MK.sled=()=>{const g=new T.Group(),m=part(g),body=STD([0x2a7ad8,0xe2362a,0x2fc48d,0x8a5cff][Math.floor(Math.random()*4)],{roughness:.35}),dk=STD(0x2a2a2e,{roughness:.6}),ch=STD(0xcccccc,{metalness:.6,roughness:.25});
   m(new T.BoxGeometry(1,.5,2.2),body,0,.6,0);m(new T.SphereGeometry(.5,14,10),body,0,.62,-1.05).scale.set(1,.6,1);m(new T.BoxGeometry(.9,.3,1.1),dk,0,.95,.45);m(new T.BoxGeometry(.8,.4,.06),STD(0x9fd8ff,{transparent:true,opacity:.6}),0,1.05,-.6,-.5);
   [-1,1].forEach(s=>{m(new T.BoxGeometry(.12,.06,2.4),ch,s*.55,.12,-.1);m(new T.BoxGeometry(.06,.4,.06),ch,s*.55,.32,-.8)});m(new T.CylinderGeometry(.03,.03,.9,8),ch,0,1.15,-.5,0,0,Math.PI/2);
   const r=new T.Group();r.position.set(0,1.05,.4);g.add(r);const rm=part(r);rm(new T.CylinderGeometry(.22,.26,.6,12),STD(0xff8a1a),0,.3,0);rm(new T.SphereGeometry(.2,14,10),SKIN,0,.75,0);rm(new T.SphereGeometry(.21,14,10,0,6.283,0,1.6),STD(0x2a2a2e),0,.8,0);rm(new T.BoxGeometry(.3,.1,.05),STD(0x9fd8ff,{emissive:col(0x4a8ad8),emissiveIntensity:.6}),0,.76,-.19);
   return g};
-MK.combine=()=>{const g=new T.Group(),m=part(g),gr=STD(0x3f9a3a,{roughness:.4}),ye=STD(0xffd23a,{roughness:.45}),dk=STD(0x2a2a2e,{roughness:.6}),gl=STD(0x9fd8ff,{roughness:.1,metalness:.3});
-  m(new T.BoxGeometry(2.6,2,4.4),gr,0,2,0);m(new T.BoxGeometry(1.6,1.4,1.4),gr,0,3.6,-1.2);m(new T.BoxGeometry(1.5,1,.05),gl,0,3.7,-1.92);m(new T.BoxGeometry(4.6,.8,1.2),ye,0,.8,-2.9);
-  const reel=new T.Group();reel.position.set(0,1.25,-3.1);g.add(reel);const rm=part(reel);rm(new T.CylinderGeometry(.08,.08,4.4,8),dk,0,0,0,0,0,Math.PI/2);for(let i=0;i<5;i++){const b=rm(new T.BoxGeometry(4.3,.08,.08),ye,0,0,0);b.position.set(0,Math.cos(i*1.256)*.5,Math.sin(i*1.256)*.5)}
-  const chute=m(new T.CylinderGeometry(.28,.28,3.4,12),ye,1.6,3.4,.6,0,0,-.9);g.userData.mouth=new T.Vector3(3.0,4.6,.6);
-  g.userData.reel=reel;g.userData.wheels=[[-1.3,-1.2,.95],[1.3,-1.2,.95],[-1.3,1.5,.6],[1.3,1.5,.6]].map(([x,z,r])=>wheel(g,x,r,z,r,.5));return g};
+MK.combine=()=>{const g=new T.Group(),m=part(g),gr=STD(0x3f9a3a,{roughness:.35,metalness:.1}),gr2=STD(0x2f7a2e,{roughness:.4}),ye=STD(0xffd23a,{roughness:.4}),dk=STD(0x2a2d36,{roughness:.6}),gl=STD(0x9fd8ff,{roughness:.05,metalness:.2}),ch=STD(0xd0d6de,{metalness:.7,roughness:.2});
+  m(new T.BoxGeometry(2.6,1.9,4.4),gr,0,2.05,0);for(let i=0;i<5;i++)m(new T.BoxGeometry(2.64,.06,.08),gr2,0,1.4+i*.3,1.2);m(new T.BoxGeometry(2.62,.14,4.42),ye,0,1.15,0);
+  m(new T.BoxGeometry(2.3,1.2,2.0),gr,0,3.55,.8);m(new T.BoxGeometry(2.0,.6,1.8),STD(0xffe9a8,{roughness:.6}),0,4.15,.8);// grain tank with popcorn
+  for(let i=0;i<10;i++)m(new T.IcosahedronGeometry(.22,0),STD(0xfff3d8,{roughness:.7,flatShading:true}),-.75+(i%5)*.38,4.5,.3+Math.floor(i/5)*.8);
+  m(new T.BoxGeometry(1.6,1.4,1.5),gl,0,3.65,-1.3);m(new T.BoxGeometry(1.7,.12,1.6),gr2,0,4.4,-1.3);[-.55,.55].forEach(x=>m(new T.CylinderGeometry(.1,.1,.08,12),STD(0xfff6c0,{emissive:col(0xffd080),emissiveIntensity:1.2}),x,4.38,-2.12,Math.PI/2));
+  m(new T.BoxGeometry(1.2,.7,.7),SKIN,0,3.4,-1.2).scale.set(.3,1,.4);m(new T.SphereGeometry(.16,10,8),SKIN,0,3.75,-1.2);m(new T.CylinderGeometry(.2,.2,.1,12),STD(0x3f9a3a),0,3.92,-1.2);// driver
+  m(new T.BoxGeometry(4.6,.75,1.3),ye,0,.85,-2.95);m(new T.BoxGeometry(4.7,.1,1.4),dk,0,.45,-2.95);for(let i=0;i<9;i++)m(new T.ConeGeometry(.1,.45,6),ch,-2+i*.5,.45,-3.6,-Math.PI/2);
+  [-1,1].forEach(s=>m(new T.BoxGeometry(.1,1.0,1.3),ye,s*2.3,1.25,-2.95));
+  const reel=new T.Group();reel.position.set(0,1.45,-3.2);g.add(reel);const rm=part(reel);rm(new T.CylinderGeometry(.08,.08,4.4,8),dk,0,0,0,0,0,Math.PI/2);for(let i=0;i<6;i++){const an=i/6*Math.PI*2,b=rm(new T.BoxGeometry(4.3,.08,.08),ye,0,0,0);b.position.set(0,Math.cos(an)*.55,Math.sin(an)*.55)}
+  const chute=m(new T.CylinderGeometry(.26,.26,3.4,12),ye,1.6,3.6,.6,0,0,-.9);m(new T.CylinderGeometry(.3,.26,.4,12),dk,2.95,4.7,.6,0,0,-.9);g.userData.mouth=new T.Vector3(3.0,4.8,.6);
+  m(new T.CylinderGeometry(.1,.1,1.0,10),ch,-.9,4.6,1.6);
+  g.userData.reel=reel;g.userData.wheels=[[-1.35,-1.2,1.0],[1.35,-1.2,1.0],[-1.35,1.5,.6],[1.35,1.5,.6]].map(([x,z,r])=>wheel(g,x,r,z,r,.55));return g};
 MK.aurora=()=>{const g=new T.Group(),m=part(g);
   const ice=STD(0xbfe6ff,{roughness:.15,metalness:.1,flatShading:true}),snow=STD(0xf6fbff,{roughness:.9,flatShading:true}),steel=STD(0x3d4a6a,{metalness:.55,roughness:.3}),dk=STD(0x22263a,{roughness:.5}),brass=STD(0xffc94a,{metalness:.6,roughness:.25});
   m(new T.CylinderGeometry(2.5,2.9,.9,6),ice,0,.45,0);m(new T.CylinderGeometry(2.55,2.55,.18,6),snow,0,.95,0);
@@ -190,7 +228,37 @@ MK.yeti=()=>{const g=new T.Group(),m=part(g);
 function yetiBall(){const g=new T.Group(),m=part(g);const snow=STD(0xf7fbff,{roughness:.85,flatShading:true});m(new T.IcosahedronGeometry(1,2),snow,0,0,0);
   const pm=STD(0xffd86a,{roughness:.6,flatShading:true}),pm2=STD(0xfff1c8,{roughness:.7,flatShading:true});for(let j=0;j<34;j++){const v=new T.Vector3(Math.random()-.5,Math.random()-.5,Math.random()-.5).normalize();const p=m(new T.IcosahedronGeometry(.2+Math.random()*.12,0),j%3?pm2:pm,v.x*1.02,v.y*1.02,v.z*1.02);p.userData.small=true}
   g.visible=false;scene.add(g);return g}
-const CAP={cart:12,robot:8,duster:4,volcano:3,blimp:2,raptor:8,ptero:4,trike:10,brachio:3,meteor:3,penguin:12,plow:4,sled:6,yeti:4,combine:2,aurora:3};
+// T-rex stomper: the Badlands' signature helper. Big, few, and it gets hungry: feed it kernels for a huge stomp.
+MK.trex=()=>{const g=new T.Group(),m=part(g);
+  const skin=STD(0x6a9440,{roughness:.55}),dark=STD(0x46682a,{roughness:.6}),belly=STD(0xe8e2a8,{roughness:.6}),tooth=STD(0xfffbe8,{roughness:.4}),eye=STD(0xffb020,{roughness:.3,emissive:col(0x402000)}),dk=STD(0x1a1a14,{roughness:.5}),claw=STD(0x3a3226,{roughness:.5});
+  const body=new T.Group();body.position.y=2.2;g.add(body);const bm=part(body);
+  bm(new T.SphereGeometry(1,20,16),skin,0,0,0).scale.set(1.05,1.1,1.6);bm(new T.SphereGeometry(.8,16,12),belly,0,-.35,-.45).scale.set(.95,.85,1.15);
+  for(let i=0;i<6;i++)bm(new T.ConeGeometry(.16,.4,6),dark,0,1.02-i*.02,-.9+i*.42).scale.set(.6,1,1.2);// back ridges
+  for(let i=0;i<4;i++)bm(new T.BoxGeometry(.06,.5,.18),dark,(i%2?1:-1)*.98,.15,-.5+i*.38,0,0,(i%2?-1:1)*.2);// stripes
+  // neck + head with an opening jaw
+  bm(new T.CylinderGeometry(.55,.75,1.1,14),skin,0,.75,-1.35,-.8);
+  const head=new T.Group();head.position.set(0,1.25,-1.95);body.add(head);const hm=part(head);
+  hm(new T.BoxGeometry(.95,.7,1.4),skin,0,.05,-.45);hm(new T.SphereGeometry(.55,14,10),skin,0,.18,.05).scale.set(1,.9,1);
+  hm(new T.BoxGeometry(.98,.12,.5),dark,0,.42,-.05);// brow ridge
+  [-1,1].forEach(s=>{hm(new T.SphereGeometry(.12,10,8),eye,s*.4,.3,-.15);hm(new T.SphereGeometry(.06,8,6),dk,s*.45,.3,-.2);hm(new T.SphereGeometry(.05,6,5),dk,s*.2,.2,-1.13)});
+  for(let i=0;i<6;i++)[-1,1].forEach(s=>hm(new T.ConeGeometry(.05,.16,5),tooth,s*.4,-.36,-1.05+i*.18,Math.PI));
+  const jaw=new T.Group();jaw.position.set(0,-.28,.15);head.add(jaw);const jm=part(jaw);jm(new T.BoxGeometry(.85,.22,1.25),skin,0,-.08,-.6);jm(new T.BoxGeometry(.75,.06,1.1),STD(0xc84a4a,{roughness:.6}),0,.04,-.6);
+  for(let i=0;i<5;i++)[-1,1].forEach(s=>jm(new T.ConeGeometry(.045,.14,5),tooth,s*.34,.1,-1.05+i*.2));
+  // tiny arms
+  [-1,1].forEach(s=>{const a=bm(new T.CylinderGeometry(.08,.1,.55,8),skin,s*.62,-.05,-1.15,-.9,0,s*.3);bm(new T.ConeGeometry(.05,.14,5),claw,s*.66,-.32,-1.42,-2.2)});
+  // tail
+  const tail=new T.Group();tail.position.set(0,.1,1.45);body.add(tail);const tm=part(tail);tm(new T.ConeGeometry(.7,3.2,14),skin,0,.0,1.5,Math.PI/2+.12);for(let i=0;i<4;i++)tm(new T.ConeGeometry(.12,.3,6),dark,0,.55-i*.12,.3+i*.6);
+  // legs on hip pivots
+  const legs=[-1,1].map(s=>{const L=new T.Group();L.position.set(s*.72,1.95,.25);g.add(L);const lm=part(L);
+    lm(new T.SphereGeometry(.55,14,10),skin,0,-.15,0).scale.set(.85,1.2,1.1);lm(new T.CylinderGeometry(.28,.22,1.25,10),skin,0,-1.05,.15,.25);
+    lm(new T.BoxGeometry(.6,.22,.85),skin,0,-1.82,-.15);for(let c=-1;c<=1;c++)lm(new T.ConeGeometry(.08,.25,5),claw,c*.18,-1.85,-.62,-Math.PI/2);return L});
+  // speech bubble shown when hungry
+  const bc=document.createElement('canvas');bc.width=256;bc.height=128;const x=bc.getContext('2d');x.fillStyle='#fff8e0';x.strokeStyle='#4a2a12';x.lineWidth=8;
+  x.beginPath();x.roundRect?x.roundRect(8,8,240,92,30):x.rect(8,8,240,92);x.fill();x.stroke();x.beginPath();x.moveTo(110,98);x.lineTo(128,124);x.lineTo(146,98);x.fill();x.stroke();
+  x.fillStyle='#e2362a';x.font='bold 40px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('FEED ME!',128,56);
+  const bub=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(bc),depthTest:false,fog:false}));bub.scale.set(2.6,1.3,1);bub.position.set(0,5.4,-1.2);bub.visible=false;bub.renderOrder=5;g.add(bub);
+  const out=new T.Group();g.scale.setScalar(1.3);out.add(g);out.userData={body,head,jaw,tail,legs,bubble:bub};return out};
+const CAP={cart:12,robot:8,duster:4,volcano:3,blimp:2,raptor:8,ptero:4,trike:10,trex:3,brachio:3,meteor:3,penguin:12,plow:4,sled:6,yeti:4,combine:2,aurora:3};
 const HV=AREAS.map(()=>({}));
 const dispN=n=>n?Math.min(99,1+Math.floor(Math.log2(n)*1.6)):0;
 function syncHelpers(){AREAS.forEach((A,a)=>{const st=S.areas[a],Z=AZ[a],px=APX[a];A.helperModel.forEach((id,i)=>{const arr=HV[a][id]||(HV[a][id]=[]);const want=Math.min(CAP[id],dispN(st.own[i]));
@@ -205,7 +273,7 @@ const EVO_SCALE=[1,1.08,1.16,1.25,1.36];
 // ---------- helper evolutions v2: physical upgrades instead of flags and rings ----------
 // Shiny: fresh glossy paint + gear on top (hard hat / beacon). Turbo: jetpack or exhaust with flame.
 // Golden: gold trim on the smaller parts + gold crown. Cosmic: galaxy skin on the body, glowing gem, blue flames.
-const EVO_CREATURE=new Set(['raptor','ptero','trike','brachio','penguin','yeti','robot']);
+const EVO_CREATURE=new Set(['raptor','ptero','trike','trex','brachio','penguin','yeti','robot']);
 const GALAXY_TEX=(()=>{const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');
   const gr=g.createLinearGradient(0,0,256,256);gr.addColorStop(0,'#120638');gr.addColorStop(.5,'#2a0c5a');gr.addColorStop(1,'#06184a');g.fillStyle=gr;g.fillRect(0,0,256,256);
   for(let i=0;i<6;i++){const x=Math.random()*256,y=Math.random()*256,r=40+Math.random()*60,rg=g.createRadialGradient(x,y,0,x,y,r);rg.addColorStop(0,i%2?'rgba(255,90,200,.35)':'rgba(80,200,255,.3)');rg.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=rg;g.fillRect(0,0,256,256)}
@@ -312,12 +380,36 @@ RIDES.rocket=()=>{const g=new T.Group(),m=part(g),blu=STD(0x2a7ad8,{roughness:.3
   noz(0,.85,.32,.5);[-1,1].forEach(s=>{m(new T.CylinderGeometry(.16,.16,1.3,14),wht,s*.62,.68,.55,Math.PI/2);m(new T.ConeGeometry(.16,.35,14),red,s*.62,.68,-.27,-Math.PI/2);noz(s*.62,.68,.14,.25)});
   const d=glowDisc(.8,new T.Color(1.6,.8,2));d.position.set(0,.1,0);g.add(d);
   g.userData.flames=flames;g.userData.pads=[d];g.userData.seat=.8;g.userData.mount=new T.Vector3(0,1.25,-1.45);g.userData.hover=true;g.userData.fp='bars';return g};
+// ---------- rides styled to match each area ----------
+// Same ride shapes everywhere, but each area repaints them and adds its own touches:
+// Badlands = bone, stone and lava; Frozen Night = ice, snow and skis. Gulch keeps the classic popcorn colours.
+const RIDE_PAL=[null,
+  {0xe2362a:0xe8dcc0,0xffd23a:0x8a5a2e,0x2f9a45:0x9a8670,0x247a36:0x7a6650,0x2a7ad8:0x3a302c,0xffffff:0xe8dcc0,flame:[2.4,.9,.15],pad:[2.2,1,.2]},
+  {0xe2362a:0x4aa8f0,0xffd23a:0xffffff,0x2f9a45:0xe6f2ff,0x247a36:0xb8d4ee,0x2a7ad8:0xeef6ff,0xffffff:0x9fd4ff,flame:[.5,1.2,2.6],pad:[.5,1.5,2.4]}];
+function themedRide(type,a){const g=RIDES[type](),th=Math.min(2,AREAS[a]&&AREAS[a].night?2:a),P_=RIDE_PAL[th];if(!P_)return g;
+  const swap=new Map();g.traverse(o=>{if(!o.isMesh)return;const mt=o.material;
+    if(mt.isMeshBasicMaterial&&mt.blending===T.AdditiveBlending){if(o.geometry.type==='ConeGeometry')mt.color.setRGB(...P_.flame);else mt.color.setRGB(...P_.pad);return}
+    if(!mt.color||!mt.isMeshStandardMaterial)return;const hx=mt.color.clone().convertLinearToSRGB().getHex();
+    let key=null;for(const k in P_){if(k==='flame'||k==='pad')continue;const c=new T.Color(+k);if(Math.abs(c.r-((hx>>16)&255)/255)+Math.abs(c.g-((hx>>8)&255)/255)+Math.abs(c.b-(hx&255)/255)<.06){key=k;break}}
+    if(key===null)return;if(!swap.has(mt)){const c=mt.clone();c.color=col(P_[key]);if(th===1&&+key===0x2a7ad8){c.roughness=.8;c.emissive=col(0x2a0800)}if(th===2){c.roughness=Math.min(c.roughness,.25);c.metalness=Math.max(c.metalness,.15)}swap.set(mt,c)}o.material=swap.get(mt)});
+  const m=part(g),bone=STD(0xf2ead2,{roughness:.6}),lava=new T.MeshStandardMaterial({color:0xff7a1a,emissive:new T.Color(1.6,.5,.05),roughness:.4}),stone=STD(0x8a7a6a,{roughness:.9,flatShading:true}),
+    ice=STD(0xcff0ff,{roughness:.08,metalness:.1,transparent:true,opacity:.85,flatShading:true}),snow=STD(0xffffff,{roughness:.9,flatShading:true});
+  if(th===1){// Badlands: bone horns, stone wheels, lava glow
+    (g.userData.wheels||[]).forEach(w=>w.children.forEach(c=>{c.material=c.geometry.parameters.radiusTop<.2?bone:stone}));
+    if(type==='kart'){[-1,1].forEach(s=>m(new T.ConeGeometry(.09,.55,8),bone,s*.32,.75,-1.6,-1.2,0,-s*.3));m(new T.ConeGeometry(.12,.5,8),bone,0,1.3,1.18,-.6);for(let i=0;i<3;i++)m(new T.ConeGeometry(.07,.25,6),bone,0,.62,-.6+i*.35)}
+    if(type==='hover'){m(new T.SphereGeometry(.26,12,10),bone,0,1.05,-1.5).scale.set(1,.85,.8);[-1,1].forEach(s=>{m(new T.SphereGeometry(.07,8,6),STD(0x1a1410),s*.1,1.1,-1.7);m(new T.ConeGeometry(.08,.45,8),bone,s*.32,1.35,-1.45,-.3,0,-s*.6)});for(let i=0;i<4;i++)m(new T.ConeGeometry(.08,.3,6),bone,0,2.6,-.35+i*.35)}
+    if(type==='rocket'){[-.2,.55].forEach(z=>m(new T.TorusGeometry(.5,.045,8,26),lava,0,.85,z));m(new T.ConeGeometry(.1,.5,8),bone,0,1.3,-.95,-.9)}}
+  if(th===2){// Frozen Night: skis, icicles, snow caps
+    if(type==='kart'){[-1,1].forEach(s=>{const sk=m(new T.BoxGeometry(.22,.06,1.6),STD(0xd0d6de,{metalness:.7,roughness:.2}),s*.78,.04,-1.0);m(new T.BoxGeometry(.22,.06,.3),STD(0xd0d6de,{metalness:.7,roughness:.2}),s*.78,.12,-1.86,.5)});m(new T.BoxGeometry(1.3,.1,.42),snow,0,1.11,1.18,-.12)}
+    if(type==='hover'){m(new T.BoxGeometry(1.36,.12,1.3),snow,0,2.55,.18);[[-.82,-.95],[.82,-.95],[-.84,.9],[.84,.9]].forEach(([x,z])=>{for(let i=0;i<4;i++){const an=i/4*Math.PI*2;m(new T.ConeGeometry(.06,.32,5),ice,x+Math.cos(an)*.48,.4,z+Math.sin(an)*.48,Math.PI)}})}
+    if(type==='rocket'){m(new T.SphereGeometry(.3,10,8),snow,0,1.38,.3).scale.set(1.2,.35,1.6);for(let i=0;i<3;i++){const an=-Math.PI/2+i*2.1;m(new T.OctahedronGeometry(.16,0),ice,Math.cos(an)*.85,.85+Math.sin(an)*.85,1.35).scale.set(1,1.8,1)}}}
+  return g}
 const rideG=new T.Group();scene.add(rideG);const fpRide=new T.Group();camera.add(fpRide);fpRide.visible=false;
 let rideKey='',rideMesh=null,mountTool=null,fpMount=null;
 const rideType=()=>BASE.boots.ride[A_().L.boots]||0;
-function equipRide(){const type=rideType(),k=AREAS[curArea()].toolModel[A_().L.pop],key=type+':'+k;if(key===rideKey)return;rideKey=key;
+function equipRide(){const type=rideType(),k=AREAS[curArea()].toolModel[A_().L.pop],key=type+':'+k+':'+curArea();if(key===rideKey)return;rideKey=key;
   while(rideG.children.length)rideG.remove(rideG.children[0]);while(fpRide.children.length)fpRide.remove(fpRide.children[0]);rideMesh=mountTool=fpMount=null;if(!type)return;
-  rideMesh=RIDES[type]();rideG.add(rideMesh);mountTool=makeTool(k);mountTool.scale.setScalar(1.25);mountTool.position.copy(rideMesh.userData.mount);rideMesh.add(mountTool);
+  rideMesh=themedRide(type,curArea());rideG.add(rideMesh);mountTool=makeTool(k);mountTool.scale.setScalar(1.25);mountTool.position.copy(rideMesh.userData.mount);rideMesh.add(mountTool);
   // first-person dashboard: the front of the ride, your mounted popper and the steering
   const col=type==='kart'?0xe2362a:type==='hover'?0x3fa84a:0x2a7ad8,dk=STD(0x2a2a2e,{roughness:.6}),fm=part(fpRide);
   fm(new T.BoxGeometry(1.3,.12,.7),STD(col,{roughness:.4}),0,-.78,-1.05,.12);
