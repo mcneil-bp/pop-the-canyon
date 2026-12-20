@@ -570,7 +570,10 @@ const FENCES=[];
       pl.position.set(mx-tx/tl*.17*side,top-.75,mz-tz/tl*.17*side);pl.lookAt(pl.position.x-tx/tl*side,pl.position.y,pl.position.z-tz/tl*side);g.add(pl)});
     scene.add(g);FENCES.push({s,g})}})();
 // ================= JUNGLE FALLS: world =================
-var JUNGLE_OBJS=[];let WATERU=null,JMIST=null;
+var JUNGLE_OBJS=[];const BRIDGE={},TEMPLE={};
+// the rope bridge is walkable: returns the plank height under (x,z), or null if you are not on it
+function bridgeY(x,z){if(BRIDGE.ax===undefined)return null;const dx=BRIDGE.bx-BRIDGE.ax,dz=BRIDGE.bz-BRIDGE.az,L2=dx*dx+dz*dz,t=((x-BRIDGE.ax)*dx+(z-BRIDGE.az)*dz)/L2;if(t<0||t>1)return null;
+  const lx=BRIDGE.ax+dx*t-x,lz=BRIDGE.az+dz*t-z;if(lx*lx+lz*lz>1.0)return null;return BRIDGE.ay+(BRIDGE.by-BRIDGE.ay)*t-Math.sin(t*Math.PI)*7+.06}let WATERU=null,JMIST=null;
 function jungleMood(j){JUNGLE_OBJS.forEach(o=>o.visible=j>.03);if(JMIST)JMIST.material.opacity=j*.3}
 function jungleTick(dt,px,py,pz){if(WATERU)WATERU.time.value=timeU.value;
   const sp=window.__jspray;if(sp&&JMIST&&JMIST.visible)sp.forEach(S_=>{const p=S_.pts.geometry.attributes.position;for(let i=0;i<S_.ph.length;i++){let q=(S_.ph[i]+=dt*.12);if(q>1)q=S_.ph[i]-=1;const e=(((i*.618)%1)-.5)*S_.w*1.3,out=q*7;p.setXYZ(i,S_.x+S_.tx*e+S_.nx*out,S_.y+1+q*12+Math.sin(i+q*6)*.5,S_.z+S_.tz*e+S_.nz*out)}p.needsUpdate=true;S_.pts.material.opacity=.5});
@@ -634,13 +637,17 @@ if(JA>=0){const a=JA,s0=SB[a],s1=SB[a+1],sm=S_MID[a],o={};seed=901;
     for(let k=0;k<4;k++){const sp=new T.Sprite(foamM);const e=(k/3-.5)*w;sp.position.set(bx-nz*e+nx*.6,top+.2,bz+nx*e+nz*.6);sp.scale.setScalar(2.2);scene.add(sp)}
     const rock=STD(0x5a6a5a,{roughness:.9,flatShading:true});for(let k=0;k<4;k++){const r=new T.Mesh(new T.DodecahedronGeometry(1.2+Math.random(),0),rock);r.position.set(bx+(Math.random()-.5)*w*1.2,top-.4,bz+(Math.random()-.5)*w*1.2);r.castShadow=true;scene.add(r)}});
   // --- temple ruins on the far plateau: stepped pyramid with a stairway, plus fallen columns
-  {P2W(sm+18,-(RIM+20),o);const g=new T.Group(),y=hAt(o.x,o.z);g.position.set(o.x,y-.3,o.z);g.rotation.y=Math.atan2(o.nx,o.nz);scene.add(g);const m=part(g);
+  {P2W(sm+18,-(RIM+20),o);const g=new T.Group(),y=hAt(o.x,o.z);g.position.set(o.x,y-.3,o.z);g.rotation.y=Math.atan2(-o.nx,-o.nz);scene.add(g);const m=part(g);TEMPLE.x=o.x;TEMPLE.z=o.z;TEMPLE.nx=o.nx;TEMPLE.nz=o.nz;
    for(let i=0;i<5;i++){const w=14-i*2.4;m(new T.BoxGeometry(w,2,w),i%2?stone:stone2,0,1+i*2,0);m(new T.BoxGeometry(w+.1,.25,w+.1),moss,0,2+i*2,0)}
    m(new T.BoxGeometry(3.6,10,7.5),stone,0,5,-4.4).rotation.x=.6;for(let i=0;i<10;i++)m(new T.BoxGeometry(3.4,.18,.6),stone2,0,.5+i*1.05,-6.9+i*.68);
    m(new T.BoxGeometry(3.6,3,3.6),stone2,0,11.5,0);m(new T.BoxGeometry(1.6,2,.3),STD(0x1a1a14),0,11,-1.81);m(new T.BoxGeometry(4.2,.5,4.2),moss,0,13.2,0);
    for(let i=0;i<6;i++){const an=i/6*Math.PI*2;const c=m(new T.CylinderGeometry(.6,.7,i%2?4:1.6,10),stone,Math.cos(an)*11,i%2?2:.8,Math.sin(an)*11);if(i%3===2){c.rotation.z=Math.PI/2;c.position.y=.6}}}
+  // the temple treasure: a golden chest at the foot of the stairs (open it once for Golden Kernels and a pile of money)
+  {const cx_=TEMPLE.x+TEMPLE.nx*10,cz_=TEMPLE.z+TEMPLE.nz*10,y=hAt(cx_,cz_);const g=new T.Group();g.position.set(cx_,y,cz_);g.rotation.y=Math.atan2(TEMPLE.nx,TEMPLE.nz);scene.add(g);const m=part(g),gold=STD(0xffc21a,{metalness:.55,roughness:.28}),wd=STD(0x7a4a22,{roughness:.7});
+   m(new T.BoxGeometry(1.6,.9,1),wd,0,.45,0);[-.6,0,.6].forEach(x=>m(new T.BoxGeometry(.14,.94,1.04),gold,x,.45,0));const lid=new T.Group();lid.position.set(0,.9,.5);g.add(lid);const lm=part(lid);lm(new T.CylinderGeometry(.5,.5,1.6,14,1,false,0,Math.PI),wd,0,0,-.5,0,0,Math.PI/2);lm(new T.BoxGeometry(.3,.3,.12),gold,0,.1,-1.02);
+   const glow=new T.Sprite(new T.SpriteMaterial({map:glowTex,color:new T.Color(2.4,1.8,.5),transparent:true,depthWrite:false,blending:T.AdditiveBlending}));glow.scale.setScalar(4);glow.position.y=1;g.add(glow);TEMPLE.chest=g;TEMPLE.lid=lid;TEMPLE.glow=glow}
   // --- rope bridge across the canyon (scenery)
-  {const s=sm-18;P2W(s,RIM+1,o);const ax2=o.x,az2=o.z,ay=hAt(o.x,o.z);P2W(s,-(RIM+1),o);const bx=o.x,bz=o.z,by=hAt(o.x,o.z);const N=34,plank=STD(0x8a6a44,{roughness:.9}),rope=STD(0xc8a878,{roughness:.9});
+  {const s=sm-29;P2W(s,RIM+1,o);const ax2=o.x,az2=o.z,ay=hAt(o.x,o.z);P2W(s,-(RIM+1),o);const bx=o.x,bz=o.z,by=hAt(o.x,o.z);Object.assign(BRIDGE,{ax:ax2,az:az2,ay,bx,bz,by,s});const N=34,plank=STD(0x8a6a44,{roughness:.9}),rope=STD(0xc8a878,{roughness:.9});
    const ang=Math.atan2(bx-ax2,bz-az2);for(let i=0;i<=N;i++){const t=i/N,x=ax2+(bx-ax2)*t,z=az2+(bz-az2)*t,y=ay+(by-ay)*t-Math.sin(t*Math.PI)*7;const p=new T.Mesh(new T.BoxGeometry(2.2,.12,.7),plank);p.position.set(x,y,z);p.rotation.y=ang+Math.PI/2;p.rotation.z=(rnd()-.5)*.08;p.castShadow=true;scene.add(p)}
    [-1.1,1.1].forEach(e=>{const pts=[];for(let i=0;i<=24;i++){const t=i/24;pts.push(new T.Vector3(ax2+(bx-ax2)*t+Math.cos(ang)*e,ay+(by-ay)*t-Math.sin(t*Math.PI)*7+1.1,az2+(bz-az2)*t-Math.sin(ang)*e))}scene.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts),48,.06,5),rope))});
    [[ax2,az2,ay],[bx,bz,by]].forEach(([x,z,y])=>[-1.2,1.2].forEach(e=>{const p=new T.Mesh(new T.CylinderGeometry(.18,.22,2.6,8),bark);p.position.set(x+Math.cos(ang)*e,y+1.2,z-Math.sin(ang)*e);p.castShadow=true;scene.add(p)}))}

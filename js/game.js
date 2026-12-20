@@ -4,16 +4,16 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 
 // ---------- state ----------
 const LS='canyon-save-v3',OLDLS='canyon-save-v1';
-const freshArea=()=>({money:0,kern:0,fill:0,L:{pop:0,kpc:0,rad:0,bag:0,boots:0,price:0},own:[0,0,0,0,0],hu:[0,0,0,0,0],miles:0,done:false,found:[],entered:false,pj:0});
+const freshArea=()=>({money:0,kern:0,fill:0,L:{pop:0,kpc:0,rad:0,bag:0,boots:0,price:0},own:[0,0,0,0,0],hu:[0,0,0,0,0],miles:0,done:false,found:[],entered:false,pj:0,chest:false});
 const fresh=()=>({v:3,gk:0,perks:{},unlocked:0,areas:AREAS.map(freshArea),time:0,pos:null,vet:0,ended:false,t:Date.now()});
 let S=fresh();
-const ST=(()=>{const d={bunch:0,bunchTip:0,wheel:0,wheelTip:0,fed:0,trexTip:0,aur:0,aurTip:0,kicks:0,yetiTip:0,popped:0,harv:0,earned:0,time:0,hypeBest:0,maxHype:0,gold:0,torn:0,jumps:0,ride:0,coop:0,bought:0};try{const o=JSON.parse(localStorage.getItem('canyon-stats-v1')||'{}');for(const k in d)if(typeof o[k]==='number'&&isFinite(o[k]))d[k]=o[k];d.ach=Array.isArray(o.ach)?o.ach.filter(x=>typeof x==='string'):[]}catch(e){d.ach=[]}return d})();
+const ST=(()=>{const d={chest:0,bridgeTip:0,bunch:0,bunchTip:0,wheel:0,wheelTip:0,fed:0,trexTip:0,aur:0,aurTip:0,kicks:0,yetiTip:0,popped:0,harv:0,earned:0,time:0,hypeBest:0,maxHype:0,gold:0,torn:0,jumps:0,ride:0,coop:0,bought:0};try{const o=JSON.parse(localStorage.getItem('canyon-stats-v1')||'{}');for(const k in d)if(typeof o[k]==='number'&&isFinite(o[k]))d[k]=o[k];d.ach=Array.isArray(o.ach)?o.ach.filter(x=>typeof x==='string'):[]}catch(e){d.ach=[]}return d})();
 const CO={role:null,C:{p:AREAS.map(()=>0),m:AREAS.map(()=>0)},req(){},guestLive(){return false},areas(a){return[a]},tick(){},pub(){}};
 function norm(x){const s=fresh();if(!x||typeof x!=='object'||x.v!==3)return s;
   s.gk=Math.max(0,+x.gk||0);s.unlocked=Math.max(0,Math.min(AREAS.length-1,Math.floor(+x.unlocked||0)));s.time=Math.max(0,+x.time||0);s.vet=+x.vet||0;s.ended=!!x.ended;s.t=+x.t||Date.now();
   if(x.perks&&typeof x.perks==='object')PERKS.forEach(p=>{s.perks[p.id]=Math.max(0,Math.min(p.max,Math.floor(+x.perks[p.id]||0)))});
   if(x.pos&&isFinite(+x.pos.x)&&isFinite(+x.pos.z))s.pos={x:+x.pos.x,z:+x.pos.z,yaw:+x.pos.yaw||0};
-  if(Array.isArray(x.areas))s.areas=s.areas.map((d,a)=>{const o=x.areas[a];if(!o||typeof o!=='object')return d;for(const k of['money','kern','fill','miles'])d[k]=Math.max(0,+o[k]||0);d.done=!!o.done;d.entered=!!o.entered;
+  if(Array.isArray(x.areas))s.areas=s.areas.map((d,a)=>{const o=x.areas[a];if(!o||typeof o!=='object')return d;for(const k of['money','kern','fill','miles'])d[k]=Math.max(0,+o[k]||0);d.done=!!o.done;d.entered=!!o.entered;d.chest=!!o.chest;
     for(const k of UPKEYS)d.L[k]=Math.max(0,Math.min(BASE[k].val.length-1,Math.floor(+(o.L&&o.L[k])||0)));
     d.own=d.own.map((_,i)=>Math.max(0,Math.floor(+(o.own&&o.own[i])||0)));d.hu=d.hu.map((_,i)=>Math.max(0,Math.min(3,Math.floor(+(o.hu&&o.hu[i])||0))));
     d.pj=Math.max(0,Math.min(AREAS[a].projects.length,Math.floor(+o.pj||0)));d.found=Array.isArray(o.found)?o.found.filter(n=>Number.isInteger(n)&&n>=0&&n<AREAS[a].finds.items.length):[];return d});
@@ -85,6 +85,8 @@ const P={pos:new T.Vector3(APX[0]+2.5,0,AZ[0]),vel:new T.Vector3(),yaw:Math.PI/2
 const keys={};let locked=false,freeLook=false,mouseDown=false,shopOpen=false,ended=false,lastInput=performance.now();
 const hovering=()=>{const r=rideType();return r==='hover'||r==='rocket'};
 function legal(x,z){const p=W2P(x,z),s=p.s,d=p.d;if(s<0)return false;const a=areaAtS(s);if(a>=AREAS.length||a>S.unlocked)return false;
+  // Jungle Falls: the rope bridge, and the temple side of the canyon it leads to
+  if(AREAS[a].jungle){if(bridgeY(x,z)!==null)return true;if(d<=-(RIM-.1)&&d>=-(RIM+30)&&s>S_MID[a]-40&&s<S_MID[a]+44)return true}
   if(d<(hovering()?-RIM-14:RIM-.1)||d>RIM+56)return false;if(s>SB[S.unlocked+1]-5)return false;
   for(const s of STANDS)if(Math.hypot(x-s.pos.x,z-s.pos.z)<2.6)return false;
   // the fences between areas: only the gate by the rim lets you through
@@ -319,7 +321,8 @@ function frame(){
   const nx=P.pos.x+P.vel.x*dt,nz=P.pos.z+P.vel.z*dt;if(legal(nx,P.pos.z))P.pos.x=nx;else P.vel.x=0;if(legal(P.pos.x,nz))P.pos.z=nz;else P.vel.z=0;
   // lost the ability to hover while over the canyon (new area, new ride): drift back to the rim
   if(!legal(P.pos.x,P.pos.z)&&W2P(P.pos.x,P.pos.z).s>=0&&areaAtS(PW.s)<=S.unlocked&&PW.d<RIM){P2W(PW.s,RIM+.6,RO);P.pos.x=RO.x;P.pos.z=RO.z;P.pos.y=hAt(P.pos.x,P.pos.z);P.vel.set(0,0,0);toast('Back to the rim: this ride can\u2019t hover here.')}
-  let gy=hAt(P.pos.x,P.pos.z);
+  let gy=hAt(P.pos.x,P.pos.z);{const by=bridgeY(P.pos.x,P.pos.z);if(by!==null&&!hovering()){gy=by;if(!ST.bridgeTip){ST.bridgeTip=1;toast('Crossing the rope bridge! There is something golden by the temple...')}}}
+  templeTick(dt);
   if(hovering()){const d=cDist(P.pos.x,P.pos.z);if(d<RIM)gy=Math.max(gy,LEVEL[Math.min(AREAS.length-1,areaAt(P.pos.x,P.pos.z))]+3.3);const ty=gy+.9+Math.sin(t*2.2)*.08;P.pos.y+=(ty-P.pos.y)*Math.min(1,dt*6);P.vel.y=0;P.onGround=true}
   else{if(canMove&&keys[' ']&&P.onGround){P.vel.y=6.5;P.onGround=false;ST.jumps++}
   P.vel.y-=18*dt;P.pos.y+=P.vel.y*dt;if(P.pos.y<=gy){P.pos.y=gy;P.vel.y=0;P.onGround=true}}
@@ -478,7 +481,7 @@ function jungleHelperTick(o,u,id,k,a,st,h,dt,t,here){const sm=S_MID[a],s0=SB[a],
       if(on){const whole=helperShare(a,'wwheel',h)*3*dt*PM();yetiPay(a,whole);u.acc=(u.acc||0)+whole;if((u.accT=(u.accT||0)+dt)>1.2){const sp=screenOf(YV.copy(o.position).add(AV2.set(0,7,0)));if(sp)floatAt(sp.x,sp.y,'+'+fmt(u.acc));u.acc=0;u.accT=0}}
       if(Math.random()<dt*(on?28:5)){tmp.set(o.position.x-RO.nx*1.5,o.position.y+3,o.position.z-RO.nz*1.5);spawnPop(tmp,lobTo(tmp,s+(Math.random()-.5)*8,RIM*(Math.random()*.9-.2),a,on?9+Math.random()*4:4+Math.random()*2),1.1)}}
     return}
-  if(id==='elephant'){const s=sm-36+k*28;P2W(s,RIM+5,RO);o.position.set(RO.x,hAt(RO.x,RO.z),RO.z);o.rotation.y=Math.atan2(RO.nx,RO.nz);
+  if(id==='elephant'){const s=sm-39+k*29.5;P2W(s,RIM+5,RO);o.position.set(RO.x,hAt(RO.x,RO.z),RO.z);o.rotation.y=Math.atan2(RO.nx,RO.nz);
     u.ph=(u.ph||k)+dt;const c=u.ph%6,spray=c>4.2;u.trunk.forEach((sg,i)=>{sg.rotation.x=spray?-.35-i*.02:(.25+Math.sin(t*1.5+k)*.1)*(i?1:.5);sg.rotation.z=Math.sin(t*1.2+i+k)*.06});u.head.rotation.x=spray?-.25:Math.sin(t+k)*.05;
     if(spray&&here&&Math.random()<dt*30){u.nose.getWorldPosition(tmp);spawnPop(tmp,lobTo(tmp,s+(Math.random()-.5)*5,RIM*(.2+Math.random()*.5),a,7+Math.random()*3),1.2)}return}
   if(id==='idol'){const s=k?s1-12:s0+16;P2W(s,RIM+6,RO);o.position.set(RO.x,hAt(RO.x,RO.z)-.2,RO.z);o.rotation.y=Math.atan2(RO.nx,RO.nz);
@@ -494,6 +497,11 @@ function bunchTick(a,h,dt){const B=BUNCH;if(!B.o)B.o=bananaBunch();const o=B.o;
   const life=B.t-2.2;o.position.copy(B.to);o.position.y=B.to.y+Math.sin(life*4)*.15;o.rotation.y+=dt*2;
   if(Math.hypot(P.pos.x-B.to.x,P.pos.z-B.to.z)<1.6){yetiPay(a,B.val);ST.bunch=(ST.bunch||0)+1;flash(o.position,3);crunch();const sp=screenOf(YV.copy(o.position).add(AV2.set(0,1.5,0)));if(sp)floatAt(sp.x,sp.y,`CAUGHT! +${fmt(B.val)} popcorn`);B.t=0;B.cool=18+Math.random()*12;o.visible=false;return}
   if(life>9){B.t=0;B.cool=14+Math.random()*10;o.visible=false}}
+function templeTick(dt){const C=TEMPLE.chest;if(!C||JA_<0)return;if(S.areas[JA_].chest){TEMPLE.lid.rotation.x=Math.min(1.9,TEMPLE.lid.rotation.x+dt*3);TEMPLE.glow.visible=false;return}
+  TEMPLE.glow.material.opacity=.6+Math.sin(timeU.value*3)*.3;if(curA!==JA_||Math.hypot(P.pos.x-C.position.x,P.pos.z-C.position.z)>2.2)return;
+  if(CO.role==='guest'){if(!templeTick.w){templeTick.w=1;toast('Ask your host to open the temple chest!')}return}
+  S.areas[JA_].chest=true;dirty=true;ST.chest=(ST.chest||0)+1;const a=curA,bonus=autoRate(a)*600*PM();addGK(3);yetiPay(a,bonus);fanfare();flash(C.position,6);toast(`Temple treasure! +3 Golden Kernels and ${money$(bonus*price(a))}`)}
+const JA_=AREAS.findIndex(A=>A.jungle);
 // ---------- T-rex stomper ----------
 // Walks the Badlands rim. Every so often it gets hungry ("FEED ME!"): walk up with kernels in your bag and it eats 40% of them,
 // then does a giant stomp that pays those kernels as popcorn at triple value. Left hungry too long, it does a small stomp by itself.
