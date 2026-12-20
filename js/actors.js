@@ -167,35 +167,70 @@ const CAP={cart:12,robot:8,duster:4,volcano:3,blimp:2,raptor:8,ptero:4,trike:10,
 const HV=AREAS.map(()=>({}));
 const dispN=n=>n?Math.min(99,1+Math.floor(Math.log2(n)*1.6)):0;
 function syncHelpers(){AREAS.forEach((A,a)=>{const st=S.areas[a],Z=AZ[a],px=APX[a];A.helperModel.forEach((id,i)=>{const arr=HV[a][id]||(HV[a][id]=[]);const want=Math.min(CAP[id],dispN(st.own[i]));
-  while(arr.length<want){const o=MK[id]();const k=arr.length;o.userData.k=k;o.userData.ph=Math.random()*6;o.userData.t=o.userData.t||Math.random();o.userData.a=a;if(o.userData.cool===undefined)o.userData.cool=Math.random()*2;
+  while(arr.length<want){const o=MK[id]();o.userData.model=id;const k=arr.length;o.userData.k=k;o.userData.ph=Math.random()*6;o.userData.t=o.userData.t||Math.random();o.userData.a=a;if(o.userData.cool===undefined)o.userData.cool=Math.random()*2;
     if(id==='cart'||id==='trike'){const z=Z+5+k*2.6,x=cx(z)+RIM+1.6;o.position.set(x,hAt(x,z),z);o.rotation.y=Math.PI/2}
     if(id==='volcano'||id==='brachio'){const z=Z-26+k*22,x=cx(z)-RIM-(id==='brachio'?9:5.5);o.position.set(x,hAt(x,z)-.6,z);if(id==='brachio')o.rotation.y=-Math.PI/2+.3}
     o.scale.setScalar(.001);o.userData.s=0;scene.add(o);arr.push(o)}
   while(arr.length>want){const o=arr.pop();scene.remove(o);if(o.userData.ball)scene.remove(o.userData.ball)}
   const sg=evoStage(st.own[i]);arr.forEach(o=>evoDecorate(o,sg))})})}
 // ---------- helper evolutions: looks for Shiny, Turbo, Golden, Cosmic ----------
-const EVO_SCALE=[1,1.08,1.16,1.25,1.36];const evoMats=new Map();
-const GOLD=STD(0xe89a12,{roughness:.3,metalness:.3});GOLD.emissive=new T.Color(0x5a3000);
-const COSMIC=STD(0xffd86a,{roughness:.25,metalness:.2});COSMIC.emissive=new T.Color(0x6a2a9a);
-function evoMat(m,sg,small){if(!m||!m.color||!m.isMeshStandardMaterial)return m;const lum=m.color.r*.3+m.color.g*.59+m.color.b*.11;
-  if(sg>=3&&lum>.04&&!small)return sg>=4?COSMIC:GOLD;if(sg<1)return m;
-  const key=m.uuid+':'+Math.min(sg,2);if(evoMats.has(key))return evoMats.get(key);const c=m.clone();c.color=m.color.clone().lerp(new T.Color(1,1,1),.1);c.emissive=m.color.clone().multiplyScalar(sg>=2?.22:.12);evoMats.set(key,c);return c}
+const EVO_SCALE=[1,1.08,1.16,1.25,1.36];
+// ---------- helper evolutions v2: physical upgrades instead of flags and rings ----------
+// Shiny: fresh glossy paint + gear on top (hard hat / beacon). Turbo: jetpack or exhaust with flame.
+// Golden: gold trim on the smaller parts + gold crown. Cosmic: galaxy skin on the body, glowing gem, blue flames.
+const EVO_CREATURE=new Set(['raptor','ptero','trike','brachio','penguin','yeti','robot']);
+const GALAXY_TEX=(()=>{const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');
+  const gr=g.createLinearGradient(0,0,256,256);gr.addColorStop(0,'#120638');gr.addColorStop(.5,'#2a0c5a');gr.addColorStop(1,'#06184a');g.fillStyle=gr;g.fillRect(0,0,256,256);
+  for(let i=0;i<6;i++){const x=Math.random()*256,y=Math.random()*256,r=40+Math.random()*60,rg=g.createRadialGradient(x,y,0,x,y,r);rg.addColorStop(0,i%2?'rgba(255,90,200,.35)':'rgba(80,200,255,.3)');rg.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=rg;g.fillRect(0,0,256,256)}
+  for(let i=0;i<160;i++){const x=Math.random()*256,y=Math.random()*256,r=Math.random()<.15?3.2:1.6;g.fillStyle=`rgba(255,255,255,${.5+Math.random()*.5})`;g.beginPath();g.arc(x,y,r,0,7);g.fill()}
+  const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(2,2);return t})();
+const EVO_GOLD=STD(0xf0b020,{roughness:.28,metalness:.55});EVO_GOLD.emissive=new T.Color(0x4a2600);
+const EVO_GALAXY=new T.MeshStandardMaterial({map:GALAXY_TEX,emissiveMap:GALAXY_TEX,emissive:new T.Color(.55,.55,.7),roughness:.3,metalness:.1});
+const EVO_GEM=new T.MeshStandardMaterial({color:0x7af0ff,emissive:new T.Color(.2,.9,1.4),roughness:.1});
+const evoMats2=new Map();
+// surface area of a mesh in the helper's own space (decides which colour is the skin)
+function evoArea(m){const g=m.geometry,p=g.attributes.position,ix=g.index,e=new T.Vector3(),a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3();m.updateMatrixWorld(true);let s=0;const n=ix?ix.count:p.count;
+  for(let i=0;i<n;i+=3){const i0=ix?ix.getX(i):i,i1=ix?ix.getX(i+1):i+1,i2=ix?ix.getX(i+2):i+2;a.fromBufferAttribute(p,i0).applyMatrix4(m.matrixWorld);b.fromBufferAttribute(p,i1).applyMatrix4(m.matrixWorld);c.fromBufferAttribute(p,i2).applyMatrix4(m.matrixWorld);s+=e.subVectors(b,a).cross(c.sub(a)).length()*.5}return s}
+function evoPaint(m,sg){if(!m||!m.isMeshStandardMaterial)return m;const key=m.uuid+':'+Math.min(sg,3);if(evoMats2.has(key))return evoMats2.get(key);
+  const c=m.clone(),hsl={};c.color.getHSL(hsl);c.color.setHSL(hsl.h,Math.min(1,hsl.s*1.25+.05),Math.min(.9,hsl.l*1.08));c.roughness=Math.min(c.roughness,sg>=2?.3:.4);c.metalness=Math.max(c.metalness,.08);
+  // Golden: a rich metallic sheen with a warm gold glint on the main colour
+  if(sg>=3){c.color.lerp(new T.Color(0xffc040),.05);c.metalness=.32;c.roughness=.2;c.emissive=c.color.clone().multiplyScalar(.12)}evoMats2.set(key,c);return c}
+function flameMesh(cosmic){const g=new T.Group();const outer=new T.Mesh(new T.ConeGeometry(.18,.7,10),new T.MeshBasicMaterial({color:cosmic?new T.Color(.5,.7,2.2):new T.Color(2.2,.9,.2),transparent:true,opacity:.9,depthWrite:false,blending:T.AdditiveBlending}));
+  const inner=new T.Mesh(new T.ConeGeometry(.09,.45,8),new T.MeshBasicMaterial({color:cosmic?new T.Color(1.6,1.8,2.4):new T.Color(2.4,2,1),transparent:true,depthWrite:false,blending:T.AdditiveBlending}));
+  outer.rotation.x=inner.rotation.x=Math.PI;outer.position.y=-.35;inner.position.y=-.22;g.add(outer,inner);g.userData.flame=true;return g}
 function evoDecorate(o,sg){const u=o.userData;if(u.evo===sg)return;
-  o.children.filter(c=>c.userData.evoPart).forEach(c=>o.remove(c));u.ring=null;u.spark=null;u.aura=null;
-  o.traverse(m=>{if(m.isMesh&&!m.userData.evoPart){if(!m.userData.m0)m.userData.m0=m.material;if(m.userData.small===undefined){if(!m.geometry.boundingSphere)m.geometry.computeBoundingSphere();const s=m.scale;m.userData.small=m.geometry.boundingSphere.radius*Math.max(s.x,s.y,s.z)<.13}m.material=evoMat(m.userData.m0,sg,m.userData.small)}});
-  if(!u.bb){const p=o.position.clone(),r=o.rotation.clone(),s=o.scale.clone();o.position.set(0,0,0);o.rotation.set(0,0,0);o.scale.set(1,1,1);o.updateMatrixWorld(true);u.bb=new T.Box3().setFromObject(o);o.position.copy(p);o.rotation.copy(r);o.scale.copy(s);o.updateMatrixWorld(true)}
-  const bb=u.bb,sz=bb.getSize(new T.Vector3()),R=Math.max(sz.x,sz.z),k=Math.max(.6,Math.min(3,Math.max(sz.x,sz.y,sz.z)/2.2)),top=bb.max.y,cxl=(bb.min.x+bb.max.x)/2,czl=(bb.min.z+bb.max.z)/2;
-  const add=(m)=>{m.userData.evoPart=true;o.add(m);return m};
-  if(sg>=1){const pole=add(new T.Mesh(new T.CylinderGeometry(.03*k,.03*k,.9*k,6),STD(0xffffff)));pole.position.set(cxl,top+.4*k,czl);
-    const sh=new T.Shape();sh.moveTo(0,0);sh.lineTo(.55,-.16);sh.lineTo(0,-.32);const fl=add(new T.Mesh(new T.ShapeGeometry(sh),STD(sg>=3?0xffd23a:0xe2362a,{side:T.DoubleSide})));fl.scale.setScalar(k);fl.position.set(cxl,top+.85*k,czl)}
-  if(sg>=2){const ring=add(new T.Mesh(new T.TorusGeometry(R*.55,.06*k,8,40),new T.MeshBasicMaterial({color:new T.Color(2,1.1,.4),transparent:true,opacity:.85,blending:T.AdditiveBlending,depthWrite:false,fog:false})));ring.rotation.x=Math.PI/2;ring.position.set(cxl,bb.min.y+.08,czl);u.ring=ring}
-  if(sg>=3){u.spark=[];for(let j=0;j<4;j++){const sp=add(new T.Sprite(new T.SpriteMaterial({map:glowTex,color:new T.Color(2,1.6,.5),transparent:true,depthWrite:false,blending:T.AdditiveBlending,fog:false})));sp.scale.setScalar(.35*k);sp.position.set(cxl+(Math.random()-.5)*sz.x,bb.min.y+Math.random()*sz.y,czl+(Math.random()-.5)*sz.z);sp.userData.ph=Math.random()*6;u.spark.push(sp)}}
-  if(sg>=4){const cr=new T.Group();cr.userData.evoPart=true;const gm=GOLD;const band=new T.Mesh(new T.CylinderGeometry(.32,.32,.18,16,1,true),gm);cr.add(band);for(let j=0;j<5;j++){const sp=new T.Mesh(new T.ConeGeometry(.07,.22,5),gm);const an=j/5*Math.PI*2;sp.position.set(Math.cos(an)*.3,.18,Math.sin(an)*.3);cr.add(sp)}
-    cr.scale.setScalar(k);cr.position.set(cxl,top+.12*k,czl);o.add(cr);
-    u.aura=[];u.auraC=new T.Vector3(cxl,(bb.min.y+top)/2,czl);u.auraR=R*.75+.3;for(let j=0;j<5;j++){const st=add(new T.Sprite(new T.SpriteMaterial({map:glowTex,color:new T.Color(1,1,1),transparent:true,depthWrite:false,blending:T.AdditiveBlending,fog:false})));st.scale.setScalar(.45*k);u.aura.push(st)}}
+  o.children.filter(c=>c.userData.evoPart).forEach(c=>o.remove(c));u.flames=[];u.ring=u.spark=u.aura=null;
+  const id=u.model||'';const creature=EVO_CREATURE.has(id);
+  // measure once in local space
+  if(!u.bb){const p=o.position.clone(),r=o.rotation.clone(),s=o.scale.clone();o.position.set(0,0,0);o.rotation.set(0,0,0);o.scale.set(1,1,1);o.updateMatrixWorld(true);
+    u.bb=new T.Box3().setFromObject(o);let best=null;const vol=new Map(),meshes=[];o.traverse(m=>{if(m.isMesh&&!m.userData.evoPart){const bx=new T.Box3().setFromObject(m),sz=bx.getSize(new T.Vector3()),v=evoArea(m);meshes.push({m,v,bx});vol.set(m.material,(vol.get(m.material)||0)+v);if(sz.x+sz.z>.3&&(!best||bx.max.y>best.max.y))best=bx}});if(!best)best=u.bb;
+    const c=best.getCenter(new T.Vector3());u.topP=new T.Vector3(c.x,best.max.y,c.z);
+    // the main colour (most volume) becomes the skin; other colours are trim
+    let dom=null,dv=-1;vol.forEach((v,m)=>{if(!m.color||m.transparent||!m.isMeshStandardMaterial)return;if(v>dv){dv=v;dom=m}});u.dom=dom;
+    let torso=null;meshes.forEach(e=>{e.m.userData.rank=e.m.material===dom?'skin':(e.bx.getSize(new T.Vector3()).length()<.2?'tiny':'trim');if(e.m.material===dom&&(!torso||e.v>torso.v))torso=e});
+    const tb=torso?torso.bx:u.bb;u.backP=new T.Vector3((tb.min.x+tb.max.x)/2,(tb.min.y+tb.max.y)/2+(tb.max.y-tb.min.y)*.12,tb.max.z);
+    o.position.copy(p);o.rotation.copy(r);o.scale.copy(s);o.updateMatrixWorld(true)}
+  o.traverse(m=>{if(!m.isMesh||m.userData.evoPart)return;if(!m.userData.m0)m.userData.m0=m.material;const m0=m.userData.m0,rk=m.userData.rank;
+    const lum=m0.color?m0.color.r*.3+m0.color.g*.59+m0.color.b*.11:0;
+    if(sg>=4&&rk==='skin')m.material=EVO_GALAXY;else if(sg>=3&&rk==='skin')m.material=evoPaint(m0,3);else if(sg>=3&&rk==='trim'&&lum>.05&&!m0.transparent)m.material=EVO_GOLD;else if(sg>=1)m.material=evoPaint(m0,sg);else m.material=m0});
+  const bb=u.bb,sz=bb.getSize(new T.Vector3()),k=Math.max(.5,Math.min(2.4,Math.max(sz.x,sz.y,sz.z)/2.4)),cx=(bb.min.x+bb.max.x)/2,cy=(bb.min.y+bb.max.y)/2;
+  const add=m=>{m.userData.evoPart=true;o.add(m);return m};const tp=u.topP;
+  if(sg>=1){if(creature){const g=new T.Group();
+      if(sg>=3){const band=new T.Mesh(new T.CylinderGeometry(.3,.32,.16,16,1,true),EVO_GOLD);band.material.side=T.DoubleSide;g.add(band);for(let j=0;j<5;j++){const an=j/5*Math.PI*2;const sp=new T.Mesh(new T.ConeGeometry(.08,.24,5),EVO_GOLD);sp.position.set(Math.cos(an)*.29,.18,Math.sin(an)*.29);g.add(sp);const b=new T.Mesh(new T.SphereGeometry(.04,8,6),EVO_GOLD);b.position.set(Math.cos(an)*.29,.31,Math.sin(an)*.29);g.add(b)}
+        if(sg>=4){const gem=new T.Mesh(new T.OctahedronGeometry(.1,0),EVO_GEM);gem.position.set(0,.06,-.33);g.add(gem)}g.position.y=.06}
+      else{const hat=new T.Mesh(new T.SphereGeometry(.3,16,10,0,Math.PI*2,0,Math.PI/2),STD(0xffc21a,{roughness:.35}));const brim=new T.Mesh(new T.CylinderGeometry(.38,.38,.04,18),STD(0xffc21a,{roughness:.35}));
+        const ridge=new T.Mesh(new T.BoxGeometry(.07,.08,.56),STD(0xf0a800,{roughness:.35}));ridge.position.y=.27;g.add(hat,brim,ridge);if(sg>=2){const gg=new T.Mesh(new T.TorusGeometry(.09,.03,8,14),STD(0x333a44,{metalness:.5,roughness:.3}));[-1,1].forEach(s=>{const l=gg.clone();l.position.set(s*.12,.1,-.28);g.add(l);const gl=new T.Mesh(new T.CircleGeometry(.08,14),new T.MeshStandardMaterial({color:0x8fe0ff,emissive:new T.Color(.1,.4,.6),roughness:.05}));gl.position.set(s*.12,.1,-.3);gl.rotation.y=Math.PI;g.add(gl)})}}
+      g.scale.setScalar(k*(sg>=3?.6:.75));g.position.add(new T.Vector3(tp.x,tp.y-.02*k,tp.z));add(g)}
+    else{const g=new T.Group();const base=new T.Mesh(new T.CylinderGeometry(.16,.2,.1,12),sg>=3?EVO_GOLD:STD(0x333a44,{roughness:.4}));const dome=new T.Mesh(new T.SphereGeometry(.15,14,10,0,Math.PI*2,0,Math.PI/2),new T.MeshStandardMaterial({color:sg>=4?0x7af0ff:0xffa020,emissive:sg>=4?new T.Color(.3,1,1.6):new T.Color(1.4,.6,0),roughness:.2,transparent:true,opacity:.92}));dome.position.y=.05;g.add(base,dome);
+      g.scale.setScalar(k*.8);g.position.set(tp.x,tp.y,tp.z);add(g);u.beacon=dome}}
+  if(sg>=2){const packMat=sg>=3?EVO_GOLD:STD(0xd23a2a,{roughness:.35,metalness:.2}),pipeMat=sg>=3?EVO_GOLD:STD(0x9aa4b0,{roughness:.25,metalness:.7});
+    if(creature){const g=new T.Group();const pack=new T.Mesh(new T.BoxGeometry(.5,.55,.24),packMat);g.add(pack);[-1,1].forEach(s=>{const c=new T.Mesh(new T.CylinderGeometry(.09,.11,.42,10),pipeMat);c.position.set(s*.17,-.12,.1);g.add(c);const f=flameMesh(sg>=4);f.position.set(s*.17,-.33,.1);g.add(f);u.flames.push(f)});
+      g.scale.setScalar(k*.95);g.position.copy(u.backP);g.position.z+=.08*k;add(g)}
+    else{[-1,1].forEach(s=>{const g=new T.Group();const p=new T.Mesh(new T.CylinderGeometry(.08,.1,.5,10),pipeMat);p.rotation.x=Math.PI/2;g.add(p);const f=flameMesh(sg>=4);f.rotation.x=-Math.PI/2;f.position.z=.25;g.add(f);u.flames.push(f);
+      g.scale.setScalar(Math.max(1,k*1.1));g.position.set(cx+s*sz.x*.24,bb.min.y+sz.y*.32,bb.max.z+.15*k);add(g)})}}
   u.es=EVO_SCALE[sg];u.evo=sg}
-function evoAnim(o,dt,t){const u=o.userData;if(u.ring)u.ring.rotation.z+=dt*1.8;if(u.spark)u.spark.forEach(sp=>{const v=Math.max(0,Math.sin(t*3+sp.userData.ph));sp.material.opacity=v;sp.scale.setScalar(.15+.3*v)});
-  if(u.aura)u.aura.forEach((st,j)=>{const an=t*1.2+j/5*Math.PI*2;st.position.set(u.auraC.x+Math.cos(an)*u.auraR,u.auraC.y+Math.sin(t*2+j)*.4,u.auraC.z+Math.sin(an)*u.auraR);st.material.color.setHSL((j/5+t*.15)%1,1,.65)});const hh=(t*.06)%1;COSMIC.color.setHSL(hh,.7,.55);COSMIC.emissive.setHSL((hh+.08)%1,.9,.14)}
+function evoAnim(o,dt,t){const u=o.userData;if(u.flames)u.flames.forEach((f,j)=>{const s=.8+Math.sin(t*30+j*2)*.15+Math.random()*.15;f.scale.set(1,s,1)});
+  if(u.beacon)u.beacon.rotation.y+=dt*4;GALAXY_TEX.offset.x=(t*.02)%1}
 // ---------- rides ----------
 const RIDES={};
 const wheel=(g,x,y,z,r=.32,w=.28)=>{const wg=new T.Group();wg.position.set(x,y,z);g.add(wg);const t=new T.Mesh(new T.CylinderGeometry(r,r,w,18),STD(0x2a2a2e,{roughness:.7}));t.rotation.z=Math.PI/2;t.castShadow=true;wg.add(t);
