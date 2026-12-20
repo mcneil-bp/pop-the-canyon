@@ -39,6 +39,7 @@ const busy=()=>{HY.last=performance.now()/1000};
 function hypeTick(dt){const idle=performance.now()/1000-HY.last;if(idle<.5)HY.v=Math.min(1,HY.v+dt/6);else if(idle>1.5)HY.v=Math.max(0,HY.v-dt/4);if(HY.v>=1){HY.streak=(HY.streak||0)+dt;if(HY.streak>ST.hypeBest)ST.hypeBest=HY.streak;if(!HY.wasMax)ST.maxHype++;HY.wasMax=1}else{HY.streak=0;HY.wasMax=0}}
 const price=(a=curA)=>val('price',a)*PM()*pjMul(a,'price');
 const evoStage=n=>BASE.evoAt.filter(x=>n>=x).length;
+const evoX=sg=>{const v=Math.pow(BASE.evoMul,sg);return v<10?+v.toFixed(2)+'':v.toFixed(1)};
 const helperRate=(a,i)=>BASE.help[i].r*AREAS[a].vm*Math.pow(2,S.areas[a].hu[i])*Math.pow(BASE.evoMul,evoStage(S.areas[a].own[i]))*(1+.15*perk('union'))*pjMul(a,'help');
 const autoRate=(a=curA)=>S.areas[a].own.reduce((s,n,i)=>s+n*helperRate(a,i),0)*hypeMul(a);
 const upCost=(k,a=curA)=>BASE[k].cost[S.areas[a].L[k]+1]*AREAS[a].cm*(k==='pop'&&AREAS[a].toolK?AREAS[a].toolK:1);
@@ -176,7 +177,7 @@ function drawShop(){document.querySelectorAll('[data-tab]').forEach(b=>b.setAttr
   if(shopTab==='tools')h=`<div class="items">${upItem('pop')}</div><p class="muted">Each tool pops faster and reaches farther over the canyon.</p>`;
   if(shopTab==='harvest')h=`<div class="items">${['kpc','rad','bag','boots'].map(upItem).join('')}</div>`;
   if(shopTab==='flavors')h=`<div class="items">${upItem('price')}</div><p class="muted">Fancier flavors pay more for every piece you or your helpers pop.</p>`;
-  if(shopTab==='helpers'){h='<div class="items">';A.helpers.forEach(([n,d],i)=>{const c=helpCost(i);const sg=evoStage(st.own[i]),nx=BASE.evoAt[sg];h+=`<button class="it" data-help="${i}" data-c="${c}"><b>${sg?BASE.evoNames[sg-1]+' ':''}${esc(n)}<span class="own">${st.own[i]}</span></b><small>${esc(d)} · ${fmt(helperRate(a,i))} popcorn a second each${nx?` · evolves into <em>${BASE.evoNames[sg]}</em> at ${nx}`:' · fully evolved!'}</small><span class="pr">${money$(c)}</span></button>`;
+  if(shopTab==='helpers'){h='<div class="items">';A.helpers.forEach(([n,d],i)=>{const c=helpCost(i);const sg=evoStage(st.own[i]),nx=BASE.evoAt[sg];h+=`<button class="it" data-help="${i}" data-c="${c}"><b>${sg?BASE.evoNames[sg-1]+' ':''}${esc(n)}<span class="own">${st.own[i]}</span></b><small>${esc(d)} · ${fmt(helperRate(a,i))} popcorn a second each</small><small class="evo">${sg?`${BASE.evoNames[sg-1]} ×${evoX(sg)}`:'Base ×1'}${nx?` · next: <em>${BASE.evoNames[sg]} ×${evoX(sg+1)}</em> at ${nx} owned (${nx-st.own[i]} to go)`:' · fully evolved!'}</small><span class="pr">${money$(c)}</span></button>`;
       const u=st.hu[i];if(u<3){const need=BASE.hupAt[u];if(st.own[i]>=need){const hc=hupCost(i);h+=`<button class="it up" data-hup="${i}" data-c="${hc}"><b>${esc(n)}: ${BASE.hupNames[u]}</b><small>Doubles what every ${esc(n.toLowerCase())} makes</small><span class="pr">${money$(hc)}</span></button>`}
         else h+=`<div class="it max"><b>${esc(n)}: ${BASE.hupNames[u]}</b><small>Unlocks when you own ${need}</small></div>`}});h+='</div><p class="muted">Helpers only work while you are playing.</p>'}
   if(shopTab==='projects'){const P=A.projects;h='<div class="items">';P.forEach(([n,d,c],i)=>{const cc=c*1;if(i<st.pj)h+=`<div class="it max"><b>${esc(n)}</b><small>${esc(d)}</small><span class="pr">Built ✓</span></div>`;
