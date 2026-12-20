@@ -234,24 +234,32 @@ MK.trex=()=>{const g=new T.Group(),m=part(g);
   const body=new T.Group();body.position.y=2.2;g.add(body);const bm=part(body);
   bm(new T.SphereGeometry(1,20,16),skin,0,0,0).scale.set(1.05,1.1,1.6);bm(new T.SphereGeometry(.8,16,12),belly,0,-.35,-.45).scale.set(.95,.85,1.15);
   for(let i=0;i<6;i++)bm(new T.ConeGeometry(.16,.4,6),dark,0,1.02-i*.02,-.9+i*.42).scale.set(.6,1,1.2);// back ridges
-  for(let i=0;i<4;i++)bm(new T.BoxGeometry(.06,.5,.18),dark,(i%2?1:-1)*.98,.15,-.5+i*.38,0,0,(i%2?-1:1)*.2);// stripes
+  for(let i=0;i<5;i++)bm(new T.SphereGeometry(.5,12,8),dark,0,.62-i*.02,-.9+i*.45).scale.set(1.25,.28,.32);// darker bands across the back
   // neck + head with an opening jaw
-  bm(new T.CylinderGeometry(.55,.75,1.1,14),skin,0,.75,-1.35,-.8);
-  const head=new T.Group();head.position.set(0,1.25,-1.95);body.add(head);const hm=part(head);
-  hm(new T.BoxGeometry(.95,.7,1.4),skin,0,.05,-.45);hm(new T.SphereGeometry(.55,14,10),skin,0,.18,.05).scale.set(1,.9,1);
-  hm(new T.BoxGeometry(.98,.12,.5),dark,0,.42,-.05);// brow ridge
-  [-1,1].forEach(s=>{hm(new T.SphereGeometry(.12,10,8),eye,s*.4,.3,-.15);hm(new T.SphereGeometry(.06,8,6),dk,s*.45,.3,-.2);hm(new T.SphereGeometry(.05,6,5),dk,s*.2,.2,-1.13)});
-  for(let i=0;i<6;i++)[-1,1].forEach(s=>hm(new T.ConeGeometry(.05,.16,5),tooth,s*.4,-.36,-1.05+i*.18,Math.PI));
-  const jaw=new T.Group();jaw.position.set(0,-.28,.15);head.add(jaw);const jm=part(jaw);jm(new T.BoxGeometry(.85,.22,1.25),skin,0,-.08,-.6);jm(new T.BoxGeometry(.75,.06,1.1),STD(0xc84a4a,{roughness:.6}),0,.04,-.6);
-  for(let i=0;i<5;i++)[-1,1].forEach(s=>jm(new T.ConeGeometry(.045,.14,5),tooth,s*.34,.1,-1.05+i*.2));
+  bm(new T.CylinderGeometry(.5,.78,1.2,18),skin,0,.78,-1.4,-.75);bm(new T.SphereGeometry(.55,16,12),skin,0,1.15,-1.8);
+  const head=new T.Group();head.position.set(0,1.3,-1.95);body.add(head);const hm=part(head);
+  // rounded skull + long tapered snout
+  hm(new T.SphereGeometry(.62,22,16),skin,0,.18,.05).scale.set(1,.88,1.08);
+  hm(new T.SphereGeometry(.5,18,14),skin,0,.06,-.7).scale.set(.82,.72,1.35);hm(new T.SphereGeometry(.34,14,10),skin,0,.06,-1.25).scale.set(1,.85,.9);// deep rounded snout
+  hm(new T.SphereGeometry(.42,16,12),dark,0,.42,-.42).scale.set(.7,.25,1.5);// ridge along the top
+  [-1,1].forEach(s=>{hm(new T.SphereGeometry(.17,12,10),dark,s*.36,.48,-.02).scale.set(1,.55,1.5);// brow
+    hm(new T.SphereGeometry(.14,14,12),eye,s*.42,.3,-.06);hm(new T.BoxGeometry(.03,.16,.06),dk,s*.53,.3,-.1);hm(new T.SphereGeometry(.03,6,5),STD(0xffffff),s*.53,.35,-.14);// eye with slit pupil
+    hm(new T.SphereGeometry(.06,8,6),dk,s*.13,.22,-1.5);// nostril
+    hm(new T.SphereGeometry(.22,12,10),skin,s*.42,-.05,-.2).scale.set(.7,.8,1.2);// cheek
+    for(let i=0;i<7;i++)hm(new T.ConeGeometry(.045,.17,6),tooth,s*(.36-i*.03),-.24,-.4-i*.15,Math.PI)});
+  // lower jaw: rounded, with a red mouth and teeth
+  head.scale.setScalar(1.22);const jaw=new T.Group();jaw.position.set(0,-.24,.12);head.add(jaw);const jm=part(jaw);
+  jm(new T.SphereGeometry(.5,16,12),skin,0,-.1,-.72).scale.set(.75,.32,1.55);jm(new T.SphereGeometry(.45,14,10),belly,0,-.17,-.6).scale.set(.68,.22,1.45);
+  jm(new T.SphereGeometry(.42,14,10),STD(0xc84a4a,{roughness:.6}),0,.0,-.72).scale.set(.62,.12,1.35);jm(new T.SphereGeometry(.16,10,8),STD(0xe07070,{roughness:.6}),0,.04,-.55).scale.set(1,.4,1.8);// tongue
+  for(let i=0;i<6;i++)[-1,1].forEach(s=>jm(new T.ConeGeometry(.04,.14,5),tooth,s*(.3-i*.022),.07,-.45-i*.17));
   // tiny arms
   [-1,1].forEach(s=>{const a=bm(new T.CylinderGeometry(.08,.1,.55,8),skin,s*.62,-.05,-1.15,-.9,0,s*.3);bm(new T.ConeGeometry(.05,.14,5),claw,s*.66,-.32,-1.42,-2.2)});
   // tail
   const tail=new T.Group();tail.position.set(0,.1,1.45);body.add(tail);const tm=part(tail);tm(new T.ConeGeometry(.7,3.2,14),skin,0,.0,1.5,Math.PI/2+.12);for(let i=0;i<4;i++)tm(new T.ConeGeometry(.12,.3,6),dark,0,.55-i*.12,.3+i*.6);
   // legs on hip pivots
   const legs=[-1,1].map(s=>{const L=new T.Group();L.position.set(s*.72,1.95,.25);g.add(L);const lm=part(L);
-    lm(new T.SphereGeometry(.55,14,10),skin,0,-.15,0).scale.set(.85,1.2,1.1);lm(new T.CylinderGeometry(.28,.22,1.25,10),skin,0,-1.05,.15,.25);
-    lm(new T.BoxGeometry(.6,.22,.85),skin,0,-1.82,-.15);for(let c=-1;c<=1;c++)lm(new T.ConeGeometry(.08,.25,5),claw,c*.18,-1.85,-.62,-Math.PI/2);return L});
+    lm(new T.SphereGeometry(.62,16,12),skin,0,-.25,0).scale.set(.85,1.35,1.2);lm(new T.CylinderGeometry(.34,.26,1.2,14),skin,0,-1.05,.18,.25);
+    lm(new T.SphereGeometry(.38,14,10),skin,0,-1.8,-.18).scale.set(.9,.4,1.3);for(let c=-1;c<=1;c++)lm(new T.ConeGeometry(.08,.25,5),claw,c*.18,-1.85,-.62,-Math.PI/2);return L});
   // speech bubble shown when hungry
   const bc=document.createElement('canvas');bc.width=256;bc.height=128;const x=bc.getContext('2d');x.fillStyle='#fff8e0';x.strokeStyle='#4a2a12';x.lineWidth=8;
   x.beginPath();x.roundRect?x.roundRect(8,8,240,92,30):x.rect(8,8,240,92);x.fill();x.stroke();x.beginPath();x.moveTo(110,98);x.lineTo(128,124);x.lineTo(146,98);x.fill();x.stroke();
