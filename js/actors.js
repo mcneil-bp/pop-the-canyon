@@ -205,12 +205,14 @@ function evoDecorate(o,sg){const u=o.userData;if(u.evo===sg)return;
   if(!u.bb){const p=o.position.clone(),r=o.rotation.clone(),s=o.scale.clone();o.position.set(0,0,0);o.rotation.set(0,0,0);o.scale.set(1,1,1);o.updateMatrixWorld(true);
     u.bb=new T.Box3().setFromObject(o);let best=null;const vol=new Map(),meshes=[];o.traverse(m=>{if(m.isMesh&&!m.userData.evoPart){const bx=new T.Box3().setFromObject(m),sz=bx.getSize(new T.Vector3()),v=evoArea(m);meshes.push({m,v,bx});vol.set(m.material,(vol.get(m.material)||0)+v);if(sz.x+sz.z>.3&&(!best||bx.max.y>best.max.y))best=bx}});if(!best)best=u.bb;
     const c=best.getCenter(new T.Vector3());u.topP=new T.Vector3(c.x,best.max.y,c.z);
+    // long-bodied creatures (dinos) wear their hat on the head: the highest sizeable part in the front third
+    {const L=u.bb.min.z+(u.bb.max.z-u.bb.min.z)*.38;let hb=null;meshes.forEach(e=>{const bs=e.bx.getSize(new T.Vector3()),cz=(e.bx.min.z+e.bx.max.z)/2;if(cz<L&&bs.x+bs.z>.3&&bs.x>.12&&(!hb||e.bx.max.y>hb.max.y))hb=e.bx});u.headTop=hb?new T.Vector3((hb.min.x+hb.max.x)/2,hb.max.y,(hb.min.z+hb.max.z)/2):null}
     // the main colour (most volume) becomes the skin; other colours are trim
     let dom=null,dv=-1;vol.forEach((v,m)=>{if(!m.color||m.transparent||!m.isMeshStandardMaterial)return;if(v>dv){dv=v;dom=m}});u.dom=dom;
-    let torso=null;meshes.forEach(e=>{e.m.userData.rank=e.m.material===dom?'skin':(e.bx.getSize(new T.Vector3()).length()<.2?'tiny':'trim');if(e.m.material===dom&&(!torso||e.v>torso.v))torso=e});
-    const tb=torso?torso.bx:u.bb,ts=tb.getSize(new T.Vector3());u.flat=ts.z>ts.y*1.15;u.packK=Math.max(ts.x,ts.y,ts.z);
+    let torso=null;meshes.forEach(e=>{e.m.userData.rank=e.m.material===dom?'skin':(e.bx.getSize(new T.Vector3()).length()<.2?'tiny':'trim');const bs=e.bx.getSize(new T.Vector3()),dims=[bs.x,bs.y,bs.z].sort((x,y)=>x-y);e.vol=bs.x*bs.y*bs.z;if(e.m.material===dom&&dims[0]>dims[2]*.2&&(!torso||e.vol>torso.vol))torso=e});
+    const tb=torso?torso.bx:u.bb,ts=tb.getSize(new T.Vector3());u.flat=ts.z>ts.y*1.15;u.packK=[ts.x,ts.y,ts.z].sort((x,y)=>x-y)[1];
     // upright bodies wear the jetpack on the back; long horizontal bodies (dinos) wear it like a saddle on top
-    u.backP=u.flat?new T.Vector3((tb.min.x+tb.max.x)/2,tb.max.y-ts.y*.08,(tb.min.z+tb.max.z)/2+ts.z*.1):new T.Vector3((tb.min.x+tb.max.x)/2,(tb.min.y+tb.max.y)/2+ts.y*.12,tb.max.z);
+    u.backP=u.flat?new T.Vector3((tb.min.x+tb.max.x)/2,tb.max.y-ts.y*.08,(tb.min.z+tb.max.z)/2):new T.Vector3((tb.min.x+tb.max.x)/2,(tb.min.y+tb.max.y)/2+ts.y*.12,tb.max.z);
     o.position.copy(p);o.rotation.copy(r);o.scale.copy(s);o.updateMatrixWorld(true)}
   o.traverse(m=>{if(!m.isMesh||m.userData.evoPart)return;if(!m.userData.m0)m.userData.m0=m.material;const m0=m.userData.m0,rk=m.userData.rank;
     const lum=m0.color?m0.color.r*.3+m0.color.g*.59+m0.color.b*.11:0;
@@ -222,12 +224,12 @@ function evoDecorate(o,sg){const u=o.userData;if(u.evo===sg)return;
         if(sg>=4){const gem=new T.Mesh(new T.OctahedronGeometry(.1,0),EVO_GEM);gem.position.set(0,.06,-.33);g.add(gem)}g.position.y=.06}
       else{const hat=new T.Mesh(new T.SphereGeometry(.3,16,10,0,Math.PI*2,0,Math.PI/2),STD(0xffc21a,{roughness:.35}));const brim=new T.Mesh(new T.CylinderGeometry(.38,.38,.04,18),STD(0xffc21a,{roughness:.35}));
         const ridge=new T.Mesh(new T.BoxGeometry(.07,.08,.56),STD(0xf0a800,{roughness:.35}));ridge.position.y=.27;g.add(hat,brim,ridge);if(sg>=2){const gg=new T.Mesh(new T.TorusGeometry(.09,.03,8,14),STD(0x333a44,{metalness:.5,roughness:.3}));[-1,1].forEach(s=>{const l=gg.clone();l.position.set(s*.12,.1,-.28);g.add(l);const gl=new T.Mesh(new T.CircleGeometry(.08,14),new T.MeshStandardMaterial({color:0x8fe0ff,emissive:new T.Color(.1,.4,.6),roughness:.05}));gl.position.set(s*.12,.1,-.3);gl.rotation.y=Math.PI;g.add(gl)})}}
-      g.scale.setScalar(k*(sg>=3?.6:.75));g.position.add(new T.Vector3(tp.x,tp.y-.02*k,tp.z));add(g)}
+      const hp=u.flat&&u.headTop?u.headTop:tp;g.scale.setScalar(k*(sg>=3?.6:.75)*(u.flat?.7:1));g.position.add(new T.Vector3(hp.x,hp.y-.02*k,hp.z));add(g)}
     else{const g=new T.Group();const base=new T.Mesh(new T.CylinderGeometry(.16,.2,.1,12),sg>=3?EVO_GOLD:STD(0x333a44,{roughness:.4}));const dome=new T.Mesh(new T.SphereGeometry(.15,14,10,0,Math.PI*2,0,Math.PI/2),new T.MeshStandardMaterial({color:sg>=4?0x7af0ff:0xffa020,emissive:sg>=4?new T.Color(.3,1,1.6):new T.Color(1.4,.6,0),roughness:.2,transparent:true,opacity:.92}));dome.position.y=.05;g.add(base,dome);
       g.scale.setScalar(k*.8);g.position.set(tp.x,tp.y,tp.z);add(g);u.beacon=dome}}
   if(sg>=2){const packMat=sg>=3?EVO_GOLD:STD(0xd23a2a,{roughness:.35,metalness:.2}),pipeMat=sg>=3?EVO_GOLD:STD(0x9aa4b0,{roughness:.25,metalness:.7});
     if(creature){const g=new T.Group();const pack=new T.Mesh(new T.BoxGeometry(.5,.55,.24),packMat);g.add(pack);[-1,1].forEach(s=>{const c=new T.Mesh(new T.CylinderGeometry(.09,.11,.42,10),pipeMat);c.position.set(s*.17,-.12,.1);g.add(c);const f=flameMesh(sg>=4);f.position.set(s*.17,-.33,.1);g.add(f);u.flames.push(f)});
-      const pk=Math.min(k*.95,u.packK*.5);g.scale.setScalar(pk);g.position.copy(u.backP);if(u.flat){g.rotation.x=-Math.PI/2+.25;g.position.y+=.1*pk}else g.position.z+=.08*pk;add(g)}
+      const pk=Math.min(k*.7,u.packK*.75);g.scale.setScalar(pk);g.position.copy(u.backP);if(u.flat){g.rotation.x=-Math.PI/2+.25;g.position.y+=.1*pk}else g.position.z+=.08*pk;add(g)}
     else{[-1,1].forEach(s=>{const g=new T.Group();const p=new T.Mesh(new T.CylinderGeometry(.08,.1,.5,10),pipeMat);p.rotation.x=Math.PI/2;g.add(p);const f=flameMesh(sg>=4);f.rotation.x=-Math.PI/2;f.position.z=.25;g.add(f);u.flames.push(f);
       g.scale.setScalar(Math.max(1,k*1.1));g.position.set(cx+s*sz.x*.24,bb.min.y+sz.y*.32,bb.max.z+.15*k);add(g)})}}
   u.es=EVO_SCALE[sg];u.evo=sg}
