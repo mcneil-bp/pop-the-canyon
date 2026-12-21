@@ -368,15 +368,18 @@ function syncHelpers(){AREAS.forEach((A,a)=>{const st=S.areas[a],Z=AZ[a],px=APX[
 const EVO_SCALE=[1,1.08,1.16,1.25,1.36];
 // ---------- helper evolutions v2: physical upgrades instead of flags and rings ----------
 // Shiny: fresh glossy paint + gear on top (hard hat / beacon). Turbo: jetpack or exhaust with flame.
-// Golden: gold trim on the smaller parts + gold crown. Cosmic: galaxy skin on the body, glowing gem, blue flames.
+// Golden: gold crown, gold belt / pinstripe, gold-edged pack. Cosmic: galaxy trim with gold edges, glowing gem, blue flames.
+// The helper's own colours never change.
 const EVO_CREATURE=new Set(['raptor','ptero','trike','trex','monkey','toucan','elephant','brachio','penguin','yeti','robot']);
 const GALAXY_TEX=(()=>{const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');
   const gr=g.createLinearGradient(0,0,256,256);gr.addColorStop(0,'#120638');gr.addColorStop(.5,'#2a0c5a');gr.addColorStop(1,'#06184a');g.fillStyle=gr;g.fillRect(0,0,256,256);
   for(let i=0;i<6;i++){const x=Math.random()*256,y=Math.random()*256,r=40+Math.random()*60,rg=g.createRadialGradient(x,y,0,x,y,r);rg.addColorStop(0,i%2?'rgba(255,90,200,.35)':'rgba(80,200,255,.3)');rg.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=rg;g.fillRect(0,0,256,256)}
   for(let i=0;i<160;i++){const x=Math.random()*256,y=Math.random()*256,r=Math.random()<.15?3.2:1.6;g.fillStyle=`rgba(255,255,255,${.5+Math.random()*.5})`;g.beginPath();g.arc(x,y,r,0,7);g.fill()}
   const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(2,2);return t})();
-const EVO_GOLD=STD(0xf0b020,{roughness:.28,metalness:.55});EVO_GOLD.emissive=new T.Color(0x4a2600);
+const EVO_GOLD=STD(0xf0b020,{roughness:.28,metalness:.55,side:T.DoubleSide});EVO_GOLD.emissive=new T.Color(0x4a2600);
 const EVO_GALAXY=new T.MeshStandardMaterial({map:GALAXY_TEX,emissiveMap:GALAXY_TEX,emissive:new T.Color(.55,.55,.7),roughness:.3,metalness:.1});
+const EVO_GALAXY2=new T.MeshStandardMaterial({map:GALAXY_TEX,emissiveMap:GALAXY_TEX,emissive:new T.Color(1.1,1.1,1.4),roughness:.3,metalness:.1,side:T.DoubleSide});
+const EVO_PACK=STD(0xd23a2a,{roughness:.35,metalness:.2});
 const EVO_GEM=new T.MeshStandardMaterial({color:0x7af0ff,emissive:new T.Color(.2,.9,1.4),roughness:.1});
 const evoMats2=new Map();
 // surface area of a mesh in the helper's own space (decides which colour is the skin)
@@ -401,28 +404,38 @@ function evoDecorate(o,sg){const u=o.userData;if(u.evo===sg)return;
     // the main colour (most volume) becomes the skin; other colours are trim
     let dom=null,dv=-1;vol.forEach((v,m)=>{if(!m.color||m.transparent||!m.isMeshStandardMaterial)return;if(v>dv){dv=v;dom=m}});u.dom=dom;
     let torso=null;meshes.forEach(e=>{e.m.userData.rank=e.m.material===dom?'skin':(e.bx.getSize(new T.Vector3()).length()<.2?'tiny':'trim');const bs=e.bx.getSize(new T.Vector3()),dims=[bs.x,bs.y,bs.z].sort((x,y)=>x-y);e.vol=bs.x*bs.y*bs.z;if(e.m.material===dom&&dims[0]>dims[2]*.2&&(!torso||e.vol>torso.vol))torso=e});
-    const tb=torso?torso.bx:u.bb,ts=tb.getSize(new T.Vector3());u.flat=ts.z>ts.y*1.15;u.packK=[ts.x,ts.y,ts.z].sort((x,y)=>x-y)[1];
+    const tb=torso?torso.bx:u.bb,ts=tb.getSize(new T.Vector3());u.tb=tb.clone();u.flat=ts.z>ts.y*1.15;u.packK=[ts.x,ts.y,ts.z].sort((x,y)=>x-y)[1];
     // upright bodies wear the jetpack on the back; long horizontal bodies (dinos) wear it like a saddle on top
     u.backP=u.flat?new T.Vector3((tb.min.x+tb.max.x)/2,tb.max.y-ts.y*.08,(tb.min.z+tb.max.z)/2):new T.Vector3((tb.min.x+tb.max.x)/2,(tb.min.y+tb.max.y)/2+ts.y*.12,tb.max.z);
     o.position.copy(p);o.rotation.copy(r);o.scale.copy(s);o.updateMatrixWorld(true)}
-  o.traverse(m=>{if(!m.isMesh||m.userData.evoPart)return;if(!m.userData.m0)m.userData.m0=m.material;const m0=m.userData.m0,rk=m.userData.rank;
-    const lum=m0.color?m0.color.r*.3+m0.color.g*.59+m0.color.b*.11:0;
-    if(sg>=4&&rk==='skin')m.material=EVO_GALAXY;else if(sg>=3&&rk==='skin')m.material=evoPaint(m0,3);else if(sg>=3&&rk==='trim'&&lum>.05&&!m0.transparent)m.material=EVO_GOLD;else if(sg>=1)m.material=evoPaint(m0,sg);else m.material=m0});
+  // the helper keeps its own colours and design at every stage; evolutions only add gear and trim on top
+  o.traverse(m=>{if(!m.isMesh||m.userData.evoPart)return;if(!m.userData.m0)m.userData.m0=m.material;m.material=m.userData.m0});
   const bb=u.bb,sz=bb.getSize(new T.Vector3()),k=Math.max(.5,Math.min(2.4,Math.max(sz.x,sz.y,sz.z)/2.4)),cx=(bb.min.x+bb.max.x)/2,cy=(bb.min.y+bb.max.y)/2;
   const add=m=>{m.userData.evoPart=true;o.add(m);return m};const tp=u.topP;
   if(sg>=1){if(creature){const g=new T.Group();
-      if(sg>=3){const band=new T.Mesh(new T.CylinderGeometry(.3,.32,.16,16,1,true),EVO_GOLD);band.material.side=T.DoubleSide;g.add(band);for(let j=0;j<5;j++){const an=j/5*Math.PI*2;const sp=new T.Mesh(new T.ConeGeometry(.08,.24,5),EVO_GOLD);sp.position.set(Math.cos(an)*.29,.18,Math.sin(an)*.29);g.add(sp);const b=new T.Mesh(new T.SphereGeometry(.04,8,6),EVO_GOLD);b.position.set(Math.cos(an)*.29,.31,Math.sin(an)*.29);g.add(b)}
+      if(sg>=3){const band=new T.Mesh(new T.CylinderGeometry(.3,.32,.16,16,1,true),sg>=4?EVO_GALAXY2:EVO_GOLD);band.material.side=T.DoubleSide;g.add(band);for(let j=0;j<5;j++){const an=j/5*Math.PI*2;const sp=new T.Mesh(new T.ConeGeometry(.08,.24,5),EVO_GOLD);sp.position.set(Math.cos(an)*.29,.18,Math.sin(an)*.29);g.add(sp);const b=new T.Mesh(new T.SphereGeometry(.04,8,6),EVO_GOLD);b.position.set(Math.cos(an)*.29,.31,Math.sin(an)*.29);g.add(b)}
         if(sg>=4){const gem=new T.Mesh(new T.OctahedronGeometry(.1,0),EVO_GEM);gem.position.set(0,.06,-.33);g.add(gem)}g.position.y=.06}
       else{const hat=new T.Mesh(new T.SphereGeometry(.3,16,10,0,Math.PI*2,0,Math.PI/2),STD(0xffc21a,{roughness:.35}));const brim=new T.Mesh(new T.CylinderGeometry(.38,.38,.04,18),STD(0xffc21a,{roughness:.35}));
         const ridge=new T.Mesh(new T.BoxGeometry(.07,.08,.56),STD(0xf0a800,{roughness:.35}));ridge.position.y=.27;g.add(hat,brim,ridge);if(sg>=2){const gg=new T.Mesh(new T.TorusGeometry(.09,.03,8,14),STD(0x333a44,{metalness:.5,roughness:.3}));[-1,1].forEach(s=>{const l=gg.clone();l.position.set(s*.12,.1,-.28);g.add(l);const gl=new T.Mesh(new T.CircleGeometry(.08,14),new T.MeshStandardMaterial({color:0x8fe0ff,emissive:new T.Color(.1,.4,.6),roughness:.05}));gl.position.set(s*.12,.1,-.3);gl.rotation.y=Math.PI;g.add(gl)})}}
       const hp=u.flat&&u.headTop?u.headTop:tp;g.scale.setScalar(k*(sg>=3?.6:.75)*(u.flat?.7:1));g.position.add(new T.Vector3(hp.x,hp.y-.02*k,hp.z));add(g)}
     else{const g=new T.Group();const base=new T.Mesh(new T.CylinderGeometry(.16,.2,.1,12),sg>=3?EVO_GOLD:STD(0x333a44,{roughness:.4}));const dome=new T.Mesh(new T.SphereGeometry(.15,14,10,0,Math.PI*2,0,Math.PI/2),new T.MeshStandardMaterial({color:sg>=4?0x7af0ff:0xffa020,emissive:sg>=4?new T.Color(.3,1,1.6):new T.Color(1.4,.6,0),roughness:.2,transparent:true,opacity:.92}));dome.position.y=.05;g.add(base,dome);
       g.scale.setScalar(k*.8);g.position.set(tp.x,tp.y,tp.z);add(g);u.beacon=dome}}
-  if(sg>=2){const packMat=sg>=3?EVO_GOLD:STD(0xd23a2a,{roughness:.35,metalness:.2}),pipeMat=sg>=3?EVO_GOLD:STD(0x9aa4b0,{roughness:.25,metalness:.7});
-    if(creature){const g=new T.Group();const pack=new T.Mesh(new T.BoxGeometry(.5,.55,.24),packMat);g.add(pack);[-1,1].forEach(s=>{const c=new T.Mesh(new T.CylinderGeometry(.09,.11,.42,10),pipeMat);c.position.set(s*.17,-.12,.1);g.add(c);const f=flameMesh(sg>=4);f.position.set(s*.17,-.33,.1);g.add(f);u.flames.push(f)});
+  if(sg>=2){const packMat=sg>=4?EVO_GALAXY2:EVO_PACK,pipeMat=sg>=3?EVO_GOLD:STD(0x9aa4b0,{roughness:.25,metalness:.7});
+    if(creature){const g=new T.Group();const pack=new T.Mesh(new T.BoxGeometry(.5,.55,.24),packMat);g.add(pack);if(sg>=3){[-.29,.29].forEach(y=>{const e=new T.Mesh(new T.BoxGeometry(.54,.06,.28),EVO_GOLD);e.position.y=y;g.add(e)})}[-1,1].forEach(s=>{const c=new T.Mesh(new T.CylinderGeometry(.09,.11,.42,10),pipeMat);c.position.set(s*.17,-.12,.1);g.add(c);const f=flameMesh(sg>=4);f.position.set(s*.17,-.33,.1);g.add(f);u.flames.push(f)});
       const pk=Math.min(k*.7,u.packK*.75);g.scale.setScalar(pk);g.position.copy(u.backP);if(u.flat){g.rotation.x=-Math.PI/2+.25;g.position.y+=.1*pk}else g.position.z+=.08*pk;add(g)}
     else{[-1,1].forEach(s=>{const g=new T.Group();const p=new T.Mesh(new T.CylinderGeometry(.08,.1,.5,10),pipeMat);p.rotation.x=Math.PI/2;g.add(p);const f=flameMesh(sg>=4);f.rotation.x=-Math.PI/2;f.position.z=.25;g.add(f);u.flames.push(f);
       g.scale.setScalar(Math.max(1,k*1.1));g.position.set(cx+s*sz.x*.24,bb.min.y+sz.y*.32,bb.max.z+.15*k);add(g)})}}
+  // Golden and Cosmic: a trim stripe around the body (a belt on creatures, a pinstripe frame on machines), over the original paint
+  if(sg>=3&&u.tb){const tb=u.tb,ts=tb.getSize(new T.Vector3()),c=tb.getCenter(new T.Vector3()),mat=sg>=4?EVO_GALAXY2:EVO_GOLD,g=new T.Group();g.userData.evoPart=true;
+    if(creature){const ring=(rx,ry,h,m)=>{const b=new T.Mesh(new T.CylinderGeometry(1,1,h,28,1,true),m);b.scale.set(rx,1,ry);return b};
+      const w=u.flat?Math.max(ts.y,ts.x)*.12:ts.y*.1,ax=ts.x/2*1.06,az=(u.flat?ts.y:ts.z)/2*1.06;g.add(ring(ax,az,w,mat));
+      if(sg>=4){[-1,1].forEach(e=>{const r=ring(ax*1.02,az*1.02,w*.22,EVO_GOLD);r.position.y=e*w*.5;g.add(r)});const gem=new T.Mesh(new T.OctahedronGeometry(Math.min(ax,az)*.18,0),EVO_GEM);gem.position.z=-az*1.05;g.add(gem)}
+      if(u.flat){g.rotation.x=Math.PI/2;g.position.set(c.x,c.y,c.z-ts.z*.08)}else g.position.set(c.x,tb.min.y+ts.y*.4,c.z)}
+    else{const t=Math.max(.05,Math.min(ts.x,ts.z)*.035),h=Math.max(.07,ts.y*.07),y=tb.min.y+ts.y*.55;
+      [[ts.x+t*2,0,ts.z/2+t/2],[ts.x+t*2,0,-ts.z/2-t/2]].forEach(([w,x,z])=>{const b=new T.Mesh(new T.BoxGeometry(w,h,t),mat);b.position.set(c.x,y,c.z+z);g.add(b)});
+      [ts.x/2+t/2,-ts.x/2-t/2].forEach(x=>{const b=new T.Mesh(new T.BoxGeometry(t,h,ts.z),mat);b.position.set(c.x+x,y,c.z);g.add(b)});
+      if(sg>=4)g.children.slice().forEach(b=>{const e=new T.Mesh(b.geometry,EVO_GOLD);e.scale.set(1.01,.25,1.01);e.position.copy(b.position);e.position.y+=h*.5;g.add(e)})}
+    g.traverse(m=>{if(m.isMesh)m.castShadow=false});o.add(g)}
   u.es=EVO_SCALE[sg];u.evo=sg}
 function evoAnim(o,dt,t){const u=o.userData;if(u.flames)u.flames.forEach((f,j)=>{const s=.8+Math.sin(t*30+j*2)*.15+Math.random()*.15;f.scale.set(1,s,1)});
   if(u.beacon)u.beacon.rotation.y+=dt*4;GALAXY_TEX.offset.x=(t*.02)%1}
