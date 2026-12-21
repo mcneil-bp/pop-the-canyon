@@ -87,7 +87,7 @@ const hovering=()=>{const r=rideType();return r==='hover'||r==='rocket'};
 function legal(x,z){const p=W2P(x,z),s=p.s,d=p.d;if(s<0)return false;const a=areaAtS(s);if(a>=AREAS.length||a>S.unlocked)return false;
   // Jungle Falls: the rope bridge, and the temple side of the canyon it leads to
   if(AREAS[a].jungle){if(bridgeY(x,z)!==null)return true;if(d<=-(RIM-.1)&&d>=-(RIM+30)&&s>S_MID[a]-40&&s<S_MID[a]+44)return true}
-  if(d<(hovering()?-RIM-14:RIM-.1)||d>RIM+56)return false;if(s>SB[S.unlocked+1]-5)return false;
+  if(d<(hovering()?-RIM-14:RIM-.1)||d>BR+4)return false;if(s>SB[S.unlocked+1]-5)return false;
   for(const s of STANDS)if(Math.hypot(x-s.pos.x,z-s.pos.z)<2.6)return false;
   // the fences between areas: only the gate by the rim lets you through
   if(z>BZ&&Math.abs(Math.abs(x-cx(z))-Math.abs(cx2(z)-x))<3.2)return false;// the fence down the middle of the mesa
@@ -434,16 +434,16 @@ function animHelpers(dt,live){
       if(here&&Math.random()<dt*22)spawnPop(tmp.copy(o.position).add(new T.Vector3((Math.random()-.5)*6,-5.5,(Math.random()-.5)*2)),new T.Vector3((Math.random()-.5)*2,-1,(Math.random()-.5)*2),1.3)}
     // ---- Frozen Night (bend): positions come from the canyon path ----
     if(AREAS[a].night){const sm=S_MID[a],s0=SB[a],s1=SB[a+1];
-      if(id==='penguin'){P2W(sm-24+k*4.2,RIM+1.7,RO);o.position.set(RO.x,hAt(RO.x,RO.z)+Math.abs(Math.sin(t*5+k))*.12,RO.z);o.rotation.y=Math.atan2(RO.nx,RO.nz);o.rotation.z=Math.sin(t*5+k)*.12;
+      if(id==='penguin'){P2W(sm-30*FSC+k*7,RIM+1.7,RO);o.position.set(RO.x,hAt(RO.x,RO.z)+Math.abs(Math.sin(t*5+k))*.12,RO.z);o.rotation.y=Math.atan2(RO.nx,RO.nz);o.rotation.z=Math.sin(t*5+k)*.12;
         u.flip.forEach((f,i)=>f.rotation.z=(i?-1:1)*(.3+Math.max(0,Math.sin(t*6+k*1.7))*.9));
-        u.t+=dt*Math.min(5,1+st.own[A_i(a,id)]/Math.max(1,h[id].length)*.3);if(u.t>1&&here){u.t=0;{const s=sm-24+k*4.2;spawnPop(tmp.set(RO.x-RO.nx*.6,o.position.y+1.4,RO.z-RO.nz*.6),lobTo(tmp,s+(Math.random()-.5)*4,RIM*(.15+Math.random()*.6),a,4+Math.random()*2),.8)}if(near)popSnd(.35)}}
-      if(id==='plow'){u.ph+=dt*.09;const s=sm+Math.sin(u.ph+k*1.7)*70,dir=Math.cos(u.ph+k*1.7);P2W(s,RIM+5+k*3.5,RO);o.position.set(RO.x,hAt(RO.x,RO.z),RO.z);
+        u.t+=dt*Math.min(5,1+st.own[A_i(a,id)]/Math.max(1,h[id].length)*.3);if(u.t>1&&here){u.t=0;{const s=sm-30*FSC+k*7;spawnPop(tmp.set(RO.x-RO.nx*.6,o.position.y+1.4,RO.z-RO.nz*.6),lobTo(tmp,s+(Math.random()-.5)*4,RIM*(.15+Math.random()*.6),a,4+Math.random()*2),.8)}if(near)popSnd(.35)}}
+      if(id==='plow'){u.ph+=dt*.09;const s=sm+Math.sin(u.ph+k*1.7)*62*FSC,dir=Math.cos(u.ph+k*1.7);P2W(s,RIM+25+k*5,RO);o.position.set(RO.x,hAt(RO.x,RO.z),RO.z);
         const ty=Math.atan2(-RO.nz,RO.nx)+(dir>0?Math.PI:0);let d=ty-o.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));o.rotation.y+=d*Math.min(1,dt*3);u.wheels.forEach(w=>w.rotation.x-=dt*3*Math.sign(dir));
         if(here&&Math.random()<dt*9)spawnPop(tmp.set(RO.x-RO.nx*2.5,o.position.y+2.4,RO.z-RO.nz*2.5),lobTo(tmp,s+(Math.random()-.5)*6,RIM*(-.2+Math.random()*.8),a,5+Math.random()*3),1)}
       if(id==='sled'){u.ph=(u.ph+dt*.035)%2;const lap=u.ph<1,q=lap?u.ph:2-u.ph,s=s0+8+(s1-s0-16)*q,dd=(lap?-9:9)+(k%3-1)*3;P2W(s,dd,RO);o.position.set(RO.x,LEVEL[a]+3.4+Math.sin(t*8+k)*.08,RO.z);
         o.rotation.y=Math.atan2(-RO.nz,RO.nx)+(lap?Math.PI:0);o.rotation.z=Math.sin(t*3+k)*.06;if(here&&Math.random()<dt*10)spawnPop(tmp.copy(o.position).add(new T.Vector3(0,.4,0)),new T.Vector3((Math.random()-.5)*2,2+Math.random()*2,(Math.random()-.5)*2),.9)}
       if(id==='yeti')yetiTick(o,u,k,a,st,h,dt,t,here,sm);
-      if(id==='combine'){u.ph+=dt*.06;const lane=k*10,q=(Math.sin(u.ph+k)+1)/2,x=APX[a]+18+lane,z=AZ[a]-12+q*26;o.position.set(x,hAt(x,z),z);const fwd=Math.cos(u.ph+k)>0;o.rotation.y=fwd?Math.PI:0;
+      if(id==='combine'){u.ph+=dt*.06;const cs=sm+Math.sin(u.ph+k*2.4)*44*FSC,fwd=Math.cos(u.ph+k*2.4)>0;P2W(cs,RIM+45+k*9,RO);const x=RO.x,z=RO.z;o.position.set(x,hAt(x,z),z);{const ty=Math.atan2(-RO.nz,RO.nx)+(fwd?Math.PI:0);let d=ty-o.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));o.rotation.y+=d*Math.min(1,dt*2)}
         u.reel.rotation.x+=dt*4;u.wheels.forEach(w=>w.rotation.x-=dt*2*(fwd?1:-1));o.updateMatrixWorld();const mo=tmp2.copy(u.mouth).applyMatrix4(o.matrixWorld);const cv=P2W(sm,0,{});
         if(here&&Math.random()<dt*10)spawnPop(mo,lobTo(mo,sm+(Math.random()-.5)*50,RIM*(Math.random()-.5)*1.2,a,13+Math.random()*4),1.2)}
       if(id==='aurora')auroraTick(o,u,k,a,st,h,dt,t,here,sm);
@@ -534,7 +534,7 @@ function trexTick(o,u,k,a,st,h,dt,t,here){
 const AUR_CH=10,AUP=new T.Vector3(0,1,0),AV=new T.Vector3(),AV2=new T.Vector3();
 function aurFx(r0,r1){const m=new T.Mesh(new T.CylinderGeometry(r0,r1,1,16,1,true),new T.MeshBasicMaterial({color:new T.Color(.4,2,1.3),transparent:true,opacity:0,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide,fog:false}));m.geometry.translate(0,.5,0);m.visible=false;scene.add(m);return m}
 function auroraTick(o,u,k,a,st,h,dt,t,here,sm){
-  const s=sm+(k-1)*42;P2W(s,RIM+11,RO);o.position.set(RO.x,hAt(RO.x,RO.z)-.3,RO.z);o.rotation.y=Math.atan2(RO.nx,RO.nz);u.tur.rotation.y=Math.sin(t*.25+k)*.22;
+  const s=sm+(k-1)*46*FSC;P2W(s,RIM+12,RO);o.position.set(RO.x,hAt(RO.x,RO.z)-.3,RO.z);o.rotation.y=Math.atan2(RO.nx,RO.nz);u.tur.rotation.y=Math.sin(t*.25+k)*.22;
   if(!u.beam){u.beam=aurFx(.35,.7);u.col=aurFx(3.2,2.2);u.c=k*.33}
   const near=here&&Math.hypot(P.pos.x-o.position.x,P.pos.z-o.position.z)<9;
   if(near&&!ST.aurTip){ST.aurTip=1;toast('You are supercharging the aurora cannon! Stay close for bigger blasts.')}
@@ -557,7 +557,7 @@ function yetiBurst(p,big){flash(p,big?7:4);popSnd(big?1:.5);for(let j=0;j<(big?4
 function yetiTick(o,u,k,a,st,h,dt,t,here,sm){
   if(!u.ball)u.ball=yetiBall();const B=u.ball;if(u.cyc===undefined)u.cyc=(k*7.3)%YPER;
   if(here&&!ST.yetiTip){ST.yetiTip=1;toast('Yetis roll popcorn snowballs. Run into one to kick it in. Wait until it is huge for a bigger bonus!')}
-  const lanes=[-76,60,-60,76],s=sm+lanes[k%4],D0=RIM+21,D1=RIM+1.3;u.cyc+=dt*(1+Math.min(1,st.own[A_i(a,'yeti')]/60));if(u.cyc>=YPER){u.cyc-=YPER;u.done=false;u.kick=null}
+  const lanes=[-76,60,-60,76],s=sm+lanes[k%4]*FSC,D0=RIM+21,D1=RIM+1.3;u.cyc+=dt*(1+Math.min(1,st.own[A_i(a,'yeti')]/60));if(u.cyc>=YPER){u.cyc-=YPER;u.done=false;u.kick=null}
   const q=u.cyc/YPER,arms=u.arms;
   if(q<YPUSH&&!u.kick){const f=q/YPUSH,d=D0-(D0-D1)*f,r=.55+2.05*f;P2W(s,d,RO);const gy=hAt(RO.x,RO.z);
     o.position.set(RO.x,gy+Math.abs(Math.sin(t*4+k))*.08,RO.z);o.rotation.y=Math.atan2(RO.nx,RO.nz);arms.forEach((m,i)=>m.rotation.x=-1.25+Math.sin(t*4+k+i*3)*.12);

@@ -24,7 +24,9 @@ const skyMat=new T.ShaderMaterial({side:T.BackSide,depthWrite:false,fog:false,
   uniforms:{top:{value:col(0x3d74c9)},mid:{value:col(0xffb070)},bot:{value:col(0xff8a55)},sun:{value:SUN_DIR},gamma:{value:0},glowK:{value:1},glowC:{value:new T.Color(1,.55,.25)}},
   vertexShader:'varying vec3 v;void main(){v=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
   fragmentShader:`uniform vec3 top,mid,bot,sun,glowC;uniform float gamma,glowK;varying vec3 v;void main(){float h=v.y;vec3 k=h>0.?mix(mid,top,pow(min(1.,h*1.7),.6)):mix(mid,bot,min(1.,-h*3.));float s=max(0.,dot(v,sun));k+=glowC*pow(s,8.)*.8*glowK+mix(vec3(.8,.85,1.),vec3(1.,.8,.5),glowK)*pow(s,90.)*2.5+vec3(1.,.95,.8)*smoothstep(.9985,.9992,s)*14.;if(gamma>.5)k=pow(k,vec3(1./2.2));gl_FragColor=vec4(k,1.);}`});
-scene.add(new T.Mesh(new T.SphereGeometry(800,48,24),skyMat));
+const SKYM=new T.Mesh(new T.SphereGeometry(800,48,24),skyMat);scene.add(SKYM);
+// the sky dome follows the camera so it is never clipped, however far across the map you are
+scene.onBeforeRender=(r,sc,c)=>{SKYM.position.copy(c.position);SKYM.updateMatrixWorld()};
 const hemi=new T.HemisphereLight(col(0xa9c4ff),col(0x8a4a30),.75);scene.add(hemi);
 const sunL=new T.DirectionalLight(col(0xffc890),3.0);sunL.castShadow=true;sunL.shadow.mapSize.set(1024,1024);
 {const s=sunL.shadow.camera;s.left=-26;s.right=26;s.top=26;s.bottom=-26;s.near=1;s.far=200}
@@ -72,7 +74,7 @@ const n2=(x,z)=>Math.sin(x*.21+z*.13)*.5+Math.sin(x*.07-z*.19)*.8+Math.sin(x*.5+
 const RIM=28,DEPTH=30,ZMIN=-188,ZMAX=60;
 // ---- the horseshoe: the canyon runs south (leg 1), turns in a U-bend around the mesa, and comes back north (leg 2).
 // Any point can be described by s (distance along the canyon) and d (distance from the centre line, + toward the mesa).
-const BZ=-188,BR=70,BX=cx(BZ)+BR,L1=ZMAX-BZ,LB=Math.PI*BR;
+const BZ=-188,BR=95,BX=cx(BZ)+BR,L1=ZMAX-BZ,LB=Math.PI*BR;
 const cx2=z=>BX+BR+8*Math.sin((z-BZ)*.03);
 const SB=[-1e9,122,L1,L1+LB,L1+LB+126,1e9];   // where each area starts along the canyon
 const PW={s:0,d:0};
@@ -89,9 +91,10 @@ function hAt(x,z){const d=cDist(x,z);if(d<7)return -.7+n2(x,z)*.12;const t=Math.
 const AZ=AREAS.map(a=>a.Z),APX=AREAS.map((a,i)=>a.PX!==undefined?a.PX:a.mir?cx2(a.Z)-RIM-1.2:cx(a.Z)+RIM+1.2);
 // areas on the far side of the horseshoe (leg 2) have the mesa to the WEST, so their field, stand and spawn are mirrored
 const MX=AREAS.map(a=>a.mir?-1:1),ax=(a,off)=>APX[a]+MX[a]*off;
+const FSC=LB/(Math.PI*70);   // how much bigger the Frozen bend is than it used to be (spreads its landmarks and helpers)
 const S_MID=AREAS.map((a,i)=>(Math.max(SB[i],-15)+Math.min(SB[i+1],L1+LB+400))/2);
 const inField=(a,x,z)=>{const u=(x-APX[a])*MX[a];return u>14&&u<35&&z>AZ[a]-15&&z<AZ[a]+15};
-{const G=new T.PlaneGeometry(350,410,230,270);G.rotateX(-Math.PI/2);G.translate(62,0,-127);
+{const G=new T.PlaneGeometry(400,455,250,285);G.rotateX(-Math.PI/2);G.translate(82,0,-145);
  const p=G.attributes.position,C=new Float32Array(p.count*3),c=new T.Color(),c2=new T.Color(),c3=new T.Color();
  const PAL=AREAS.map(a=>({b:a.bands.map(col),rA:col(a.rimA),rB:col(a.rimB),s:col(a.sand),f:col(a.floor),f2:a.field?col(a.field):null}));
  const c4=new T.Color(),c5=new T.Color();const dirt=col(0x8a6a3a);
@@ -340,43 +343,43 @@ function MKP(){const g=new T.Group(),blk=STD(0x22252e,{roughness:.5}),wht=STD(0x
 if(AREAS.length>2&&AREAS[2].night){const a=2,sm=S_MID[a],o={};const snowM=STD(0xf4f8ff,{roughness:.7}),snowM2=STD(0xe0ecfa,{roughness:.75}),dk=STD(0x2a2a3a,{roughness:.6});
  const at=(s,d,yOff)=>{P2W(s,d,o);return new T.Vector3(o.x,(yOff===undefined?hAt(o.x,o.z):yOff),o.z)};const face=(g)=>{g.rotation.y=Math.atan2(o.nx,o.nz)};
  // igloo village on the canyon floor
- [[-46,-4],[-40,5],[-33,-2],[-28,6]].forEach(([ds,dd],i)=>{const p=at(sm+ds,dd);const g=new T.Group();g.position.copy(p);g.position.y=-.6;g.rotation.y=i*1.3;scene.add(g);
+ [[-46,-4],[-40,5],[-33,-2],[-28,6]].forEach(([ds,dd],i)=>{const p=at(sm+ds*FSC,dd);const g=new T.Group();g.position.copy(p);g.position.y=-.6;g.rotation.y=i*1.3;scene.add(g);
    const dome=new T.Mesh(new T.SphereGeometry(2.4,20,12,0,6.283,0,Math.PI/2),snowM);dome.castShadow=dome.receiveShadow=true;g.add(dome);
    for(let r=1;r<4;r++){const ring=new T.Mesh(new T.TorusGeometry(2.4*Math.cos(r*.38),.04,6,30),snowM2);ring.rotation.x=Math.PI/2;ring.position.y=2.4*Math.sin(r*.38);g.add(ring)}
    const tun=new T.Mesh(new T.CylinderGeometry(.9,.9,1.6,14,1,false,0,Math.PI),snowM);tun.rotation.set(0,0,Math.PI/2);tun.rotation.order='ZYX';tun.position.set(0,0,2.4);tun.rotation.y=Math.PI/2;g.add(tun);
    const door=new T.Mesh(new T.CircleGeometry(.7,16,0,Math.PI),new T.MeshBasicMaterial({color:new T.Color(2.4,1.6,.6)}));door.position.set(0,0,3.21);g.add(door)});
  // yeti statue (waist deep at the third milestone)
- {const p=at(sm+30,8);const g=new T.Group();g.position.copy(p);g.position.y=-.6;face(g);g.rotation.y+=Math.PI;scene.add(g);const fur=STD(0xeef2ff,{roughness:.9}),face2=STD(0x8ab0d8,{roughness:.6});
+ {const p=at(sm+30*FSC,8);const g=new T.Group();g.position.copy(p);g.position.y=-.6;face(g);g.rotation.y+=Math.PI;scene.add(g);const fur=STD(0xeef2ff,{roughness:.9}),face2=STD(0x8ab0d8,{roughness:.6});
   const m=(geo,mat,x,y,z)=>{const q=new T.Mesh(geo,mat);q.position.set(x,y,z);q.castShadow=true;g.add(q);return q};
   m(new T.SphereGeometry(3.4,20,16),fur,0,6.4,0).scale.set(1,1.35,.85);[-1,1].forEach(s=>{m(new T.CylinderGeometry(1.1,1.3,4.4,12),fur,s*1.5,2.2,0);m(new T.CylinderGeometry(.9,1,5,12),fur,s*3.6,7,0).rotation.z=s*.5});
   m(new T.SphereGeometry(2.1,18,14),fur,0,11.6,0);m(new T.SphereGeometry(1.3,16,12),face2,0,11.4,-1.4).scale.set(1.1,.95,.6);[-1,1].forEach(s=>m(new T.SphereGeometry(.22,10,8),dk,s*.45,11.8,-2.05));
   m(new T.TorusGeometry(.4,.1,8,16,Math.PI),dk,0,10.9,-2.05).rotation.z=Math.PI}
  // ice-skating rink on an outer ledge, with skating penguins
- {const p=at(sm-8,-18.5);const g=new T.Group();g.position.copy(p);g.position.y=hAt(o.x,o.z)+.05;scene.add(g);
+ {const p=at(sm-8*FSC,-18.5);const g=new T.Group();g.position.copy(p);g.position.y=hAt(o.x,o.z)+.05;scene.add(g);
   const rink=new T.Mesh(new T.CircleGeometry(5.5,40),STD(0xbfe6ff,{roughness:.05,metalness:.3,emissive:col(0x2a5a8a),emissiveIntensity:.3}));rink.rotation.x=-Math.PI/2;g.add(rink);
   const rail=new T.Mesh(new T.TorusGeometry(5.6,.15,8,48),STD(0xe2362a,{roughness:.5}));rail.rotation.x=Math.PI/2;rail.position.y=.5;g.add(rail);
   for(let i=0;i<3;i++){const pg=MKP();pg.scale.setScalar(1.3);const an=i*2.1;pg.position.set(Math.cos(an)*3,0,Math.sin(an)*3);pg.rotation.y=-an;pg.userData.skate=an;g.add(pg)}RINK=g}
  // woolly mammoth frozen in an ice block, high on a wall ledge
- {const p=at(sm-22,-21);const g=new T.Group();g.position.copy(p);g.position.y=hAt(o.x,o.z)-.2;face(g);scene.add(g);
+ {const p=at(sm-22*FSC,-21);const g=new T.Group();g.position.copy(p);g.position.y=hAt(o.x,o.z)-.2;face(g);scene.add(g);
   const fur=STD(0x7a4a2a,{roughness:.9}),bone=STD(0xf2ead8,{roughness:.5});const m=(geo,mat,x,y,z)=>{const q=new T.Mesh(geo,mat);q.position.set(x,y,z);g.add(q);return q};
   m(new T.SphereGeometry(2.6,18,14),fur,0,3.6,0).scale.set(1.35,1,1);m(new T.SphereGeometry(1.5,16,12),fur,-3.2,4.4,0);[[-1.8,-1],[-1.8,1],[1.8,-1],[1.8,1]].forEach(([x,z])=>m(new T.CylinderGeometry(.6,.6,2.4,10),fur,x,1.2,z));
   [-1,1].forEach(s=>{const t=m(new T.TorusGeometry(1.2,.16,8,20,Math.PI*.9),bone,-4.1,3.4,s*.6);t.rotation.set(0,Math.PI/2,0)});m(new T.CylinderGeometry(.35,.15,2.4,10),fur,-4.4,2.9,0).rotation.z=.3;
   const ice=new T.Mesh(new T.BoxGeometry(10.5,7.5,6),ICEM);ice.position.y=3.6;ice.castShadow=true;g.add(ice)}
  // giant snowman on the canyon floor (the nose is the last thing above the popcorn)
- {const p=at(sm+52,2);const g=new T.Group();g.position.copy(p);g.position.y=-.6;face(g);g.rotation.y+=Math.PI;scene.add(g);const m=(geo,mat,x,y,z)=>{const q=new T.Mesh(geo,mat);q.position.set(x,y,z);q.castShadow=true;g.add(q);return q};
+ {const p=at(sm+52*FSC,2);const g=new T.Group();g.position.copy(p);g.position.y=-.6;face(g);g.rotation.y+=Math.PI;scene.add(g);const m=(geo,mat,x,y,z)=>{const q=new T.Mesh(geo,mat);q.position.set(x,y,z);q.castShadow=true;g.add(q);return q};
   m(new T.SphereGeometry(6.5,24,18),snowM,0,5.8,0);m(new T.SphereGeometry(4.8,22,16),snowM,0,15.6,0);m(new T.SphereGeometry(3.4,20,16),snowM,0,22.8,0);
   [-1,1].forEach(s=>m(new T.SphereGeometry(.38,10,8),dk,s*1.1,23.8,-3.05));m(new T.ConeGeometry(.55,3.6,12),STD(0xff7a1a,{roughness:.5}),0,23,-4.6).rotation.x=-Math.PI/2;
   for(let i=0;i<3;i++)m(new T.SphereGeometry(.5,10,8),dk,0,13.8+i*2.2,-4.4+Math.abs(i-1)*.2);m(new T.TorusGeometry(3.4,.7,10,26),STD(0xe2362a,{roughness:.6}),0,20,0).rotation.x=Math.PI/2;
   m(new T.CylinderGeometry(2.4,2.4,3.2,20),dk,0,27.4,0);m(new T.CylinderGeometry(3.6,3.6,.3,24),dk,0,25.9,0)}
  // frozen waterfall down the outer wall
- {const p=at(sm-58,-RIM+1.5);const g=new T.Group();g.position.set(p.x,0,p.z);face(g);scene.add(g);
+ {const p=at(sm-58*FSC,-RIM+1.5);const g=new T.Group();g.position.set(p.x,0,p.z);face(g);scene.add(g);
   const fall=new T.Mesh(new T.PlaneGeometry(9,31,10,16),new T.MeshStandardMaterial({color:col(0xcfeeff),roughness:.08,metalness:.2,transparent:true,opacity:.82,emissive:col(0x3a7ab8),emissiveIntensity:.45,side:T.DoubleSide}));
   const fp=fall.geometry.attributes.position;for(let i=0;i<fp.count;i++)fp.setZ(i,Math.sin(fp.getY(i)*.6+fp.getX(i))*.4);fall.geometry.computeVertexNormals();fall.position.set(0,14.8,.6);g.add(fall);
   for(let i=0;i<14;i++){const ic=new T.Mesh(new T.ConeGeometry(.3+Math.random()*.4,2+Math.random()*3,8),ICEM);ic.rotation.x=Math.PI;ic.position.set(-4.5+i*.7,29.5-Math.random(),1.2);g.add(ic)}}
  // snowy pines on the rims (instanced)
  {const tree=merge([tint(new T.CylinderGeometry(.25,.35,1.6,8).translate(0,.8,0),0x5a3a22),tint(new T.ConeGeometry(2.2,3.2,10).translate(0,2.6,0),0x2f6a4a),tint(new T.ConeGeometry(1.7,2.6,10).translate(0,4.1,0),0x3a7a52),tint(new T.ConeGeometry(1.1,2,10).translate(0,5.4,0),0x3f8a5a),
    tint(new T.ConeGeometry(1.25,.8,10).translate(0,5.9,0),0xf4f8ff),tint(new T.ConeGeometry(1.9,.7,10).translate(0,4.6,0),0xf4f8ff)]);
-  const n=110,im=new T.InstancedMesh(tree,STD(0xffffff,{vertexColors:true,roughness:.8}),n),d=new T.Object3D();let k=0;seed=314;
-  for(let t=0;t<2000&&k<n;t++){const s=SB[a]-10+rnd()*(SB[a+1]-SB[a]+20),dd=rnd()<.85?-(RIM+3+rnd()*30):RIM+22+rnd()*20;P2W(s,dd,o);if(inField(a,o.x,o.z)||Math.hypot(o.x-APX[a]-9,o.z-AZ[a]+7)<7||cDist(o.x,o.z)<RIM+2)continue;
+  const n=190,im=new T.InstancedMesh(tree,STD(0xffffff,{vertexColors:true,roughness:.8}),n),d=new T.Object3D();let k=0;seed=314;
+  for(let t=0;t<2000&&k<n;t++){const s=SB[a]-10+rnd()*(SB[a+1]-SB[a]+20),dd=-(RIM+3+rnd()*34);P2W(s,dd,o);if(inField(a,o.x,o.z)||Math.hypot(o.x-APX[a]-9,o.z-AZ[a]+7)<7||cDist(o.x,o.z)<RIM+2)continue;
     d.position.set(o.x,hAt(o.x,o.z)-.1,o.z);const sc=.8+rnd()*.9;d.scale.set(sc,sc*(.9+rnd()*.4),sc);d.rotation.y=rnd()*6;d.updateMatrix();im.setMatrixAt(k++,d.matrix)}im.count=k;im.castShadow=true;scene.add(im)}
 }

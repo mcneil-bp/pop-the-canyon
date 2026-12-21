@@ -574,10 +574,10 @@ const FENCES=[];
       pl.position.set(mx-tx/tl*.17*side,top-.75,mz-tz/tl*.17*side);pl.lookAt(pl.position.x-tx/tl*side,pl.position.y,pl.position.z-tz/tl*side);g.add(pl)});
     scene.add(g);FENCES.push({s,g})}})();
 // ================= JUNGLE FALLS: world =================
-var JUNGLE_OBJS=[];const BRIDGE={},TEMPLE={};
+var JUNGLE_OBJS=[];const BRIDGE={},TEMPLE={},BSAG=2.6;
 // the rope bridge is walkable: returns the plank height under (x,z), or null if you are not on it
 function bridgeY(x,z){if(BRIDGE.ax===undefined)return null;const dx=BRIDGE.bx-BRIDGE.ax,dz=BRIDGE.bz-BRIDGE.az,L2=dx*dx+dz*dz,t=((x-BRIDGE.ax)*dx+(z-BRIDGE.az)*dz)/L2;if(t<0||t>1)return null;
-  const lx=BRIDGE.ax+dx*t-x,lz=BRIDGE.az+dz*t-z;if(lx*lx+lz*lz>1.0)return null;return BRIDGE.ay+(BRIDGE.by-BRIDGE.ay)*t-Math.sin(t*Math.PI)*7+.06}let WATERU=null,JMIST=null;
+  const lx=BRIDGE.ax+dx*t-x,lz=BRIDGE.az+dz*t-z;if(lx*lx+lz*lz>1.7)return null;return BRIDGE.ay+(BRIDGE.by-BRIDGE.ay)*t-Math.sin(t*Math.PI)*BSAG+.13}let WATERU=null,JMIST=null;
 function jungleMood(j){JUNGLE_OBJS.forEach(o=>o.visible=j>.03);if(JMIST)JMIST.material.opacity=j*.3}
 function jungleTick(dt,px,py,pz){if(WATERU)WATERU.time.value=timeU.value;
   const sp=window.__jspray;if(sp&&JMIST&&JMIST.visible)sp.forEach(S_=>{const p=S_.pts.geometry.attributes.position;for(let i=0;i<S_.ph.length;i++){let q=(S_.ph[i]+=dt*.12);if(q>1)q=S_.ph[i]-=1;const e=(((i*.618)%1)-.5)*S_.w*1.3,out=q*7;p.setXYZ(i,S_.x+S_.tx*e+S_.nx*out,S_.y+1+q*12+Math.sin(i+q*6)*.5,S_.z+S_.tz*e+S_.nz*out)}p.needsUpdate=true;S_.pts.material.opacity=.5});
@@ -642,19 +642,68 @@ if(JA>=0){const a=JA,s0=SB[a],s1=SB[a+1],sm=S_MID[a],o={};seed=901;
     const rock=STD(0x5a6a5a,{roughness:.9,flatShading:true});for(let k=0;k<4;k++){const r=new T.Mesh(new T.DodecahedronGeometry(1.2+Math.random(),0),rock);r.position.set(bx+(Math.random()-.5)*w*1.2,top-.4,bz+(Math.random()-.5)*w*1.2);r.castShadow=true;scene.add(r)}});
   // --- temple ruins on the far plateau: stepped pyramid with a stairway, plus fallen columns
   {P2W(sm+18,-(RIM+20),o);const g=new T.Group(),y=hAt(o.x,o.z);g.position.set(o.x,y-.3,o.z);g.rotation.y=Math.atan2(-o.nx,-o.nz);scene.add(g);const m=part(g);TEMPLE.x=o.x;TEMPLE.z=o.z;TEMPLE.nx=o.nx;TEMPLE.nz=o.nz;
-   for(let i=0;i<5;i++){const w=14-i*2.4;m(new T.BoxGeometry(w,2,w),i%2?stone:stone2,0,1+i*2,0);m(new T.BoxGeometry(w+.1,.25,w+.1),moss,0,2+i*2,0)}
-   m(new T.BoxGeometry(3.6,10,7.5),stone,0,5,-4.4).rotation.x=.6;for(let i=0;i<10;i++)m(new T.BoxGeometry(3.4,.18,.6),stone2,0,.5+i*1.05,-6.9+i*.68);
-   m(new T.BoxGeometry(3.6,3,3.6),stone2,0,11.5,0);m(new T.BoxGeometry(1.6,2,.3),STD(0x1a1a14),0,11,-1.81);m(new T.BoxGeometry(4.2,.5,4.2),moss,0,13.2,0);
-   for(let i=0;i<6;i++){const an=i/6*Math.PI*2;const c=m(new T.CylinderGeometry(.6,.7,i%2?4:1.6,10),stone,Math.cos(an)*11,i%2?2:.8,Math.sin(an)*11);if(i%3===2){c.rotation.z=Math.PI/2;c.position.y=.6}}}
+   // a Maya-style step pyramid: sloped tiers, a steep central stairway with balustrades, a shrine and roof comb on top, vines and moss
+   const sq=(rt,rb,h)=>new T.CylinderGeometry(rt*Math.SQRT2,rb*Math.SQRT2,h,4,1).rotateY(Math.PI/4);
+   const st1=STD(0x8a8670,{roughness:.95,flatShading:true}),st2=STD(0x77735e,{roughness:.95,flatShading:true}),st3=STD(0x9e9880,{roughness:.9,flatShading:true}),dark=STD(0x14120c,{roughness:1}),
+     jade=STD(0x2fb88a,{roughness:.3,emissive:col(0x1a8a6a),emissiveIntensity:.6}),gld=STD(0xffc21a,{metalness:.5,roughness:.3,emissive:col(0x6a4a00),emissiveIntensity:.4});
+   m(new T.BoxGeometry(17,.8,17),st2,0,.4,0);
+   const T5=5,TH=2.3;let top=.8;for(let i=0;i<T5;i++){const wb=7.6-i*1.3,wt=wb-.5;m(sq(wt,wb,TH),i%2?st1:st2,0,top+TH/2,0);m(sq(wt+.12,wt+.12,.28),st3,0,top+TH-.1,0);
+     // a recessed carved band on each tier face
+     [0,1,2,3].forEach(f=>{const an=f*Math.PI/2;const q=m(new T.BoxGeometry(wt*1.5,.35,.12),dark,Math.sin(an)*(wt+.18),top+TH*.55,Math.cos(an)*(wt+.18));q.rotation.y=an;q.castShadow=false});top+=TH}
+   // stairway on the -z face: solid steps climbing to the top platform, with sloped balustrades
+   const z0=-8.7,z1=-(7.6-4*1.3-.5)-.05,NS=26;for(let i=0;i<NS;i++){const f=(i+1)/NS,h=.8+(top-.8)*f,z=z0+(z1-z0)*f;m(new T.BoxGeometry(3.4,.32,.5),i%2?st3:st1,0,h-.16,z).castShadow=false;
+     m(new T.BoxGeometry(3.4,h-.32,.34),st2,0,(h-.32)/2,z+.05).castShadow=false}
+   const sl=Math.atan2(top-.8,z1-z0),len=Math.hypot(top-.8,z1-z0);[-1,1].forEach(e=>{const b=m(new T.BoxGeometry(.75,.7,len+.6),st3,e*2.05,.8+(top-.8)/2+.25,(z0+z1)/2);b.rotation.x=-sl;
+     // feathered-serpent heads at the foot of each balustrade
+     const hd=new T.Group();hd.position.set(e*2.05,1.05,z0-.5);g.add(hd);const hm=part(hd);hm(new T.BoxGeometry(1.1,1.1,1.5),st3,0,0,0);hm(new T.BoxGeometry(1.15,.35,1.3),st1,0,-.55,-.2);hm(new T.BoxGeometry(1.0,.18,.2),dark,0,-.28,-.76);
+     [-.3,.3].forEach(x=>hm(new T.SphereGeometry(.13,8,6),jade,x,.25,-.74));hm(new T.ConeGeometry(.22,.5,6),st1,e*.45,.7,.2,.3*e,0,-.4*e)});
+   // shrine on top: doorway, cornice, roof comb, jade emblem
+   const ty=top;m(new T.BoxGeometry(4.4,3.2,3.8),st3,0,ty+1.6,.2);m(new T.BoxGeometry(1.5,2.2,.3),dark,0,ty+1.1,-1.62);[-1,1].forEach(e=>m(new T.BoxGeometry(.5,2.4,.4),st1,e*1.05,ty+1.2,-1.72));
+   m(new T.BoxGeometry(5,.45,4.4),st2,0,ty+3.4,.2);m(new T.BoxGeometry(4.2,.35,3.6),st1,0,ty+3.8,.2);
+   const comb=m(new T.BoxGeometry(3.4,2.6,.5),st3,0,ty+5.2,.6);for(let i=0;i<3;i++)m(new T.BoxGeometry(.6,.9,.6),dark,-1+i,ty+5.1,.6).castShadow=false;
+   m(new T.CylinderGeometry(.55,.55,.2,16),jade,0,ty+2.55,-1.75,Math.PI/2);m(new T.TorusGeometry(.62,.1,6,18),gld,0,ty+2.55,-1.8);
+   // braziers on the platform corners
+   [-1,1].forEach(e=>{m(new T.CylinderGeometry(.45,.3,.7,10),st1,e*1.6,ty+.35,-1.25);const fl=m(new T.ConeGeometry(.3,.8,8),new T.MeshBasicMaterial({color:new T.Color(3,1.6,.4)}),e*1.6,ty+1.05,-1.25);fl.castShadow=false;
+     const gl=new T.Sprite(new T.SpriteMaterial({map:glowTex,color:new T.Color(2,1.1,.3),transparent:true,depthWrite:false,blending:T.AdditiveBlending}));gl.scale.setScalar(2.4);gl.position.set(e*1.6,ty+1.1,-1.25);g.add(gl)});
+   // moss, hanging vines and a few ferns at the base
+   const vine=STD(0x2f6a22,{roughness:.8}),leafM=STD(0x3f8a2a,{roughness:.7,side:T.DoubleSide});
+   [[-5.2,-1],[4.6,1],[-3.2,1],[6,-1],[2.4,-1]].forEach(([x,f],i)=>{const zf=(i%2?1:-1)*(7.2-(i%3)*1.3);const pts=[];const h0=.8+TH*(5-(i%3)-.3);for(let k=0;k<=6;k++){const t=k/6;pts.push(new T.Vector3(x+Math.sin(t*5+i)*.3,h0-t*(h0-.6),zf+(zf>0?1:-1)*(t*1.3)))}
+     g.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts),16,.07,5),vine));for(let k=1;k<6;k++){const p=pts[k];const l=new T.Mesh(new T.PlaneGeometry(.45,.25),leafM);l.position.copy(p);l.rotation.set(rnd()*3,rnd()*3,0);g.add(l)}});
+   for(let i=0;i<14;i++){const an=rnd()*6.28,r=8+rnd()*1.2;const f=new T.Mesh(new T.ConeGeometry(.6+rnd()*.5,1+rnd()*.8,5),leafM);f.position.set(Math.cos(an)*r,.9,Math.sin(an)*r);if(Math.abs(Math.cos(an)*r)<2.6&&Math.sin(an)<0)continue;g.add(f)}
+   // a few standing and toppled columns around the court
+   [[-10.5,-6,0],[10.5,-6,0],[-11,5,1],[11.2,4,0]].forEach(([x,z,fall])=>{const c=m(new T.CylinderGeometry(.6,.7,fall?5:4.2,10),st1,x,fall?.65:2.1,z);if(fall)c.rotation.z=Math.PI/2;else m(new T.BoxGeometry(1.7,.45,1.7),st3,x,4.4,z)})}
   // the temple treasure: a golden chest at the foot of the stairs (open it once for Golden Kernels and a pile of money)
-  {const cx_=TEMPLE.x+TEMPLE.nx*10,cz_=TEMPLE.z+TEMPLE.nz*10,y=hAt(cx_,cz_);const g=new T.Group();g.position.set(cx_,y,cz_);g.rotation.y=Math.atan2(TEMPLE.nx,TEMPLE.nz);scene.add(g);const m=part(g),gold=STD(0xffc21a,{metalness:.55,roughness:.28}),wd=STD(0x7a4a22,{roughness:.7});
+  {const cx_=TEMPLE.x+TEMPLE.nx*11.5,cz_=TEMPLE.z+TEMPLE.nz*11.5,y=hAt(cx_,cz_);const g=new T.Group();g.position.set(cx_,y,cz_);g.rotation.y=Math.atan2(TEMPLE.nx,TEMPLE.nz);scene.add(g);const m=part(g),gold=STD(0xffc21a,{metalness:.55,roughness:.28}),wd=STD(0x7a4a22,{roughness:.7});
    m(new T.BoxGeometry(1.6,.9,1),wd,0,.45,0);[-.6,0,.6].forEach(x=>m(new T.BoxGeometry(.14,.94,1.04),gold,x,.45,0));const lid=new T.Group();lid.position.set(0,.9,.5);g.add(lid);const lm=part(lid);lm(new T.CylinderGeometry(.5,.5,1.6,14,1,false,0,Math.PI),wd,0,0,-.5,0,0,Math.PI/2);lm(new T.BoxGeometry(.3,.3,.12),gold,0,.1,-1.02);
    const glow=new T.Sprite(new T.SpriteMaterial({map:glowTex,color:new T.Color(2.4,1.8,.5),transparent:true,depthWrite:false,blending:T.AdditiveBlending}));glow.scale.setScalar(4);glow.position.y=1;g.add(glow);TEMPLE.chest=g;TEMPLE.lid=lid;TEMPLE.glow=glow}
-  // --- rope bridge across the canyon (scenery)
-  {const s=sm-29;P2W(s,RIM+1,o);const ax2=o.x,az2=o.z,ay=hAt(o.x,o.z);P2W(s,-(RIM+1),o);const bx=o.x,bz=o.z,by=hAt(o.x,o.z);Object.assign(BRIDGE,{ax:ax2,az:az2,ay,bx,bz,by,s});const N=34,plank=STD(0x8a6a44,{roughness:.9}),rope=STD(0xc8a878,{roughness:.9});
-   const ang=Math.atan2(bx-ax2,bz-az2);for(let i=0;i<=N;i++){const t=i/N,x=ax2+(bx-ax2)*t,z=az2+(bz-az2)*t,y=ay+(by-ay)*t-Math.sin(t*Math.PI)*7;const p=new T.Mesh(new T.BoxGeometry(2.2,.12,.7),plank);p.position.set(x,y,z);p.rotation.y=ang+Math.PI/2;p.rotation.z=(rnd()-.5)*.08;p.castShadow=true;scene.add(p)}
-   [-1.1,1.1].forEach(e=>{const pts=[];for(let i=0;i<=24;i++){const t=i/24;pts.push(new T.Vector3(ax2+(bx-ax2)*t+Math.cos(ang)*e,ay+(by-ay)*t-Math.sin(t*Math.PI)*7+1.1,az2+(bz-az2)*t-Math.sin(ang)*e))}scene.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts),48,.06,5),rope))});
-   [[ax2,az2,ay],[bx,bz,by]].forEach(([x,z,y])=>[-1.2,1.2].forEach(e=>{const p=new T.Mesh(new T.CylinderGeometry(.18,.22,2.6,8),bark);p.position.set(x+Math.cos(ang)*e,y+1.2,z-Math.sin(ang)*e);p.castShadow=true;scene.add(p)}))}
+  // --- the canyon bridge: a sturdy timber deck on two log stringers, railed posts and big log anchor towers at each end
+  {const s=sm-29;P2W(s,RIM+1,o);const ax2=o.x,az2=o.z,ay=hAt(o.x,o.z);P2W(s,-(RIM+1),o);const bx=o.x,bz=o.z,by=hAt(o.x,o.z);Object.assign(BRIDGE,{ax:ax2,az:az2,ay,bx,bz,by,s});
+   const ang=Math.atan2(bx-ax2,bz-az2),px=Math.cos(ang),pz=-Math.sin(ang),ux=Math.sin(ang),uz=Math.cos(ang),L=Math.hypot(bx-ax2,bz-az2);
+   const at=(t,e,h)=>new T.Vector3(ax2+(bx-ax2)*t+px*e,ay+(by-ay)*t-Math.sin(t*Math.PI)*BSAG+(h||0),az2+(bz-az2)*t+pz*e);
+   const G=[],dum=new T.Object3D(),up=new T.Vector3(0,1,0);
+   const seg=(p1,p2,w,h,c)=>{const len=p1.distanceTo(p2);const g=new T.BoxGeometry(w,h,len);dum.position.copy(p1).add(p2).multiplyScalar(.5);dum.up.copy(up);dum.lookAt(p2);dum.updateMatrix();g.applyMatrix4(dum.matrix);G.push(tint(g,c))};
+   const box=(x,y,z,w,h,d,c,ry,rx)=>{const g=new T.BoxGeometry(w,h,d);dum.position.set(x,y,z);dum.rotation.set(rx||0,ry||0,0,'YXZ');dum.scale.set(1,1,1);dum.updateMatrix();g.applyMatrix4(dum.matrix);G.push(tint(g,c))};
+   const cyl=(x,y,z,r,h,c)=>{G.push(tint(new T.CylinderGeometry(r*.9,r,h,10).translate(x,y+h/2,z),c))};
+   const woods=[0x9a6a3e,0x8a5c32,0xa8784a,0x7e5430,0x946638];
+   // deck planks, tilted to follow the slope
+   const N=46;for(let i=0;i<=N;i++){const t=i/N,p=at(t,0,0),q=at(Math.min(1,t+.01),0,0),r0=at(Math.max(0,t-.01),0,0),pitch=-Math.atan2(q.y-r0.y,(Math.min(1,t+.01)-Math.max(0,t-.01))*L);
+     box(p.x,p.y,p.z,3.1,.2,L/N*.86,woods[(i*7)%5],ang,pitch)}
+   // two log stringers under the planks, and a lower pair of beams tied in with cross braces
+   for(let i=0;i<N;i++){const t0=i/N,t1=(i+1)/N;[-1.25,1.25].forEach(e=>{seg(at(t0,e,-.22),at(t1,e,-.22),.34,.3,0x5e3f22)})}
+   // posts, top rails, mid ropes and X braces
+   const P=12;for(let i=0;i<=P;i++){const t=i/P;[-1.5,1.5].forEach(e=>{const b=at(t,e,-.35),tp=at(t,e,1.3);seg(b,tp,.22,.22,0x6a4626)})}
+   for(let i=0;i<P;i++){const t0=i/P,t1=(i+1)/P;[-1.5,1.5].forEach(e=>{seg(at(t0,e,1.3),at(t1,e,1.3),.2,.16,0x8a5c32);seg(at(t0,e,.65),at(t1,e,.65),.07,.07,0xc8a878);seg(at(t0,e,1.2),at(t1,e,.05),.06,.06,0xc8a878);seg(at(t0,e,.05),at(t1,e,1.2),.06,.06,0xc8a878)});
+     const m0=at((t0+t1)/2,-1.3,-.4),m1=at((t0+t1)/2,1.3,-.4);seg(m0,m1,.14,.14,0x5e3f22)}
+   // anchor towers and landings at both ends
+   [[0,-1],[1,1]].forEach(([t,sg])=>{const c=at(t,0,0),gy=t?by:ay;
+     [-1.75,1.75].forEach(e=>{const x=c.x+px*e,z=c.z+pz*e;cyl(x,gy-1.2,z,.34,6.8,0x5e3f22);cyl(x,gy+5.4,z,.4,.25,0x3e2a16);
+       const bk=new T.Vector3(x-ux*sg*3.2,gy,z-uz*sg*3.2);seg(new T.Vector3(x,gy+5,z),bk,.07,.07,0xc8a878);box(bk.x,gy+.2,bk.z,.3,.7,.3,0x5e3f22,ang)});
+     seg(new T.Vector3(c.x-px*2.2,gy+4.9,c.z-pz*2.2),new T.Vector3(c.x+px*2.2,gy+4.9,c.z+pz*2.2),.36,.4,0x6e4a28);
+     seg(new T.Vector3(c.x-px*1.75,gy+2.4,c.z-pz*1.75),new T.Vector3(c.x+px*1.75,gy+4.6,c.z+pz*1.75),.16,.16,0x6a4626);seg(new T.Vector3(c.x+px*1.75,gy+2.4,c.z+pz*1.75),new T.Vector3(c.x-px*1.75,gy+4.6,c.z-pz*1.75),.16,.16,0x6a4626);
+     // landing: a plank platform on stone footings so the deck meets the ground cleanly
+     for(let k=0;k<6;k++){const off=-sg*(.4+k*.62);box(c.x+ux*off,gy+.1,c.z+uz*off,3.6,.2,.56,woods[(k*3)%5],ang)}
+     [-1.6,1.6].forEach(e=>box(c.x+px*e-ux*sg*2,gy-.5,c.z+pz*e-uz*sg*2,.9,1.2,4.2,0x8a8a78,ang))});
+   const mesh=new T.Mesh(merge(G),STD(0xffffff,{vertexColors:true,roughness:.85}));mesh.castShadow=mesh.receiveShadow=true;scene.add(mesh)}
   // --- butterflies fluttering around you
   {const cs=[0x2a9ad8,0xff8a2a,0xffd23a,0xe2362a,0xc86aff,0x3fd0c8];for(let i=0;i<18;i++){const b=new T.Group(),c=STD(cs[i%6],{roughness:.5,side:T.DoubleSide,emissive:col(cs[i%6]),emissiveIntensity:.25});
      const w=[-1,1].map(s=>{const p=new T.Group();const q=new T.Mesh(new T.CircleGeometry(.16,10),c);q.position.x=s*.16;q.rotation.x=-Math.PI/2;p.add(q);const q2=new T.Mesh(new T.CircleGeometry(.11,8),c);q2.position.set(s*.12,0,.15);q2.rotation.x=-Math.PI/2;p.add(q2);b.add(p);return p});
