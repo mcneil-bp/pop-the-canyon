@@ -380,6 +380,7 @@ if(AREAS.length>2&&AREAS[2].night){const a=2,sm=S_MID[a],o={};const snowM=STD(0x
  {const tree=merge([tint(new T.CylinderGeometry(.25,.35,1.6,8).translate(0,.8,0),0x5a3a22),tint(new T.ConeGeometry(2.2,3.2,10).translate(0,2.6,0),0x2f6a4a),tint(new T.ConeGeometry(1.7,2.6,10).translate(0,4.1,0),0x3a7a52),tint(new T.ConeGeometry(1.1,2,10).translate(0,5.4,0),0x3f8a5a),
    tint(new T.ConeGeometry(1.25,.8,10).translate(0,5.9,0),0xf4f8ff),tint(new T.ConeGeometry(1.9,.7,10).translate(0,4.6,0),0xf4f8ff)]);
   const n=190,im=new T.InstancedMesh(tree,STD(0xffffff,{vertexColors:true,roughness:.8}),n),d=new T.Object3D();let k=0;seed=314;
-  for(let t=0;t<2000&&k<n;t++){const s=SB[a]-10+rnd()*(SB[a+1]-SB[a]+20),dd=-(RIM+3+rnd()*34);P2W(s,dd,o);if(inField(a,o.x,o.z)||Math.hypot(o.x-APX[a]-9,o.z-AZ[a]+7)<7||cDist(o.x,o.z)<RIM+2)continue;
+  for(let t=0;t<2000&&k<n;t++){const s=SB[a]-10+rnd()*(SB[a+1]-SB[a]+20),dd=-(RIM+3+rnd()*34);if(a===2&&s>S_MID[2]+10&&s<S_MID[2]+82&&dd>-(RIM+28))continue;   // the far-side lake and star pillars
+    P2W(s,dd,o);if(inField(a,o.x,o.z)||Math.hypot(o.x-APX[a]-9,o.z-AZ[a]+7)<7||cDist(o.x,o.z)<RIM+2)continue;
     d.position.set(o.x,hAt(o.x,o.z)-.1,o.z);const sc=.8+rnd()*.9;d.scale.set(sc,sc*(.9+rnd()*.4),sc);d.rotation.y=rnd()*6;d.updateMatrix();im.setMatrixAt(k++,d.matrix)}im.count=k;im.castShadow=true;scene.add(im)}
 }

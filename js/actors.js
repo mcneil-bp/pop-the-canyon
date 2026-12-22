@@ -589,8 +589,10 @@ const FENCES=[];
 // ================= JUNGLE FALLS: world =================
 var JUNGLE_OBJS=[];const BRIDGE={},TEMPLE={},BSAG=2.6;
 // the rope bridge is walkable: returns the plank height under (x,z), or null if you are not on it
-function bridgeY(x,z){if(BRIDGE.ax===undefined)return null;const dx=BRIDGE.bx-BRIDGE.ax,dz=BRIDGE.bz-BRIDGE.az,L2=dx*dx+dz*dz,t=((x-BRIDGE.ax)*dx+(z-BRIDGE.az)*dz)/L2;if(t<0||t>1)return null;
-  const lx=BRIDGE.ax+dx*t-x,lz=BRIDGE.az+dz*t-z;if(lx*lx+lz*lz>1.7)return null;return BRIDGE.ay+(BRIDGE.by-BRIDGE.ay)*t-Math.sin(t*Math.PI)*BSAG+.13}let WATERU=null,JMIST=null;
+// every walkable bridge: {ax,az,ay,bx,bz,by,sag,w2} (sag<0 arches upward)
+const BRIDGES=[];
+function bridgeY(x,z){for(const B of BRIDGES){const dx=B.bx-B.ax,dz=B.bz-B.az,L2=dx*dx+dz*dz,t=((x-B.ax)*dx+(z-B.az)*dz)/L2;if(t<0||t>1)continue;
+  const lx=B.ax+dx*t-x,lz=B.az+dz*t-z;if(lx*lx+lz*lz>B.w2)continue;return B.ay+(B.by-B.ay)*t-Math.sin(t*Math.PI)*B.sag+(B.top||.13)}return null}let WATERU=null,JMIST=null;
 function jungleMood(j){JUNGLE_OBJS.forEach(o=>o.visible=j>.03);if(JMIST)JMIST.material.opacity=j*.3}
 function jungleTick(dt,px,py,pz){if(WATERU)WATERU.time.value=timeU.value;
   const sp=window.__jspray;if(sp&&JMIST&&JMIST.visible)sp.forEach(S_=>{const p=S_.pts.geometry.attributes.position;for(let i=0;i<S_.ph.length;i++){let q=(S_.ph[i]+=dt*.12);if(q>1)q=S_.ph[i]-=1;const e=(((i*.618)%1)-.5)*S_.w*1.3,out=q*7;p.setXYZ(i,S_.x+S_.tx*e+S_.nx*out,S_.y+1+q*12+Math.sin(i+q*6)*.5,S_.z+S_.tz*e+S_.nz*out)}p.needsUpdate=true;S_.pts.material.opacity=.5});
@@ -615,7 +617,8 @@ if(JA>=0){const a=JA,s0=SB[a],s1=SB[a+1],sm=S_MID[a],o={};seed=901;
   const NT=150,tr=new T.InstancedMesh(trunkG,bark,NT),cl=new T.InstancedMesh(clumpG,leafA,NT*3),cl2=new T.InstancedMesh(clumpG,leafB,NT*2),NP=40,pt=new T.InstancedMesh(trunkG,bark2,NP),pl=new T.InstancedMesh(palmLeaf,STD(0x3a9a34,{roughness:.7,side:T.DoubleSide}),NP*7),dd=new T.Object3D();
   let ti=0,ci=0,c2=0,pi=0,li=0;
   const TPL=P2W(sm+18,-(RIM+20),{});const TX=TPL.x,TZ=TPL.z;
-  for(let t=0;t<4000&&(ti<NT||pi<NP);t++){const s=s0+4+rnd()*(s1-s0-8),out=rnd()<.75,d=out?-(RIM+4+rnd()*34):RIM+16+rnd()*30;P2W(s,d,o);if(!out&&!okSpot(o.x,o.z,3))continue;if(Math.hypot(o.x-TX,o.z-TZ)<13)continue;const y=hAt(o.x,o.z);
+  for(let t=0;t<4000&&(ti<NT||pi<NP);t++){const s=s0+4+rnd()*(s1-s0-8),out=rnd()<.75,d=out?-(RIM+4+rnd()*34):RIM+16+rnd()*30;P2W(s,d,o);if(!out&&!okSpot(o.x,o.z,3))continue;if(Math.hypot(o.x-TX,o.z-TZ)<16)continue;if(out&&s>sm-36&&s<sm+2&&d>-(RIM+17))continue;   // a clearing from the bridge to the glyph pillars
+    const y=hAt(o.x,o.z);
     if(rnd()<.8&&ti<NT){const big=out&&rnd()<.18,h=big?15+rnd()*6:6+rnd()*7,sc=big?1.5:.8+rnd()*.6;dd.position.set(o.x,y-.2,o.z);dd.rotation.set(0,rnd()*6,0);dd.scale.set(sc,h,sc);dd.updateMatrix();tr.setMatrixAt(ti++,dd.matrix);
       for(let k=0;k<3;k++){const r=(2.2+rnd()*1.4)*sc;dd.position.set(o.x+(rnd()-.5)*2.4,y+h-.5+k*1.1-(k===2?2.2:0),o.z+(rnd()-.5)*2.4);dd.rotation.set(rnd()*3,rnd()*3,rnd()*3);dd.scale.set(r,r*.75,r);dd.updateMatrix();(k===1&&c2<NT*2?(cl2.setMatrixAt(c2++,dd.matrix)):cl.setMatrixAt(ci++,dd.matrix))}}
     else if(pi<NP){const h=7+rnd()*5,lean=(rnd()-.5)*.4;dd.position.set(o.x,y-.2,o.z);dd.rotation.set(lean,rnd()*6,0);dd.scale.set(.45,h,.45);dd.updateMatrix();pt.setMatrixAt(pi++,dd.matrix);
@@ -690,7 +693,7 @@ if(JA>=0){const a=JA,s0=SB[a],s1=SB[a+1],sm=S_MID[a],o={};seed=901;
    m(new T.BoxGeometry(1.6,.9,1),wd,0,.45,0);[-.6,0,.6].forEach(x=>m(new T.BoxGeometry(.14,.94,1.04),gold,x,.45,0));const lid=new T.Group();lid.position.set(0,.9,.5);g.add(lid);const lm=part(lid);lm(new T.CylinderGeometry(.5,.5,1.6,14,1,false,0,Math.PI),wd,0,0,-.5,0,0,Math.PI/2);lm(new T.BoxGeometry(.3,.3,.12),gold,0,.1,-1.02);
    const glow=new T.Sprite(new T.SpriteMaterial({map:glowTex,color:new T.Color(2.4,1.8,.5),transparent:true,depthWrite:false,blending:T.AdditiveBlending}));glow.scale.setScalar(4);glow.position.y=1;g.add(glow);TEMPLE.chest=g;TEMPLE.lid=lid;TEMPLE.glow=glow}
   // --- the canyon bridge: a sturdy timber deck on two log stringers, railed posts and big log anchor towers at each end
-  {const s=sm-29;P2W(s,RIM+1,o);const ax2=o.x,az2=o.z,ay=hAt(o.x,o.z);P2W(s,-(RIM+1),o);const bx=o.x,bz=o.z,by=hAt(o.x,o.z);Object.assign(BRIDGE,{ax:ax2,az:az2,ay,bx,bz,by,s});
+  {const s=sm-29;P2W(s,RIM+1,o);const ax2=o.x,az2=o.z,ay=hAt(o.x,o.z);P2W(s,-(RIM+1),o);const bx=o.x,bz=o.z,by=hAt(o.x,o.z);Object.assign(BRIDGE,{ax:ax2,az:az2,ay,bx,bz,by,s,sag:BSAG,w2:1.7});BRIDGES.push(BRIDGE);
    const ang=Math.atan2(bx-ax2,bz-az2),px=Math.cos(ang),pz=-Math.sin(ang),ux=Math.sin(ang),uz=Math.cos(ang),L=Math.hypot(bx-ax2,bz-az2);
    const at=(t,e,h)=>new T.Vector3(ax2+(bx-ax2)*t+px*e,ay+(by-ay)*t-Math.sin(t*Math.PI)*BSAG+(h||0),az2+(bz-az2)*t+pz*e);
    const G=[],dum=new T.Object3D(),up=new T.Vector3(0,1,0);
