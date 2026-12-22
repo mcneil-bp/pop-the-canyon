@@ -404,6 +404,9 @@ function evoDecorate(o,sg){const u=o.userData;if(u.evo===sg)return;
     // the main colour (most volume) becomes the skin; other colours are trim
     let dom=null,dv=-1;vol.forEach((v,m)=>{if(!m.color||m.transparent||!m.isMeshStandardMaterial)return;if(v>dv){dv=v;dom=m}});u.dom=dom;
     let torso=null;meshes.forEach(e=>{e.m.userData.rank=e.m.material===dom?'skin':(e.bx.getSize(new T.Vector3()).length()<.2?'tiny':'trim');const bs=e.bx.getSize(new T.Vector3()),dims=[bs.x,bs.y,bs.z].sort((x,y)=>x-y);e.vol=bs.x*bs.y*bs.z;if(e.m.material===dom&&dims[0]>dims[2]*.2&&(!torso||e.vol>torso.vol))torso=e});
+    {const tot=meshes.reduce((n,e)=>n+e.v,0);let acc=0;u.trimM=[];
+      meshes.filter(e=>{const mt=e.m.material;if(mt===dom||!mt.isMeshStandardMaterial||mt.transparent||!mt.color)return false;const hsl={};mt.color.getHSL(hsl);return hsl.l>.12&&!(hsl.s<.15&&hsl.l>.8)&&!(hsl.s<.1)})
+        .sort((x,y)=>x.v-y.v).forEach(e=>{if(u.trimM.length<7&&acc+e.v<=tot*.16){u.trimM.push(e.m);acc+=e.v}})}
     const tb=torso?torso.bx:u.bb,ts=tb.getSize(new T.Vector3());u.tb=tb.clone();u.flat=ts.z>ts.y*1.15;u.packK=[ts.x,ts.y,ts.z].sort((x,y)=>x-y)[1];
     // upright bodies wear the jetpack on the back; long horizontal bodies (dinos) wear it like a saddle on top
     u.backP=u.flat?new T.Vector3((tb.min.x+tb.max.x)/2,tb.max.y-ts.y*.08,(tb.min.z+tb.max.z)/2):new T.Vector3((tb.min.x+tb.max.x)/2,(tb.min.y+tb.max.y)/2+ts.y*.12,tb.max.z);
@@ -425,17 +428,9 @@ function evoDecorate(o,sg){const u=o.userData;if(u.evo===sg)return;
       const pk=Math.min(k*.7,u.packK*.75);g.scale.setScalar(pk);g.position.copy(u.backP);if(u.flat){g.rotation.x=-Math.PI/2+.25;g.position.y+=.1*pk}else g.position.z+=.08*pk;add(g)}
     else{[-1,1].forEach(s=>{const g=new T.Group();const p=new T.Mesh(new T.CylinderGeometry(.08,.1,.5,10),pipeMat);p.rotation.x=Math.PI/2;g.add(p);const f=flameMesh(sg>=4);f.rotation.x=-Math.PI/2;f.position.z=.25;g.add(f);u.flames.push(f);
       g.scale.setScalar(Math.max(1,k*1.1));g.position.set(cx+s*sz.x*.24,bb.min.y+sz.y*.32,bb.max.z+.15*k);add(g)})}}
-  // Golden and Cosmic: a trim stripe around the body (a belt on creatures, a pinstripe frame on machines), over the original paint
-  if(sg>=3&&u.tb){const tb=u.tb,ts=tb.getSize(new T.Vector3()),c=tb.getCenter(new T.Vector3()),mat=sg>=4?EVO_GALAXY2:EVO_GOLD,g=new T.Group();g.userData.evoPart=true;
-    if(creature){const ring=(rx,ry,h,m)=>{const b=new T.Mesh(new T.CylinderGeometry(1,1,h,28,1,true),m);b.scale.set(rx,1,ry);return b};
-      const w=u.flat?Math.max(ts.y,ts.x)*.12:ts.y*.1,ax=ts.x/2*1.06,az=(u.flat?ts.y:ts.z)/2*1.06;g.add(ring(ax,az,w,mat));
-      if(sg>=4){[-1,1].forEach(e=>{const r=ring(ax*1.02,az*1.02,w*.22,EVO_GOLD);r.position.y=e*w*.5;g.add(r)});const gem=new T.Mesh(new T.OctahedronGeometry(Math.min(ax,az)*.18,0),EVO_GEM);gem.position.z=-az*1.05;g.add(gem)}
-      if(u.flat){g.rotation.x=Math.PI/2;g.position.set(c.x,c.y,c.z-ts.z*.08)}else g.position.set(c.x,tb.min.y+ts.y*.4,c.z)}
-    else{const t=Math.max(.05,Math.min(ts.x,ts.z)*.035),h=Math.max(.07,ts.y*.07),y=tb.min.y+ts.y*.55;
-      [[ts.x+t*2,0,ts.z/2+t/2],[ts.x+t*2,0,-ts.z/2-t/2]].forEach(([w,x,z])=>{const b=new T.Mesh(new T.BoxGeometry(w,h,t),mat);b.position.set(c.x,y,c.z+z);g.add(b)});
-      [ts.x/2+t/2,-ts.x/2-t/2].forEach(x=>{const b=new T.Mesh(new T.BoxGeometry(t,h,ts.z),mat);b.position.set(c.x+x,y,c.z);g.add(b)});
-      if(sg>=4)g.children.slice().forEach(b=>{const e=new T.Mesh(b.geometry,EVO_GOLD);e.scale.set(1.01,.25,1.01);e.position.copy(b.position);e.position.y+=h*.5;g.add(e)})}
-    g.traverse(m=>{if(m.isMesh)m.castShadow=false});o.add(g)}
+  // Golden and Cosmic: the helper's small accent parts (claws, horns, hubs, trims, buttons) turn gold, then galaxy; the body keeps its colours
+  if(sg>=3&&u.trimM)u.trimM.forEach(m=>{if(sg>=4){m.material=EVO_GALAXY2}else{if(!m.userData.mG){const b=m.userData.m0,c=b.color?b.color.clone().lerp(new T.Color(0xffc21a),.8):new T.Color(0xffc21a);
+      m.userData.mG=new T.MeshStandardMaterial({color:c,metalness:.55,roughness:.28,emissive:c.clone().multiplyScalar(.18),side:b.side,flatShading:b.flatShading})}m.material=m.userData.mG}});
   u.es=EVO_SCALE[sg];u.evo=sg}
 function evoAnim(o,dt,t){const u=o.userData;if(u.flames)u.flames.forEach((f,j)=>{const s=.8+Math.sin(t*30+j*2)*.15+Math.random()*.15;f.scale.set(1,s,1)});
   if(u.beacon)u.beacon.rotation.y+=dt*4;GALAXY_TEX.offset.x=(t*.02)%1}
@@ -587,12 +582,16 @@ const FENCES=[];
       pl.position.set(mx-tx/tl*.17*side,top-.75,mz-tz/tl*.17*side);pl.lookAt(pl.position.x-tx/tl*side,pl.position.y,pl.position.z-tz/tl*side);g.add(pl)});
     scene.add(g);FENCES.push({s,g})}})();
 // ================= JUNGLE FALLS: world =================
-var JUNGLE_OBJS=[];const BRIDGE={},TEMPLE={},BSAG=2.6;
+var JUNGLE_OBJS=[];const BRIDGE={},TEMPLE={},BSAG=1.2;
 // the rope bridge is walkable: returns the plank height under (x,z), or null if you are not on it
 // every walkable bridge: {ax,az,ay,bx,bz,by,sag,w2} (sag<0 arches upward)
 const BRIDGES=[];
+// height of a bridge deck at t (0..1 along it): ramps up off the land at each end to ride above a full canyon of popcorn, then sags or arches
+function bridgeH(B,t){const r=B.rT||.12,sm=x=>x<=0?0:x>=1?1:x*x*(3-2*x);return B.ay+(B.by-B.ay)*t+(B.lift||0)*sm(t/r)*sm((1-t)/r)-Math.sin(t*Math.PI)*B.sag}
 function bridgeY(x,z){for(const B of BRIDGES){const dx=B.bx-B.ax,dz=B.bz-B.az,L2=dx*dx+dz*dz,t=((x-B.ax)*dx+(z-B.az)*dz)/L2;if(t<0||t>1)continue;
-  const lx=B.ax+dx*t-x,lz=B.az+dz*t-z;if(lx*lx+lz*lz>B.w2)continue;return B.ay+(B.by-B.ay)*t-Math.sin(t*Math.PI)*B.sag+(B.top||.13)}return null}let WATERU=null,JMIST=null;
+  const lx=B.ax+dx*t-x,lz=B.az+dz*t-z;if(lx*lx+lz*lz>B.w2)continue;return bridgeH(B,t)+(B.top||.13)}return null}
+const BRIDGE_END=RIM+9,BRIDGE_LIFT=5;
+let WATERU=null,JMIST=null;
 function jungleMood(j){JUNGLE_OBJS.forEach(o=>o.visible=j>.03);if(JMIST)JMIST.material.opacity=j*.3}
 function jungleTick(dt,px,py,pz){if(WATERU)WATERU.time.value=timeU.value;
   const sp=window.__jspray;if(sp&&JMIST&&JMIST.visible)sp.forEach(S_=>{const p=S_.pts.geometry.attributes.position;for(let i=0;i<S_.ph.length;i++){let q=(S_.ph[i]+=dt*.12);if(q>1)q=S_.ph[i]-=1;const e=(((i*.618)%1)-.5)*S_.w*1.3,out=q*7;p.setXYZ(i,S_.x+S_.tx*e+S_.nx*out,S_.y+1+q*12+Math.sin(i+q*6)*.5,S_.z+S_.tz*e+S_.nz*out)}p.needsUpdate=true;S_.pts.material.opacity=.5});
@@ -693,9 +692,9 @@ if(JA>=0){const a=JA,s0=SB[a],s1=SB[a+1],sm=S_MID[a],o={};seed=901;
    m(new T.BoxGeometry(1.6,.9,1),wd,0,.45,0);[-.6,0,.6].forEach(x=>m(new T.BoxGeometry(.14,.94,1.04),gold,x,.45,0));const lid=new T.Group();lid.position.set(0,.9,.5);g.add(lid);const lm=part(lid);lm(new T.CylinderGeometry(.5,.5,1.6,14,1,false,0,Math.PI),wd,0,0,-.5,0,0,Math.PI/2);lm(new T.BoxGeometry(.3,.3,.12),gold,0,.1,-1.02);
    const glow=new T.Sprite(new T.SpriteMaterial({map:glowTex,color:new T.Color(2.4,1.8,.5),transparent:true,depthWrite:false,blending:T.AdditiveBlending}));glow.scale.setScalar(4);glow.position.y=1;g.add(glow);TEMPLE.chest=g;TEMPLE.lid=lid;TEMPLE.glow=glow}
   // --- the canyon bridge: a sturdy timber deck on two log stringers, railed posts and big log anchor towers at each end
-  {const s=sm-29;P2W(s,RIM+1,o);const ax2=o.x,az2=o.z,ay=hAt(o.x,o.z);P2W(s,-(RIM+1),o);const bx=o.x,bz=o.z,by=hAt(o.x,o.z);Object.assign(BRIDGE,{ax:ax2,az:az2,ay,bx,bz,by,s,sag:BSAG,w2:1.7});BRIDGES.push(BRIDGE);
+  {const s=sm-29;P2W(s,BRIDGE_END,o);const ax2=o.x,az2=o.z,ay=hAt(o.x,o.z);P2W(s,-BRIDGE_END,o);const bx=o.x,bz=o.z,by=hAt(o.x,o.z);Object.assign(BRIDGE,{ax:ax2,az:az2,ay,bx,bz,by,s,sag:BSAG,w2:1.7,lift:BRIDGE_LIFT});BRIDGES.push(BRIDGE);
    const ang=Math.atan2(bx-ax2,bz-az2),px=Math.cos(ang),pz=-Math.sin(ang),ux=Math.sin(ang),uz=Math.cos(ang),L=Math.hypot(bx-ax2,bz-az2);
-   const at=(t,e,h)=>new T.Vector3(ax2+(bx-ax2)*t+px*e,ay+(by-ay)*t-Math.sin(t*Math.PI)*BSAG+(h||0),az2+(bz-az2)*t+pz*e);
+   BRIDGE.rT=9/L;const at=(t,e,h)=>new T.Vector3(ax2+(bx-ax2)*t+px*e,bridgeH(BRIDGE,t)+(h||0),az2+(bz-az2)*t+pz*e);
    const G=[],dum=new T.Object3D(),up=new T.Vector3(0,1,0);
    const seg=(p1,p2,w,h,c)=>{const len=p1.distanceTo(p2);const g=new T.BoxGeometry(w,h,len);dum.position.copy(p1).add(p2).multiplyScalar(.5);dum.up.copy(up);dum.lookAt(p2);dum.updateMatrix();g.applyMatrix4(dum.matrix);G.push(tint(g,c))};
    const box=(x,y,z,w,h,d,c,ry,rx)=>{const g=new T.BoxGeometry(w,h,d);dum.position.set(x,y,z);dum.rotation.set(rx||0,ry||0,0,'YXZ');dum.scale.set(1,1,1);dum.updateMatrix();g.applyMatrix4(dum.matrix);G.push(tint(g,c))};

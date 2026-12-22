@@ -466,7 +466,8 @@ const YPER=22,YPUSH=.72,YV=new T.Vector3(),YV2=new T.Vector3();
 const BUNCH={o:null,t:0,from:null,to:null,land:0,val:0,cool:12};const WW_BOOST=15,WW_COOL=25;
 function helperShare(a,id,h){const i=A_i(a,id);return helperRate(a,i)*S.areas[a].own[i]*hypeMul(a)/Math.max(1,h[id].length)}
 function jungleHelperTick(o,u,id,k,a,st,h,dt,t,here){const sm=S_MID[a],s0=SB[a],s1=SB[a+1];
-  if(id==='monkey'){const s=sm-42+k*9.2;P2W(s,-(RIM+1.2),RO);o.position.set(RO.x,hAt(RO.x,RO.z),RO.z);o.rotation.y=Math.atan2(-RO.nx,-RO.nz);// face across the canyon toward your side
+  if(id==='monkey'){let s=sm-42+k*9.2;if(Math.abs(s-BRIDGE.s)<5)s=BRIDGE.s+(s<BRIDGE.s?-5:5);   // leave the bridge landing clear
+    P2W(s,-(RIM+1.2),RO);o.position.set(RO.x,hAt(RO.x,RO.z),RO.z);o.rotation.y=Math.atan2(-RO.nx,-RO.nz);// face across the canyon toward your side
     const th=(t*1.3+k*.7)%2.2;u.arms[0].rotation.x=th<.4?-2.6*Math.sin(th/.4*Math.PI):Math.sin(t*3+k)*.2;u.arms[1].rotation.x=Math.sin(t*3+k+1)*.25;u.head.rotation.z=Math.sin(t*2+k)*.15;u.tail.rotation.z=Math.sin(t*2.6+k)*.4;u.body.position.y=1.25+Math.abs(Math.sin(t*4+k))*.06;
     if(here&&th<.05&&!u.thrown){u.thrown=1;tmp.set(RO.x,o.position.y+2.4,RO.z);spawnPop(tmp,lobTo(tmp,s+(Math.random()-.5)*6,RIM*(Math.random()-.5)*1.2,a,5+Math.random()*3),1.1)}if(th>.2)u.thrown=0;
     // the banana-bunch toss (one monkey at a time, only when you are on your rim nearby)

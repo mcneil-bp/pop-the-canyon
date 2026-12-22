@@ -4,8 +4,8 @@
 // Frozen Night: ice bridge -> ice fishing (catch 3 glowing fish) + star pillars (light all five; each one flips its neighbours)
 // Jungle Falls: timber bridge -> light the 4 temple torches to unseal the chest + glyph pillars (match the tablet)
 // Progress is saved per area in S.areas[a].q (bit 1 = task, bit 2 = puzzle); co-op guests keep their own copy.
-const QB=[60,185,S_MID[2]+40,S_MID[3]-29];                         // where each bridge crosses
-const QZONE=[[22,104],[146,230],[S_MID[2]-2,S_MID[2]+86],[S_MID[3]-40,S_MID[3]+44]];   // far-side walkable stretch
+const QB=[92,228,S_MID[2]+40,S_MID[3]-29];                         // where each bridge crosses
+const QZONE=[[52,118],[150,244],[S_MID[2]-2,S_MID[2]+86],[S_MID[3]-40,S_MID[3]+44]];   // far-side walkable stretch
 const Q={a:[],carry:null,dbg:{}};
 const QG=(()=>{try{const v=JSON.parse(localStorage.getItem('canyon-gq-v1'));return Array.isArray(v)?v:[0,0,0,0]}catch(e){return[0,0,0,0]}})();
 function qBits(a){return (typeof CO!=='undefined'&&CO.role==='guest')?(QG[a]||0):(S.areas[a].q||0)}
@@ -22,31 +22,32 @@ function qLabel(text,bg,fg){const c=document.createElement('canvas');c.width=256
   const t=new T.CanvasTexture(c);return new T.Mesh(new T.PlaneGeometry(2.4,.6),new T.MeshStandardMaterial({map:t,roughness:.8}))}
 
 // ---------- bridges (the Jungle's timber bridge is built with the jungle) ----------
-function qBridge(a,style){const s=QB[a],o={};P2W(s,RIM+1,o);const ax=o.x,az=o.z,ay=hAt(o.x,o.z);P2W(s,-(RIM+1),o);const bx=o.x,bz=o.z,by=hAt(o.x,o.z);
-  const sag=style==='trestle'?.6:style==='arch'?-3.6:-2.2,B={ax,az,ay,bx,bz,by,s,sag,w2:style==='arch'?2.6:1.7,top:style==='arch'?.3:.13};BRIDGES.push(B);
+function qBridge(a,style){const s=QB[a],o={};P2W(s,BRIDGE_END,o);const ax=o.x,az=o.z,ay=hAt(o.x,o.z);P2W(s,-BRIDGE_END,o);const bx=o.x,bz=o.z,by=hAt(o.x,o.z);
+  const sag=style==='trestle'?.4:style==='arch'?-2.4:-1.4,B={ax,az,ay,bx,bz,by,s,sag,lift:BRIDGE_LIFT,w2:style==='arch'?2.6:1.7,top:style==='arch'?.3:.13};BRIDGES.push(B);
   const ang=Math.atan2(bx-ax,bz-az),px=Math.cos(ang),pz=-Math.sin(ang),L=Math.hypot(bx-ax,bz-az);
-  const at=(t,e,h)=>new T.Vector3(ax+(bx-ax)*t+px*e,ay+(by-ay)*t-Math.sin(t*Math.PI)*sag+(h||0),az+(bz-az)*t+pz*e);
+  B.rT=9/L;const at=(t,e,h)=>new T.Vector3(ax+(bx-ax)*t+px*e,bridgeH(B,t)+(h||0),az+(bz-az)*t+pz*e);
+  const pitch=t=>{const a0=Math.max(0,t-.01),a1=Math.min(1,t+.01);return -Math.atan2(bridgeH(B,a1)-bridgeH(B,a0),(a1-a0)*L)};
   const G=[],dum=new T.Object3D(),up=new T.Vector3(0,1,0);
   const seg=(p1,p2,w,h,c)=>{const g=new T.BoxGeometry(w,h,p1.distanceTo(p2));dum.position.copy(p1).add(p2).multiplyScalar(.5);dum.up.copy(up);dum.lookAt(p2);dum.updateMatrix();g.applyMatrix4(dum.matrix);G.push(tint(g,c))};
   const geo=(g,x,y,z,c,ry,rx,sx,sy,sz)=>{dum.position.set(x,y,z);dum.rotation.set(rx||0,ry||0,0,'YXZ');dum.scale.set(sx||1,sy||1,sz||1);dum.updateMatrix();g.applyMatrix4(dum.matrix);dum.scale.set(1,1,1);G.push(tint(g,c))};
   const N=40,extra=[];
   if(style==='trestle'){
-    const woods=[0x9a6a3e,0x8a5c32,0x7e5430];for(let i=0;i<=N;i++){const p=at(i/N,0,0);geo(new T.BoxGeometry(3,.2,L/N*.8),p.x,p.y,p.z,woods[i%3],ang)}
+    const woods=[0x9a6a3e,0x8a5c32,0x7e5430];for(let i=0;i<=N;i++){const p=at(i/N,0,0);geo(new T.BoxGeometry(3,.2,L/N*.8),p.x,p.y,p.z,woods[i%3],ang,pitch(i/N))}
     for(let i=0;i<N;i++){const t0=i/N,t1=(i+1)/N;[-.55,.55].forEach(e=>seg(at(t0,e,.16),at(t1,e,.16),.12,.1,0x8a8f98));[-1.2,1.2].forEach(e=>seg(at(t0,e,-.25),at(t1,e,-.25),.3,.3,0x5e3f22))}
     // timber bents down to the canyon floor, X-braced
-    for(let i=1;i<8;i++){const t=i/8,c=at(t,0,0),fy=hAt(c.x,c.z)-.5;[-1.6,1.6].forEach(e=>seg(at(t,e,-.3),new T.Vector3(c.x+px*e*1.6,fy,c.z+pz*e*1.6),.3,.3,0x6a4626));
+    for(let i=1;i<8;i++){const t=i/8,c=at(t,0,0),fy=hAt(c.x,c.z)-.5;if(fy>c.y-2.5)continue;[-1.6,1.6].forEach(e=>seg(at(t,e,-.3),new T.Vector3(c.x+px*e*1.6,fy,c.z+pz*e*1.6),.3,.3,0x6a4626));
       for(let k=0;k<3;k++){const y0=c.y-.3-(c.y-fy)*k/3,y1=c.y-.3-(c.y-fy)*(k+1)/3,w0=1.6*(1+.6*k/3),w1=1.6*(1+.6*(k+1)/3);seg(new T.Vector3(c.x-px*w0,y0,c.z-pz*w0),new T.Vector3(c.x+px*w1,y1,c.z+pz*w1),.14,.14,0x7a5230);seg(new T.Vector3(c.x+px*w0,y0,c.z+pz*w0),new T.Vector3(c.x-px*w1,y1,c.z-pz*w1),.14,.14,0x7a5230);seg(new T.Vector3(c.x-px*w1,y1,c.z-pz*w1),new T.Vector3(c.x+px*w1,y1,c.z+pz*w1),.16,.16,0x6a4626)}}
     for(let i=0;i<=10;i++){const t=i/10;[-1.55,1.55].forEach(e=>seg(at(t,e,-.1),at(t,e,1.1),.16,.16,0x6a4626))}for(let i=0;i<10;i++)[-1.55,1.55].forEach(e=>seg(at(i/10,e,1.1),at((i+1)/10,e,1.1),.14,.12,0x8a5c32));
   }else if(style==='arch'){
     // a natural sandstone arch: banded rock, thick where it meets the canyon walls
     const bands=[0xb8643a,0xc87a48,0xa8542e,0xd08a58,0x9c4c2a];for(let i=0;i<=N;i++){const t=i/N,p=at(t,0,0),th=1.6+Math.pow(Math.abs(t-.5)*2,3)*12;
-      geo(new T.BoxGeometry(4.6,th,L/N*1.25),p.x,p.y-th/2+.3,p.z,bands[i%5],ang,0,1,1,1);
+      geo(new T.BoxGeometry(4.6,th,L/N*1.25),p.x,p.y-th/2+.3,p.z,bands[i%5],ang,pitch(t),1,1,1);
       if(i%3===0)[-1,1].forEach(e=>geo(new T.DodecahedronGeometry(.9+Math.random()*.6,0),p.x+px*e*2.2,p.y-th*.6,p.z+pz*e*2.2,bands[(i+2)%5],Math.random()*3,Math.random()))}
-    for(let i=0;i<=N;i++){const p=at(i/N,0,.3);geo(new T.BoxGeometry(4.2,.12,L/N*1.1),p.x,p.y,p.z,i%2?0xd49a68:0xc88c5c,ang)}
+    for(let i=0;i<=N;i++){const p=at(i/N,0,.3);geo(new T.BoxGeometry(4.2,.12,L/N*1.1),p.x,p.y,p.z,i%2?0xd49a68:0xc88c5c,ang,pitch(i/N))}
     for(let i=0;i<=12;i++){const t=i/12;[-1,1].forEach(e=>{const p=at(t,e*2.05,.55);geo(new T.DodecahedronGeometry(.35,0),p.x,p.y,p.z,0x9c4c2a,t*7,t*3)})}
   }else{
     // an ice bridge: clear ice blocks under a snowy deck, low ice parapets with blue lamps, icicles underneath
-    for(let i=0;i<=N;i++){const t=i/N,p=at(t,0,0);geo(new T.BoxGeometry(3.4,.3,L/N*1.05),p.x,p.y+.05,p.z,i%2?0xf4f8ff:0xe8f0ff,ang);[-1.6,1.6].forEach(e=>{const q=at(t,e,.4);geo(new T.BoxGeometry(.4,.8,L/N*1.05),q.x,q.y,q.z,0xbfe6ff,ang)})}
+    for(let i=0;i<=N;i++){const t=i/N,p=at(t,0,0);geo(new T.BoxGeometry(3.4,.3,L/N*1.05),p.x,p.y+.05,p.z,i%2?0xf4f8ff:0xe8f0ff,ang,pitch(t));[-1.6,1.6].forEach(e=>{const q=at(t,e,.4);geo(new T.BoxGeometry(.4,.8,L/N*1.05),q.x,q.y,q.z,0xbfe6ff,ang,pitch(t))})}
     const ice=new T.Mesh(new T.BufferGeometry(),STD(0xa8dcff,{roughness:.08,metalness:.1,transparent:true,opacity:.72,emissive:col(0x2a6aa8),emissiveIntensity:.5}));const IG=[];
     for(let i=0;i<=N;i++){const t=i/N,p=at(t,0,-.7),th=1.1+Math.pow(Math.abs(t-.5)*2,3)*6;const g=new T.BoxGeometry(3.6,th,L/N*1.05);dum.position.set(p.x,p.y-th/2+.4,p.z);dum.rotation.set(0,ang,0);dum.updateMatrix();g.applyMatrix4(dum.matrix);IG.push(tint(g,0xffffff));
       if(i%2===0)for(let k=0;k<2;k++){const c=new T.ConeGeometry(.12+Math.random()*.1,.8+Math.random()*1.4,6).rotateX(Math.PI);dum.position.set(p.x+px*(Math.random()*3-1.5),p.y-th+.1-.5,p.z+pz*(Math.random()*3-1.5));dum.rotation.set(0,0,0);dum.updateMatrix();c.applyMatrix4(dum.matrix);IG.push(tint(c,0xffffff))}}
@@ -75,7 +76,7 @@ const blip=(f,d)=>tone('triangle',f,f*1.01,.18,d||.25);
 // ================= SUNSET GULCH =================
 {const a=0;
  // the mine: a rock mound with a timbered portal, rails out to an ore cart
- const M=qfp(a,16,20),g=qGroup(M),m=part(g);
+ const M=qfp(a,-6,22),g=qGroup(M),m=part(g);
  const rock=STD(0xb0623a,{roughness:.95,flatShading:true});m(new T.DodecahedronGeometry(6,1),rock,0,0,3.5).scale.set(1.3,.75,.8);m(new T.DodecahedronGeometry(3.5,0),rock,-5,-.5,4).scale.set(1,.8,.9);m(new T.DodecahedronGeometry(3,0),rock,5.5,-.5,4.5);
  m(new T.BoxGeometry(2.6,3.2,1.5),qDark,0,1.6,-.2);[-1.5,1.5].forEach(x=>m(new T.BoxGeometry(.4,3.6,.4),qWood,x,1.8,-.9));m(new T.BoxGeometry(3.8,.5,.5),qWood,0,3.7,-.9);
  const sign=qLabel('GOLD MINE','#5a3a1e','#ffd23a');sign.position.set(0,4.4,-1.05);sign.rotation.y=Math.PI;g.add(sign);
@@ -84,16 +85,16 @@ const blip=(f,d)=>tone('triangle',f,f*1.01,.18,d||.25);
  const cart=new T.Group();cart.position.set(0,.2,-6.2);g.add(cart);const cm=part(cart);const iron=STD(0x5a5e66,{metalness:.5,roughness:.5});
  cm(new T.CylinderGeometry(1.15,.8,1,4,1,true),iron,0,.75,0,0,Math.PI/4).material.side=T.DoubleSide;cm(new T.BoxGeometry(1.1,.1,1.1),iron,0,.25,0);[-1,1].forEach(x=>[-1,1].forEach(z=>cm(new T.CylinderGeometry(.22,.22,.12,12),qDark,x*.55,.15,z*.45,0,0,Math.PI/2)));
  const ore=cm(new T.DodecahedronGeometry(.55,0),qGold,0,1.1,0);ore.scale.set(1.2,.5,1.2);ore.visible=false;
- const cartP=qfp(a,16,13.8);
+ const cartP=qfp(a,-6,15.8);
  // gold nuggets hidden around the far side
- const spots=[[-24,8],[-10,24],[4,6],[30,12],[38,25]],NG=[];const got=()=>NG.filter(n=>!n.g.visible).length;
+ const spots=[[-38,22],[-16,28],[9,12],[20,25],[-32,27]],NG=[];const got=()=>NG.filter(n=>!n.g.visible).length;
  spots.forEach(([ds,dd])=>{const o=qfp(a,ds,dd),n=new T.Group();n.position.set(o.x,o.y+.45,o.z);scene.add(n);const nm=part(n);for(let k=0;k<3;k++)nm(new T.DodecahedronGeometry(.18+k*.04,0),qGold,(k-1)*.2,k*.06,(k%2)*.12);qGlow(n,[1.6,1.2,.3],1.6);NG.push({g:n,o})});
  const doneT=()=>qDone(a,1);Q.dbg.ng=NG;Q.dbg.cart=cartP;
  qAdd(a,cartP,3,()=>doneT()?'':got()<5?`Find gold nuggets on this side of the canyon (${got()}/5)`:'<kbd>E</kbd>Dump the gold in the ore cart',()=>{if(doneT()||got()<5)return;ore.visible=true;crunch();flash(new T.Vector3(cartP.x,cartP.y+1.5,cartP.z),4);qReward(a,1,'GOLD RUSH!')});
  qTicks.push((dt,t)=>{const fin=doneT();if(fin)ore.visible=true;NG.forEach((n,i)=>{if(!n.g.visible)return;if(fin){n.g.visible=false;return}n.g.rotation.y+=dt*1.5;n.g.position.y=n.o.y+.45+Math.sin(t*2+i)*.12;
    if(curA===a&&qd(n.o)<1.7){n.g.visible=false;ding(true);flash(n.g.position,2);toast(`Gold nugget! ${got()}/5`+(got()===5?': take them to the ore cart by the mine':''))}})});
  // the track puzzle: rotate rail tiles so the line runs from the buffer stop to the chute
- const C=qfp(a,-14,13),pg=qGroup(C),pm=part(pg),TS=2.4;pm(new T.BoxGeometry(TS*3+1.2,.18,TS*3+1.2),STD(0x8a5a36,{roughness:1}),0,.05,0);
+ const C=qfp(a,-24,17),pg=qGroup(C),pm=part(pg),TS=2.4;pm(new T.BoxGeometry(TS*3+1.2,.18,TS*3+1.2),STD(0x8a5a36,{roughness:1}),0,.05,0);
  const railM=STD(0x9aa0a8,{metalness:.6,roughness:.35});
  // cells (c,r): c across 0..2 (x), r 0..2 (z). Directions N(-z),E(+x),S(+z),W(-x)
  const SOL={'0,2':['c',0],'0,1':['c',2],'1,1':['s',0],'2,1':['c',0],'2,0':['c',2]},TL=[];
@@ -113,20 +114,20 @@ const blip=(f,d)=>tone('triangle',f,f*1.01,.18,d||.25);
  const PATH=[[-1.9,1],[-1,1],[-1,0],[0,0],[1,0],[1,-1],[1.9,-1]].map(([x,z])=>new T.Vector3(x*TS,.2,z*TS));
  Q.dbg.tl=TL;const solved=()=>TL.every(x=>!x.sol||conns(x.ty,x.k)===conns(x.sol[0],x.sol[1]));let run=-1;
  pg.updateMatrixWorld(true);TL.forEach(x=>{const w=new T.Vector3();x.tg.getWorldPosition(w);qAdd(a,{x:w.x,z:w.z},TS*.62,()=>qDone(a,2)||run>=0?'':'<kbd>E</kbd>Rotate the track',()=>{if(qDone(a,2)||run>=0)return;x.k=(x.k+1)%4;x.n++;scrape();if(solved()){run=0;blip(660,.4);toast('The track connects!')}})});
- const BS=qfp(a,-14-TS*1.5,13);qAdd(a,C,7.5,()=>qDone(a,2)?'':(QNEAR?'':'Rotate the rail tiles so the cart can reach the chute'),()=>{});
+qAdd(a,C,7.5,()=>qDone(a,2)?'':(QNEAR?'':'Rotate the rail tiles so the cart can reach the chute'),()=>{});
  qTicks.push((dt,t)=>{TL.forEach(x=>{if(qDone(a,2)&&x.sol&&x.k!==x.sol[1]&&run<0){x.k=x.sol[1];x.n=x.k;x.cur=x.n*Math.PI/2}const want=x.n*Math.PI/2;x.cur+=(want-x.cur)*Math.min(1,dt*10);x.inner.rotation.y=-x.cur});
    if(qDone(a,2)&&run<0){pile.visible=true;pcart.position.copy(PATH[PATH.length-1])}
    if(run>=0){run+=dt*1.4;const i=Math.min(PATH.length-2,Math.floor(run)),f=Math.min(1,run-i);pcart.position.lerpVectors(PATH[i],PATH[i+1],f);if(run>=PATH.length-1){run=-1;pile.visible=true;qReward(a,2,'TRACK FIXED!')}}})}
 
 // ================= DINOSAUR BADLANDS =================
 {const a=1;
- const N=qfp(a,14,16),g=qGroup(N),m=part(g);const twig=STD(0x7a5a34,{roughness:1}),hay=STD(0xd8b860,{roughness:1});
+ const N=qfp(a,-20,19),g=qGroup(N),m=part(g);const twig=STD(0x7a5a34,{roughness:1}),hay=STD(0xd8b860,{roughness:1});
  m(new T.TorusGeometry(1.7,.45,8,20),twig,0,.35,0,Math.PI/2);m(new T.CircleGeometry(1.5,20),hay,0,.2,0,-Math.PI/2);for(let i=0;i<22;i++){const an=i/22*6.28;m(new T.CylinderGeometry(.05,.05,1.6,5),twig,Math.cos(an)*1.8,.55,Math.sin(an)*1.8,Math.random(),an,Math.PI/2+.3)}
  const sign=qLabel('NEST','#6a3a1e','#fff3c8');sign.position.set(0,1.9,-2.4);sign.rotation.y=Math.PI;g.add(sign);m(new T.BoxGeometry(.15,1.6,.15),qWood,0,.9,-2.3);
  const eggTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.fillStyle='#f4ead0';x.fillRect(0,0,64,64);for(let i=0;i<40;i++){x.fillStyle=i%2?'#7aa04a':'#a86a3a';x.beginPath();x.arc(Math.random()*64,Math.random()*64,1.5+Math.random()*3,0,7);x.fill()}return new T.CanvasTexture(c)})();
  const eggM=new T.MeshStandardMaterial({map:eggTex,roughness:.6});
  const mkEgg=()=>{const e=new T.Mesh(new T.SphereGeometry(.32,14,10),eggM);e.scale.set(1,1.3,1);e.castShadow=true;return e};
- const EG=[[-26,10],[-6,26],[26,7],[36,22]].map(([ds,dd],i)=>{const o=qfp(a,ds,dd),e=mkEgg();e.position.set(o.x,o.y+.42,o.z);scene.add(e);const gl=qGlow(e,[1.4,1.2,.6],1.3);return{e,o,state:0,i}});   // 0 lost,1 carried,2 home
+ const EG=[[-62,22],[-36,28],[-6,15],[10,24]].map(([ds,dd],i)=>{const o=qfp(a,ds,dd),e=mkEgg();e.position.set(o.x,o.y+.42,o.z);scene.add(e);const gl=qGlow(e,[1.4,1.2,.6],1.3);return{e,o,state:0,i}});   // 0 lost,1 carried,2 home
  Q.dbg.eg=EG;Q.dbg.nest=N;const home=()=>EG.filter(x=>x.state===2).length;
  const nestSpot=k=>{const an=k/4*6.28;return new T.Vector3(N.x+Math.cos(an)*.6,N.y+.5,N.z+Math.sin(an)*.6)};
  EG.forEach(x=>qAdd(a,x.o,1.9,()=>x.state===0&&!Q.carry&&!qDone(a,1)?'<kbd>E</kbd>Pick up the dino egg':'',()=>{if(x.state||Q.carry)return;x.state=1;Q.carry=x.e;x.e.scale.set(.6,.78,.6);blip(520)}));
@@ -136,7 +137,7 @@ const blip=(f,d)=>tone('triangle',f,f*1.01,.18,d||.25);
  function hatch(){for(let k=0;k<4;k++){const b=MK.raptor();b.scale.setScalar(.32);const p=nestSpot(k);b.position.set(p.x,N.y+.2,p.z);b.rotation.y=Math.random()*6;scene.add(b);babies.push(b)}}
  let hatched=false;
  // footprint memory: a totem starts the sequence; step on the stones in the same order
- const F=qfp(a,-16,13),fg=qGroup(F),fm=part(fg);const slabM=[],pads=[];
+ const F=qfp(a,-44,19),fg=qGroup(F),fm=part(fg);const slabM=[],pads=[];
  for(let i=0;i<6;i++){const c=i%3,r=Math.floor(i/3);const sg=new T.Group();sg.position.set((c-1)*2.6,0,(r-.5)*2.8);fg.add(sg);const sm2=part(sg);
    const mat=STD(0xb87a52,{roughness:.9,emissive:col(0xffa030),emissiveIntensity:0});slabM.push(mat);sm2(new T.CylinderGeometry(1.05,1.15,.3,7),mat,0,.15,0);
    const fp=STD(0x5a3020,{roughness:1});sm2(new T.CylinderGeometry(.28,.3,.06,10),fp,0,.32,.15);[-.35,0,.35].forEach((x,j)=>sm2(new T.BoxGeometry(.13,.06,.55),fp,x,.32,-.25,0,x*.9,0));
@@ -221,6 +222,71 @@ const blip=(f,d)=>tone('triangle',f,f*1.01,.18,d||.25);
 // keep scenery out of the walkways: nothing solid to clip through on the far side except these
 function questBlock(x,z){for(const it of QBLOCK)if(Math.hypot(x-it.x,z-it.z)<it.r)return true;return false}
 const QBLOCK=[];{const add=(o,r)=>QBLOCK.push({x:o.x,z:o.z,r});
-  {const M=qfp(0,16,20);P2W(QB[0]+16,-(RIM+23.5),M);add(M,4.2)}   // the mine mound
+  {const M={};P2W(QB[0]-6,-(RIM+25.5),M);add(M,4.6)}   // the mine mound
   {const o={};const L=qfp(2,18,16);const w=new T.Vector3(6,0,6.5);const g=new T.Object3D();g.position.set(L.x,L.y,L.z);g.rotation.y=L.ry;g.updateMatrixWorld(true);g.localToWorld(w);add(w,2)}   // fishing hut
   add({x:TEMPLE.x,z:TEMPLE.z},8.6)}                                  // the pyramid
+
+// ---------- far-side scenery for the Gulch and the Badlands (kept clear of the activities, the bridge ramps and the helpers' lanes) ----------
+{const rnd=(()=>{let x=91;return()=>(x=(x*16807)%2147483647)/2147483647})();
+ const KEEP=[[0,[-6,25,7.5],[-6,15.8,3.5],[-24,17,7.5],[-38,22,2.5],[-16,28,2.5],[9,12,2.5],[20,25,2.5],[-32,27,2.5]],[1,[-20,19,5],[-44,19,7],[-62,22,2.5],[-36,28,2.5],[-6,15,2.5],[10,24,2.5]]];
+ const LANES=[[32,80,10],[164,216,15]];   // volcano vents / brachiosaurs stand on the far rim here: keep their spot clear
+ const clear=(a,s,dd,r)=>{if(Math.abs(s-QB[a])<6+r&&dd<13+r)return false;const L=LANES[a];if(s>L[0]-r&&s<L[1]+r&&dd<L[2]+r)return false;
+   for(const k of KEEP[a].slice(1))if(Math.hypot(s-(QB[a]+k[0]),dd-k[1])<k[2]+r)return false;return s>SB[a]+2&&s<SB[a+1]-2};
+ const spot=(a,r,d0,d1,tries)=>{for(let t=0;t<(tries||60);t++){const s=SB[a]+2+rnd()*(SB[a+1]-SB[a]-4),dd=d0+rnd()*(d1-d0);if(clear(a,s,dd,r)){const o={};P2W(s,-(RIM+dd),o);o.y=hAt(o.x,o.z);o.s=s;o.dd=dd;return o}}return null};
+ const dum=new T.Object3D();
+ const inst=(geo,mat,list,f)=>{const im=new T.InstancedMesh(geo,mat,Math.max(1,list.length));list.forEach((o,i)=>{f(o,i);dum.updateMatrix();im.setMatrixAt(i,dum.matrix)});im.count=list.length;im.castShadow=true;im.receiveShadow=true;scene.add(im);return im};
+ const many=(a,n,r,d0,d1)=>{const L=[];for(let i=0;i<n;i++){const o=spot(a,r,d0,d1);if(o)L.push(o)}return L};
+ // --- GULCH: mesas on the skyline, saguaros, sagebrush, boulders, a windmill, a water tower, a broken wagon and tumbleweeds
+ {const a=0,band=[0xc86a3a,0xd8844a,0xb85a32,0xe09a5a];
+  const mesaG=[];for(let i=0;i<5;i++){const o=spot(a,9,38,60,200);if(!o)continue;const w=8+rnd()*8,h=7+rnd()*9;for(let k=0;k<4;k++){const g=new T.CylinderGeometry(w*(1-k*.08)*.9,w*(1-k*.06),h/4,7);dum.position.set(o.x,o.y+h/4*(k+.5)-.5,o.z);dum.rotation.set(0,rnd()*3,0);dum.scale.set(1,1,.7+rnd()*.3);dum.updateMatrix();g.applyMatrix4(dum.matrix);mesaG.push(tint(g,band[(i+k)%4]))}
+    const cap=new T.CylinderGeometry(w*.78,w*.75,.6,7);dum.position.set(o.x,o.y+h-.2,o.z);dum.updateMatrix();cap.applyMatrix4(dum.matrix);mesaG.push(tint(cap,0xa8503a))}
+  dum.scale.set(1,1,1);if(mesaG.length){const m=new T.Mesh(merge(mesaG),STD(0xffffff,{vertexColors:true,roughness:.95,flatShading:true}));m.castShadow=m.receiveShadow=true;scene.add(m)}
+  // saguaro: trunk + two arms merged into one geometry
+  const cg=[];{const add=(g,x,y,z,rz)=>{dum.position.set(x,y,z);dum.rotation.set(0,0,rz||0);dum.scale.set(1,1,1);dum.updateMatrix();g.applyMatrix4(dum.matrix);cg.push(tint(g,0x3f8a3a))};
+    add(new T.CylinderGeometry(.32,.38,3.6,8),0,1.8,0);add(new T.SphereGeometry(.32,8,6),0,3.6,0);add(new T.CylinderGeometry(.22,.22,1,7),.55,1.7,0,Math.PI/2);add(new T.CylinderGeometry(.22,.24,1.3,7),.95,2.3,0);add(new T.SphereGeometry(.22,7,5),.95,2.95,0);
+    add(new T.CylinderGeometry(.2,.2,.8,7),-.48,2.2,0,Math.PI/2);add(new T.CylinderGeometry(.2,.22,1,7),-.82,2.6,0);add(new T.SphereGeometry(.2,7,5),-.82,3.1,0)}
+  inst(merge(cg),STD(0xffffff,{vertexColors:true,roughness:.7,flatShading:true}),many(a,26,1.2,4,58),o=>{const k=.8+rnd()*.7;dum.position.set(o.x,o.y-.1,o.z);dum.rotation.set(0,rnd()*6,0);dum.scale.set(k,k,k)});
+  inst(new T.IcosahedronGeometry(.6,0),STD(0x8a9a5a,{roughness:.9,flatShading:true}),many(a,70,.8,3,55),o=>{const k=.5+rnd()*.7;dum.position.set(o.x,o.y+.15,o.z);dum.rotation.set(rnd(),rnd()*6,0);dum.scale.set(k*1.3,k*.7,k*1.2)});
+  inst(new T.DodecahedronGeometry(1,0),STD(0xb86a42,{roughness:.95,flatShading:true}),many(a,40,1.6,3,60),o=>{const k=.4+rnd()*1.3;dum.position.set(o.x,o.y+k*.25,o.z);dum.rotation.set(rnd()*3,rnd()*3,rnd()*3);dum.scale.set(k*1.3,k*.8,k)});
+  const wood=STD(0x8a5c32,{roughness:.85}),metal=STD(0x9aa0a8,{metalness:.5,roughness:.4});
+  // windmill with a spinning wheel of blades
+  {const o=spot(a,3,24,30,300);if(o){const g=new T.Group();g.position.set(o.x,o.y,o.z);g.rotation.y=Math.atan2(o.nx,o.nz);scene.add(g);const m=part(g);
+    [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([x,z])=>m(new T.CylinderGeometry(.08,.12,8.5,6),wood,x*.8,4.2,z*.8,-z*.09,0,x*.09));for(let k=1;k<4;k++)m(new T.BoxGeometry(1.8-k*.3,.1,.1),wood,0,k*2.2,-.75+k*.2);
+    const hub=new T.Group();hub.position.set(0,8.6,-.5);g.add(hub);const hm=part(hub);for(let k=0;k<12;k++){const b=hm(new T.BoxGeometry(.32,1.5,.04),metal,0,0,0);b.position.set(Math.sin(k/12*6.28)*1,Math.cos(k/12*6.28)*1,0);b.rotation.z=-k/12*6.28}
+    hm(new T.CylinderGeometry(.2,.2,.3,10),metal,0,0,0,Math.PI/2);m(new T.BoxGeometry(.12,.7,1.8),metal,0,8.6,.6);qTicks.push((dt)=>{hub.rotation.z+=dt*1.6})}}
+  // water tower
+  {const o=spot(a,3,26,32,300);if(o){const g=new T.Group();g.position.set(o.x,o.y,o.z);scene.add(g);const m=part(g);[[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([x,z])=>m(new T.CylinderGeometry(.15,.18,5,6),wood,x*1.3,2.5,z*1.3));
+    m(new T.CylinderGeometry(2,2,2.6,14),STD(0x9a6a3e,{roughness:.8}),0,6.3,0);m(new T.ConeGeometry(2.3,1.2,14),STD(0x6a4626),0,8.2,0);[5.3,7.3].forEach(y=>m(new T.TorusGeometry(2.02,.06,5,20),metal,0,y,0,Math.PI/2))}}
+  // a broken covered wagon
+  {const o=spot(a,3,10,22,300);if(o){const g=new T.Group();g.position.set(o.x,o.y,o.z);g.rotation.set(0,rnd()*6,.12);scene.add(g);const m=part(g);m(new T.BoxGeometry(1.8,.7,3.4),wood,0,.9,0);
+    const cov=m(new T.CylinderGeometry(1.05,1.05,3,12,1,true,-Math.PI/2,Math.PI),STD(0xf0e4c8,{roughness:.9,side:T.DoubleSide}),0,1.25,0,Math.PI/2);
+    [[-1,-1.1],[1,-1.1],[1,1.1]].forEach(([x,z])=>{const w=m(new T.TorusGeometry(.55,.07,5,12),wood,x*1,.55,z,0,Math.PI/2);});const fw=m(new T.TorusGeometry(.55,.07,5,12),wood,-1.4,.15,1.6,Math.PI/2)}}
+  // a cattle skull on a rock
+  {const o=spot(a,2,6,28,300);if(o){const g=new T.Group();g.position.set(o.x,o.y,o.z);g.rotation.y=rnd()*6;scene.add(g);const m=part(g);const bone=STD(0xf2ead8,{roughness:.8});m(new T.DodecahedronGeometry(.9,0),STD(0xb86a42,{flatShading:true}),0,.4,0);m(new T.BoxGeometry(.5,.4,.7),bone,0,1.2,0);[-1,1].forEach(x=>m(new T.ConeGeometry(.08,.8,6),bone,x*.5,1.35,-.1,0,0,-x*1.2));[-1,1].forEach(x=>m(new T.SphereGeometry(.07,6,5),qDark,x*.13,1.25,-.34))}}
+  // tumbleweeds rolling along the far side
+  {const tg=new T.IcosahedronGeometry(.6,1),tm=new T.MeshStandardMaterial({color:0xa8865a,wireframe:true}),TW=[];for(let i=0;i<4;i++){const m=new T.Mesh(tg,tm);scene.add(m);TW.push({m,s:SB[0]+rnd()*(SB[1]-SB[0]),dd:6+rnd()*22,v:2+rnd()*2})}
+   const o={};qTicks.push((dt,t)=>{TW.forEach((w,i)=>{w.s+=w.v*dt;if(w.s>SB[1]-3)w.s=SB[0]+3;P2W(w.s,-(RIM+w.dd+Math.sin(t*.7+i)*2),o);w.m.position.set(o.x,hAt(o.x,o.z)+.6+Math.abs(Math.sin(t*3+i))*.5,o.z);w.m.rotation.x+=dt*w.v*1.6})})}}
+ // --- BADLANDS: hoodoo spires, a smoking volcano on the horizon, a half-buried fossil skeleton, cycads and ferns, boulders and a tar pit
+ {const a=1,band=[0xa84a2e,0xc8683a,0x8e3c26,0xd88a58];
+  const hg=[];for(let i=0;i<14;i++){const o=spot(a,2.5,16,58,200);if(!o)continue;const h=5+rnd()*9,w=1+rnd()*1.2;let y=o.y-.3;for(let k=0;k<4;k++){const hh=h/4,g=new T.CylinderGeometry(w*(1-k*.12)*.85,w*(1-k*.1),hh,6);dum.position.set(o.x,y+hh/2,o.z);dum.rotation.set(0,rnd()*3,0);dum.scale.set(1,1,1);dum.updateMatrix();g.applyMatrix4(dum.matrix);hg.push(tint(g,band[(i+k)%4]));y+=hh}
+    const cap=new T.DodecahedronGeometry(w*1.2,0);dum.position.set(o.x,y+w*.3,o.z);dum.scale.set(1.3,.55,1.3);dum.updateMatrix();cap.applyMatrix4(dum.matrix);hg.push(tint(cap,0x5a3a2a))}
+  dum.scale.set(1,1,1);if(hg.length){const m=new T.Mesh(merge(hg),STD(0xffffff,{vertexColors:true,roughness:.95,flatShading:true}));m.castShadow=m.receiveShadow=true;scene.add(m)}
+  // the volcano on the skyline
+  {const o={};P2W(QB[a]-60,-(RIM+70),o);const y=hAt(o.x,o.z)-1,g=new T.Group();g.position.set(o.x,y,o.z);scene.add(g);const m=part(g);m(new T.CylinderGeometry(5,24,22,12),STD(0x5a3a2e,{roughness:1,flatShading:true}),0,11,0);
+    m(new T.CylinderGeometry(4.6,4.8,.6,12),new T.MeshBasicMaterial({color:new T.Color(2.4,.8,.2)}),0,21.9,0);qGlow(g,[2.4,.9,.2],18,0,23,0);
+    const lava=STD(0xff5a1a,{emissive:col(0xff3a00),emissiveIntensity:1.4});[[.6,0],[2.1,1.1],[4,2.3]].forEach(([r,i])=>{const l=m(new T.BoxGeometry(.9,12,.4),lava,Math.sin(i)*6,15,Math.cos(i)*6);l.lookAt(new T.Vector3(Math.sin(i)*30,-20,Math.cos(i)*30).add(g.position));l.rotation.x+=.1});
+    const sm=[];for(let i=0;i<10;i++){const sp=new T.Sprite(new T.SpriteMaterial({map:glowTex,color:new T.Color(.35,.3,.28),transparent:true,opacity:.5,depthWrite:false}));g.add(sp);sm.push({sp,p:i/10})}
+    qTicks.push((dt)=>{sm.forEach(q=>{q.p=(q.p+dt*.06)%1;q.sp.position.set(Math.sin(q.p*9)*2+q.p*10,23+q.p*26,q.p*4);q.sp.scale.setScalar(5+q.p*16);q.sp.material.opacity=.55*(1-q.p)})})}
+  // a half-buried fossil skeleton
+  {const o=spot(a,6,24,32,300);if(o){const g=new T.Group();g.position.set(o.x,o.y-.4,o.z);g.rotation.y=rnd()*6;scene.add(g);const m=part(g);const bone=STD(0xeee2c8,{roughness:.75});
+    for(let k=0;k<9;k++)m(new T.TorusGeometry(1.7-Math.abs(k-4)*.18,.12,6,14,Math.PI),bone,0,0,(k-4)*.75,0,Math.PI/2);m(new T.CylinderGeometry(.16,.16,8,8),bone,0,1.6,0,Math.PI/2);
+    const sk=m(new T.BoxGeometry(1.1,.8,1.6),bone,0,.9,4.6);[-1,1].forEach(x=>m(new T.SphereGeometry(.16,8,6),qDark,x*.35,1.1,5.2));for(let k=0;k<6;k++)m(new T.ConeGeometry(.12,.3,5),bone,(k-2.5)*.15,.42,5.3,Math.PI)}}
+  // cycads and ferns
+  const fronds=[];{const add=(an,tilt)=>{const g=new T.ConeGeometry(.22,2.4,4);g.translate(0,1.2,0);dum.position.set(0,.9,0);dum.rotation.set(tilt,an,0,'YXZ');dum.scale.set(1,1,.35);dum.updateMatrix();g.applyMatrix4(dum.matrix);fronds.push(tint(g,0x4f8a34))};for(let k=0;k<8;k++)add(k/8*6.28,1.05+(k%2)*.25);
+    const tr=new T.CylinderGeometry(.3,.38,1,7);tr.translate(0,.5,0);fronds.push(tint(tr,0x7a5a3a))}
+  dum.scale.set(1,1,1);inst(merge(fronds),STD(0xffffff,{vertexColors:true,roughness:.7,flatShading:true}),many(a,40,1.4,3,50),o=>{const k=.7+rnd()*.8;dum.position.set(o.x,o.y-.1,o.z);dum.rotation.set(0,rnd()*6,0);dum.scale.set(k,k,k)});
+  inst(new T.DodecahedronGeometry(1,0),STD(0x8e4a2e,{roughness:.95,flatShading:true}),many(a,36,1.6,3,60),o=>{const k=.5+rnd()*1.4;dum.position.set(o.x,o.y+k*.25,o.z);dum.rotation.set(rnd()*3,rnd()*3,rnd()*3);dum.scale.set(k*1.2,k*.8,k)});
+  // a bubbling tar pit
+  {const o=spot(a,3.5,6,26,300);if(o){const g=new T.Group();g.position.set(o.x,o.y+.05,o.z);scene.add(g);const m=part(g);m(new T.CylinderGeometry(3,3.3,.2,24),STD(0x141010,{roughness:.15,metalness:.3}),0,0,0);m(new T.TorusGeometry(3.2,.35,6,24),STD(0x5a3a26,{roughness:1}),0,.05,0,Math.PI/2);
+    const B=[];for(let i=0;i<5;i++){const b=m(new T.SphereGeometry(.25,10,8),STD(0x201818,{roughness:.1,metalness:.3}),(rnd()-.5)*3.5,0,(rnd()-.5)*3.5);B.push({b,p:rnd()})}
+    qTicks.push((dt)=>{B.forEach(q=>{q.p=(q.p+dt*.5)%1;q.b.scale.setScalar(.3+q.p*1.2);q.b.position.y=.1+q.p*.15;q.b.visible=q.p<.92})})}}}}
