@@ -313,7 +313,7 @@ function makeGate(s,mats,tex,seedv){const G={rocks:[],on:true,t:-1,sign:[]},o={}
   for(let i=0;i<34;i++){P2W(s+(rnd()-.5)*6,RIM+.5+rnd()*50,o);const sc=1.4+rnd()*2.4;const r=new T.Mesh(ROCKG,mats[i%mats.length]);r.position.set(o.x,hAt(o.x,o.z)+sc*.4+rnd()*sc,o.z);r.scale.setScalar(sc);r.rotation.set(rnd()*6,rnd()*6,0);r.castShadow=r.receiveShadow=true;
     r.userData.v=new T.Vector3();r.userData.p0=r.position.clone();r.userData.r0=r.rotation.clone();r.userData.s0=sc;scene.add(r);G.rocks.push(r)}
   P2W(s-7,RIM+9.2,o);const post=new T.Mesh(new T.CylinderGeometry(.1,.1,2.6,8),STD(0x5a3a1a));post.position.set(o.x,hAt(o.x,o.z)+1.3,o.z);scene.add(post);
-  const sg=new T.Mesh(new T.PlaneGeometry(2.6,1.3),new T.MeshStandardMaterial({map:tex,side:T.DoubleSide}));sg.position.set(o.x,hAt(o.x,o.z)+2.6,o.z);sg.rotation.y=Math.atan2(o.nx,o.nz)+Math.PI/2;sg.castShadow=true;scene.add(sg);G.sign=[post,sg];return G}
+  const sg=new T.Mesh(new T.PlaneGeometry(2.6,1.3),new T.MeshStandardMaterial({map:tex,side:T.DoubleSide}));sg.position.set(o.x,hAt(o.x,o.z)+2.6,o.z);{const b=P2W(s-14,RIM+9.2,{});sg.rotation.y=Math.atan2(b.x-o.x,b.z-o.z)}sg.castShadow=true;scene.add(sg);G.sign=[post,sg];return G}
 function resetGate(G){G.t=-1;G.on=true;G.rocks.forEach(r=>{r.position.copy(r.userData.p0);r.rotation.copy(r.userData.r0);r.scale.setScalar(r.userData.s0);r.visible=true});G.sign.forEach(o=>o.visible=true)}
 function hideGate(G){G.on=false;G.rocks.forEach(r=>r.visible=false);G.sign.forEach(o=>o.visible=false)}
 function openGate(i){const G=GATES[i];if(!G||!G.on)return;G.t=0;const o=P2W(SB[i],0,{});G.rocks.forEach(r=>r.userData.v.set(-o.nx*(6+Math.random()*10)+(Math.random()-.5)*6,8+Math.random()*10,-o.nz*(6+Math.random()*10)+(Math.random()-.5)*6))}
