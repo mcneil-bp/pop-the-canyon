@@ -13,7 +13,7 @@ function qDone(a,b){return !!(qBits(a)&b)}
 function qMark(a,b){if(typeof CO!=='undefined'&&CO.role==='guest'){QG[a]=(QG[a]||0)|b;try{localStorage.setItem('canyon-gq-v1',JSON.stringify(QG))}catch(e){}}else{S.areas[a].q=(S.areas[a].q||0)|b;dirty=true}}
 const qfp=(a,ds,dd)=>{const o={};P2W(QB[a]+ds,-(RIM+dd),o);o.y=hAt(o.x,o.z);o.ry=Math.atan2(o.nx,o.nz);return o};   // a far-side spot; ry faces the canyon
 const qd=(o,x,z)=>Math.hypot(P.pos.x-(x!==undefined?x:o.x),P.pos.z-(z!==undefined?z:o.z));
-function qReward(a,b,title){qMark(a,b);const guest=CO.role==='guest',whole=Math.max(autoRate(a)*PM()*300,AREAS[a].goal*.003);if(!guest)addGK(2);yetiPay(a,whole);fanfare();
+function qReward(a,b,title){qMark(a,b);const guest=CO.role==='guest',st=S.areas[a],floor=(AREAS[a].welcome||3000)*.5/price(a),whole=Math.min(Math.max(autoRate(a)*PM()*300,floor),Math.max(st.fill*.08,floor));   // about 5 minutes of helper output: a nice boost, never a jackpotif(!guest)addGK(2);yetiPay(a,whole);fanfare();
   ST.quests=(ST.quests||0)+1;if(b===2)ST.puzzles=(ST.puzzles||0)+1;(typeof stSave==="function"&&stSave());banner(title,(guest?'':'+2 Golden Kernels · ')+money$(whole*price(a)),1)}
 const qStone=STD(0x8a8676,{roughness:.95,flatShading:true}),qWood=STD(0x8a5c32,{roughness:.85}),qDark=STD(0x14110c,{roughness:1}),qGold=STD(0xffc21a,{metalness:.6,roughness:.25,emissive:col(0x6a4300),emissiveIntensity:.6});
 const qGlow=(g,c,k,x,y,z)=>{const s=new T.Sprite(new T.SpriteMaterial({map:glowTex,color:new T.Color(...c),transparent:true,depthWrite:false,blending:T.AdditiveBlending}));s.scale.setScalar(k);s.position.set(x||0,y||0,z||0);g.add(s);return s};
