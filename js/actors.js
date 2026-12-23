@@ -355,7 +355,7 @@ function bananaBunch(){const g=new T.Group(),m=part(g),y=new T.MeshStandardMater
   const ring=new T.Mesh(new T.RingGeometry(.75,.95,28),new T.MeshBasicMaterial({color:new T.Color(1.6,1.2,.3),transparent:true,opacity:.7,depthWrite:false,side:T.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=-.45;g.add(ring);
   const pil=new T.Mesh(new T.CylinderGeometry(.12,.12,7,8,1,true),new T.MeshBasicMaterial({color:new T.Color(1.4,1.1,.3),transparent:true,opacity:.25,depthWrite:false,blending:T.AdditiveBlending}));pil.position.y=3.6;g.add(pil);
   g.userData.ring=ring;g.visible=false;scene.add(g);return g}
-const CAP={sheep:10,eagle:6,storm:3,goose:2,airship:2,crab:10,jelly:6,clam:4,puffer:4,whale:2,golem:10,bat:6,geode:4,gworm:3,prism:3,gummy:10,cupcake:6,gumball:4,ccloud:3,train:2,cart:12,robot:8,duster:4,volcano:3,blimp:2,raptor:8,ptero:4,trike:10,trex:3,monkey:10,toucan:6,wwheel:4,elephant:3,idol:2,brachio:3,meteor:3,penguin:12,plow:4,sled:6,yeti:4,combine:2,aurora:3};
+const CAP={alien:10,drone:6,slime:4,ufo:3,mother:1,sheep:10,eagle:6,storm:3,goose:2,airship:2,crab:10,jelly:6,clam:4,puffer:4,whale:2,golem:10,bat:6,geode:4,gworm:3,prism:3,gummy:10,cupcake:6,gumball:4,ccloud:3,train:2,cart:12,robot:8,duster:4,volcano:3,blimp:2,raptor:8,ptero:4,trike:10,trex:3,monkey:10,toucan:6,wwheel:4,elephant:3,idol:2,brachio:3,meteor:3,penguin:12,plow:4,sled:6,yeti:4,combine:2,aurora:3};
 const HV=AREAS.map(()=>({}));
 const dispN=n=>n?Math.min(99,1+Math.floor(Math.log2(n)*1.6)):0;
 function syncHelpers(){AREAS.forEach((A,a)=>{const st=S.areas[a],Z=AZ[a],px=APX[a];A.helperModel.forEach((id,i)=>{const arr=HV[a][id]||(HV[a][id]=[]);const want=Math.min(CAP[id],dispN(st.own[i]));

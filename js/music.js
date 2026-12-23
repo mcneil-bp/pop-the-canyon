@@ -280,6 +280,30 @@ function barSky(t,sec,i,nextCh,rep){const quiet=sec==='Q';const ch=quiet?'G':PRO
   if(popLvl>.02){const up=tones.map(m=>m+12),run=[0,1,2,1,2,0,1,2];for(let s=0;s<8;s++)musicBox(up[run[s]],at(s),.02,popG)}
   if(torLvl>.02){for(let s=0;s<8;s+=2)tom(at(s),.1,tornG)}}
 
+// ---------- Alien Crater: retro sci-fi. A wobbly theremin melody, bubbling square-wave arpeggios, a pulsing bass and laser zaps ----------
+function theremin(m,t,dur,vol,out){const f=mtof(m),o=ac.createOscillator(),g=ac.createGain(),v=ac.createOscillator(),vg=ac.createGain();o.type='sine';o.frequency.setValueAtTime(f*.97,t);o.frequency.exponentialRampToValueAtTime(f,t+.12);v.frequency.value=6.5;vg.gain.value=f*.018;v.connect(vg).connect(o.frequency);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.1);g.gain.setValueAtTime(vol,t+dur*.75);g.gain.exponentialRampToValueAtTime(.0001,t+dur+.2);o.connect(g);g.connect(out||bus);const r=ac.createGain();r.gain.value=.5;g.connect(r).connect(revIn);[o,v].forEach(x=>{x.start(t);x.stop(t+dur+.25)})}
+function blipSq(m,t,vol,out){const o=ac.createOscillator(),g=ac.createGain(),fl=ac.createBiquadFilter();o.type='square';o.frequency.value=mtof(m);fl.type='lowpass';fl.frequency.value=2200;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+.16);o.connect(fl).connect(g).connect(out||bus);o.start(t);o.stop(t+.2)}
+function zap(t,v){const o=ac.createOscillator(),g=ac.createGain();o.type='sawtooth';o.frequency.setValueAtTime(1800,t);o.frequency.exponentialRampToValueAtTime(120,t+.25);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+.28);o.connect(g).connect(drm);o.start(t);o.stop(t+.3)}
+const CH8={Am:[69,72,76],F:[69,72,77],G:[67,71,74],E:[68,71,76],Dm:[69,74,77],E7:[68,71,74]};
+const BASS8={Am:33,F:29,G:31,E:28,Dm:38,E7:28};
+const MA8=[[[0,81,3],[3,79,1],[4,76,4]],[[0,77,2],[2,76,2],[4,72,4]],[[0,74,3],[3,76,1],[4,79,4]],[[0,76,8]],[[0,84,3],[3,83,1],[4,81,4]],[[0,77,2],[2,79,2],[4,81,4]],[[0,79,2],[2,77,2],[4,76,2],[6,74,2]],[[0,76,8]]];
+const MB8=[[[0,74,4],[4,77,4]],[[0,81,4],[4,79,4]],[[0,72,2],[2,76,2],[4,79,4]],[[0,80,4],[4,76,4]],[[0,74,2],[2,77,2],[4,81,4]],[[0,84,4],[4,81,4]],[[0,79,4],[4,77,4]],[[0,80,4],[4,83,4]]];
+const PROG8={I:['Am','F','Am','E'],A:['Am','F','G','Am','Am','F','E','E7'],B:['Dm','Am','F','E','Dm','Am','E','E7'],O:['Am','F','E','Am']};
+function barAlien(t,sec,i,nextCh,rep){const quiet=sec==='Q';const ch=quiet?'Am':PROG8[sec][i],tones=CH8[ch],bs=BASS8[ch];const soft=sec==='O'?.6:1;
+  const at=s=>t+s*E+(Math.random()-.5)*.006;
+  pad(tones.map(m=>m-12),t,8*E,(quiet?.008:.011)*soft);
+  if(!quiet){
+    // pulsing octave bass
+    for(let s=0;s<8;s++)pizz(bs+(s%2?12:0),at(s),(s%2?.06:.11)*soft);
+    // bubbling square arpeggio
+    const run=[0,1,2,1,2,0,2,1];for(let s=0;s<8;s++)blipSq(tones[run[s]]+(s>3?12:0),at(s),.012*soft,mar);
+    if(sec!=='I'||i>1){snap(at(2),.04*soft);snap(at(6),.04*soft);tom(at(0),.06*soft);if(Math.random()<.3)zap(at(7),.02)}
+    const mel=sec==='A'?MA8[i]:sec==='B'?MB8[i]:null;if(mel)mel.forEach(([s,m,l])=>{const tt=at(s);theremin(m,tt,l*E*.95,sec==='B'?.05:.055,lead);if(rep)bell(m+12,tt+.01,.012,harm)})}
+  else if(Math.random()<.4)zap(at(Math.floor(Math.random()*8)),.012);
+  if(popLvl>.02){const up=tones.map(m=>m+12),run=[0,1,2,1,2,0,1,2];for(let s=0;s<8;s++)blipSq(up[run[s]],at(s),.016,popG)}
+  if(torLvl>.02){for(let s=0;s<8;s+=2)tom(at(s),.1,tornG)}}
+
 const THEMES=[{bpm:92,swing:.2,root:55,scale:[0,2,4,5,7,9,11],form:FORM0,prog:PROG0,quiet:'G',bar:barGulch},
   {bpm:84,swing:.08,root:62,scale:[0,2,3,5,7,9,10],form:FORM1,prog:PROG1,quiet:'Dm',bar:barBad},
   {bpm:132,swing:0,root:65,scale:[0,2,4,5,7,9,11],form:FORM2,prog:PROG2,quiet:'F',bar:barFrozen,steps:6},
@@ -287,7 +311,8 @@ const THEMES=[{bpm:92,swing:.2,root:55,scale:[0,2,4,5,7,9,11],form:FORM0,prog:PR
   {bpm:112,swing:.12,root:65,scale:[0,2,4,5,7,9,11],form:FORM0,prog:PROG4,quiet:'F',bar:barCandy},
   {bpm:76,swing:0,root:64,scale:[0,2,3,5,7,9,10],form:FORM0,prog:PROG5,quiet:'Em',bar:barCrystal},
   {bpm:96,swing:.16,root:62,scale:[0,2,4,5,7,9,11],form:FORM0,prog:PROG6,quiet:'D',bar:barReef},
-  {bpm:120,swing:.1,root:67,scale:[0,2,4,5,7,9,11],form:FORM0,prog:PROG7,quiet:'G',bar:barSky}];
+  {bpm:120,swing:.1,root:67,scale:[0,2,4,5,7,9,11],form:FORM0,prog:PROG7,quiet:'G',bar:barSky},
+  {bpm:100,swing:0,root:57,scale:[0,2,3,5,7,8,10],form:FORM0,prog:PROG8,quiet:'Am',bar:barAlien}];
 let themeI=0;const TH=()=>THEMES[themeI];
 function useTheme(i){themeI=i;E=60/THEMES[i].bpm/2;SWING=THEMES[i].swing;if(echoDl)echoDl.delayTime.setValueAtTime(E*3+SWING*E,ac.currentTime)}
 // ---------- scheduler ----------

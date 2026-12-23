@@ -71,7 +71,7 @@ function qBridge(a,style){const s=QB[a],o={};P2W(s,BRIDGE_END,o);const ax=o.x,az
     for(let i=0;i<=PN;i++){const t=i/PN;[-1.6,1.6].forEach((e,k)=>{const b=at(t,e,0),tp=at(t,e,1.5);const post=new T.Mesh(new T.CylinderGeometry(.13,.13,1.5,10),cane);post.position.copy(b).add(tp).multiplyScalar(.5);post.castShadow=true;scene.add(post);
       const gd=new T.Mesh(new T.SphereGeometry(.24,12,10,0,Math.PI*2,0,Math.PI*.6),new T.MeshStandardMaterial({color:candyCols[(i+k)%6],roughness:.2,emissive:col(candyCols[(i+k)%6]),emissiveIntensity:.55}));gd.position.copy(tp);scene.add(gd)})}
     for(let i=0;i<PN;i++)[-1.6,1.6].forEach(e=>{const p1=at(i/PN,e,1.3),p2=at((i+1)/PN,e,1.3);const r=new T.Mesh(new T.CylinderGeometry(.08,.08,p1.distanceTo(p2),8),cane);r.position.copy(p1).add(p2).multiplyScalar(.5);r.lookAt(p2);r.rotateX(Math.PI/2);scene.add(r)})}
-  if(typeof BSTYLE!=='undefined'&&BSTYLE[style]&&BSTYLE[style].extra)BSTYLE[style].extra({at,L,ang,px,pz,dum,B});
+  if(typeof BSTYLE!=='undefined'&&BSTYLE[style]&&BSTYLE[style].extra)BSTYLE[style].extra({at,L,ang,px,pz,dum,B,pitch});
   if(style==='crystal'){const cols=[0xb07aff,0x5ae8ff,0xff7ad8,0x7affc8],spine=new T.Mesh(new T.BufferGeometry(),new T.MeshStandardMaterial({color:0x8a5ad8,emissive:col(0x6a3ab8),emissiveIntensity:.9,roughness:.2,flatShading:true})),SG=[];
     for(let i=0;i<=N;i++){const t=i/N,p=at(t,0,-.55);const g=new T.OctahedronGeometry(.75+Math.sin(t*Math.PI*6)*.15,0);g.scale(1.4,.7,1);dum.position.copy(p);dum.rotation.set(0,ang,0);dum.updateMatrix();g.applyMatrix4(dum.matrix);SG.push(tint(g,0xffffff))}
     spine.geometry=merge(SG);scene.add(spine);const PN=10;

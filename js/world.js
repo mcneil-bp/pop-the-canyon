@@ -336,7 +336,9 @@ const MOODS=[{top:0x3d74c9,mid:0xffb070,bot:0xff8a55,fog:0xf2a083,fogD:.0022,hS:
              {top:0x6a9cf0,mid:0xffb4dc,bot:0xff9ac8,fog:0xf2a8cc,fogD:.0024,hS:0xffd8ec,hG:0x8a5a78,hI:.72,sun:0xfff0f6,sunI:2.25,glow:.8,cl:.45,clC:0xffa8d4},
              {top:0x120a30,mid:0x4a2a7a,bot:0x2a6a8a,fog:0x3a2a62,fogD:.0026,hS:0xc0a8ff,hG:0x1a4a5a,hI:1.05,sun:0xd8c8ff,sunI:1.6,glow:.35,cl:.12,clC:0x8a6ad8,stars:.85},
              {top:0x08386a,mid:0x1a88a8,bot:0x3ab8c0,fog:0x2a90a8,fogD:.0028,hS:0x8ad8f0,hG:0x1a4a5a,hI:.8,sun:0xc8fff0,sunI:2.1,glow:.5,cl:.3,clC:0x9ae8f0},
-             {top:0x2a70d8,mid:0x7ab8f8,bot:0xc8e4ff,fog:0xa8d0f8,fogD:.0016,hS:0xd8ecff,hG:0x5a7a4a,hI:.8,sun:0xfff4e0,sunI:2.7,glow:.9,cl:.6,clC:0xffffff}];   // 6: sky, bright high noon
+             {top:0x2a70d8,mid:0x7ab8f8,bot:0xc8e4ff,fog:0xa8d0f8,fogD:.0016,hS:0xd8ecff,hG:0x5a7a4a,hI:.8,sun:0xfff4e0,sunI:2.7,glow:.9,cl:.6,clC:0xffffff},
+             {top:0x08081e,mid:0x24144e,bot:0x2a6a4a,fog:0x1e3030,fogD:.0024,hS:0x9ad8c0,hG:0x2a1a4a,hI:.9,sun:0xc8ffd8,sunI:1.6,glow:.3,cl:.1,clC:0x5aff9a,stars:.95}];   // 7: alien, green glow under two moons
+// 6: sky, bright high noon
 // 5: reef, sunlit shallows   // 4: crystal, violet twilight   // 3: candy, pastel pink afternoon   // 2: jungle, humid green morning
 const MC=MOODS.map(m=>{const o={};for(const k in m)o[k]=typeof m[k]==='number'&&m[k]>255?col(m[k]):m[k];return o});
 // stars
