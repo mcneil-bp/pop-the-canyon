@@ -609,17 +609,20 @@ const BFLY=[],JTORCH=[];
    if(i){const [px,py,pz]=pts[i-1],L=Math.hypot(x-px,z-pz);[.55,1.15].forEach((hh,k)=>{d.position.set((x+px)/2,(y+py)/2+hh,(z+pz)/2);d.rotation.set(0,Math.atan2(x-px,z-pz),0);d.scale.set(1,1,L);d.updateMatrix();rail.setMatrixAt((i-1)*2+k,d.matrix)})}});
  [post,rail].forEach(m=>{m.castShadow=true;m.receiveShadow=true;scene.add(m)})}
 const JA=AREAS.findIndex(A=>A.jungle);
+// where the Jungle's ground helpers stand: spread from the rim back into the mesa so they never pile up (trees keep clear of them)
+const JSPOT=JA>=0?{wheel:[SB[JA]+10,SB[JA]+50,SB[JA]+78,SB[JA+1]-10],ele:[[SB[JA]+14,RIM+22],[SB[JA]+40,RIM+24],[SB[JA]+62,RIM+21]],idol:[[SB[JA]+26,RIM+40],[SB[JA+1]-12,RIM+40]]}:null;
+const JKEEP=JSPOT?[...JSPOT.ele.map(([s,d])=>[s,d,6]),...JSPOT.idol.map(([s,d])=>[s,d,6.5])]:[];
 if(JA>=0){const a=JA,s0=SB[a],s1=SB[a+1],sm=S_MID[a],o={};seed=901;
   const bark=STD(0x6a4a2e,{roughness:.9}),bark2=STD(0x8a6a44,{roughness:.85}),leafA=STD(0x2f8a2e,{roughness:.7,flatShading:true}),leafB=STD(0x4fae3a,{roughness:.7,flatShading:true}),leafC=STD(0x1f6a2a,{roughness:.7,flatShading:true});
   const stone=STD(0x8a8a7a,{roughness:.9,flatShading:true}),stone2=STD(0x6f7464,{roughness:.9,flatShading:true}),moss=STD(0x4f8a34,{roughness:.9,flatShading:true});
-  const okSpot=(x,z,r)=>!inField(a,x,z)&&Math.hypot(x-STANDS[a].pos.x,z-STANDS[a].pos.z)>r+5&&Math.hypot(x-ax(a,2.5),z-AZ[a])>r+4;
+  const okSpot=(x,z,r)=>!inField(a,x,z)&&Math.hypot(x-STANDS[a].pos.x,z-STANDS[a].pos.z)>r+5&&Math.hypot(x-ax(a,2.5),z-AZ[a])>r+4&&!JKEEP.some(k=>{const w=W2P(x,z);return Math.hypot(w.s-k[0],w.d-k[1])<k[2]+r*.5});
   // --- trees: broadleaf (trunk + stacked leaf clumps) and palms, mostly on the far (east) rim so the play side stays open
   const trunkG=new T.CylinderGeometry(.35,.6,1,8);trunkG.translate(0,.5,0);const clumpG=new T.IcosahedronGeometry(1,0);
   const palmLeaf=(()=>{const g=new T.PlaneGeometry(.7,4,1,6);const p=g.attributes.position;for(let i=0;i<p.count;i++){const t=(p.getY(i)+2)/4;p.setX(i,p.getX(i)*Math.sin(t*Math.PI)*1.4);p.setZ(i,t*4);p.setY(i,-t*t*1.8)}g.computeVertexNormals();return g})();
   const NT=150,tr=new T.InstancedMesh(trunkG,bark,NT),cl=new T.InstancedMesh(clumpG,leafA,NT*3),cl2=new T.InstancedMesh(clumpG,leafB,NT*2),NP=40,pt=new T.InstancedMesh(trunkG,bark2,NP),pl=new T.InstancedMesh(palmLeaf,STD(0x3a9a34,{roughness:.7,side:T.DoubleSide}),NP*7),dd=new T.Object3D();
   let ti=0,ci=0,c2=0,pi=0,li=0;
   const TPL=P2W(sm+18,-(RIM+20),{});const TX=TPL.x,TZ=TPL.z;
-  for(let t=0;t<4000&&(ti<NT||pi<NP);t++){const s=s0+4+rnd()*(s1-s0-8),out=rnd()<.75,d=out?-(RIM+4+rnd()*34):RIM+16+rnd()*30;P2W(s,d,o);if(!out&&!okSpot(o.x,o.z,3))continue;if(Math.hypot(o.x-TX,o.z-TZ)<16)continue;if(out&&s>sm-36&&s<sm+2&&d>-(RIM+17))continue;   // a clearing from the bridge to the glyph pillars
+  for(let t=0;t<4000&&(ti<NT||pi<NP);t++){const s=s0+4+rnd()*(s1-s0-8),out=rnd()<.75,d=out?-(RIM+4+rnd()*34):RIM+16+rnd()*30;P2W(s,d,o);if(!out&&!okSpot(o.x,o.z,3))continue;if(!out&&JKEEP.some(k=>Math.hypot(s-k[0],d-k[1])<k[2]))continue;if(Math.hypot(o.x-TX,o.z-TZ)<16)continue;if(out&&s>sm-36&&s<sm+2&&d>-(RIM+17))continue;   // a clearing from the bridge to the glyph pillars
     const y=hAt(o.x,o.z);
     if(rnd()<.8&&ti<NT){const big=out&&rnd()<.18,h=big?15+rnd()*6:6+rnd()*7,sc=big?1.5:.8+rnd()*.6;dd.position.set(o.x,y-.2,o.z);dd.rotation.set(0,rnd()*6,0);dd.scale.set(sc,h,sc);dd.updateMatrix();tr.setMatrixAt(ti++,dd.matrix);
       for(let k=0;k<3;k++){const r=(2.2+rnd()*1.4)*sc;dd.position.set(o.x+(rnd()-.5)*2.4,y+h-.5+k*1.1-(k===2?2.2:0),o.z+(rnd()-.5)*2.4);dd.rotation.set(rnd()*3,rnd()*3,rnd()*3);dd.scale.set(r,r*.75,r);dd.updateMatrix();(k===1&&c2<NT*2?(cl2.setMatrixAt(c2++,dd.matrix)):cl.setMatrixAt(ci++,dd.matrix))}}

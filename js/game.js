@@ -322,7 +322,8 @@ function frame(){
   const nx=P.pos.x+P.vel.x*dt,nz=P.pos.z+P.vel.z*dt;if(legal(nx,P.pos.z))P.pos.x=nx;else P.vel.x=0;if(legal(P.pos.x,nz))P.pos.z=nz;else P.vel.z=0;
   // lost the ability to hover while over the canyon (new area, new ride): drift back to the rim
   if(!legal(P.pos.x,P.pos.z)&&W2P(P.pos.x,P.pos.z).s>=0&&areaAtS(PW.s)<=S.unlocked&&PW.d<RIM){P2W(PW.s,RIM+.6,RO);P.pos.x=RO.x;P.pos.z=RO.z;P.pos.y=hAt(P.pos.x,P.pos.z);P.vel.set(0,0,0);toast('Back to the rim: this ride can\u2019t hover here.')}
-  let gy=hAt(P.pos.x,P.pos.z);{const by=bridgeY(P.pos.x,P.pos.z);if(by!==null&&!hovering()){gy=by;if(!ST.bridgeTip){ST.bridgeTip=1;toast('Crossing the rope bridge! There is something golden by the temple...')}}}
+  let gy=hAt(P.pos.x,P.pos.z);{const by=bridgeY(P.pos.x,P.pos.z);if(by!==null){gy=by;   // rides (hovering ones too) go over the deck, not under it
+    if(!ST.bridgeTip){ST.bridgeTip=1;toast('Crossing the rope bridge! There is something golden by the temple...')}}}
   templeTick(dt);if(typeof questTick==='function')questTick(dt,t);
   if(hovering()){const d=cDist(P.pos.x,P.pos.z);if(d<RIM)gy=Math.max(gy,LEVEL[Math.min(AREAS.length-1,areaAt(P.pos.x,P.pos.z))]+3.3);const ty=gy+.9+Math.sin(t*2.2)*.08;P.pos.y+=(ty-P.pos.y)*Math.min(1,dt*6);P.vel.y=0;P.onGround=true}
   else{if(canMove&&keys[' ']&&P.onGround){P.vel.y=6.5;P.onGround=false;ST.jumps++}
@@ -467,7 +468,7 @@ const YPER=22,YPUSH=.72,YV=new T.Vector3(),YV2=new T.Vector3();
 const BUNCH={o:null,t:0,from:null,to:null,land:0,val:0,cool:12};const WW_BOOST=15,WW_COOL=25;
 function helperShare(a,id,h){const i=A_i(a,id);return helperRate(a,i)*S.areas[a].own[i]*hypeMul(a)/Math.max(1,h[id].length)}
 function jungleHelperTick(o,u,id,k,a,st,h,dt,t,here){const sm=S_MID[a],s0=SB[a],s1=SB[a+1];
-  if(id==='monkey'){let s=sm-42+k*9.2;if(Math.abs(s-BRIDGE.s)<5)s=BRIDGE.s+(s<BRIDGE.s?-5:5);   // leave the bridge landing clear
+  if(id==='monkey'){let s=s0+8+k*(s1-s0-16)/9;if(Math.abs(s-BRIDGE.s)<5)s=BRIDGE.s+(s<BRIDGE.s?-5:5);   // leave the bridge landing clear
     P2W(s,-(RIM+1.2),RO);o.position.set(RO.x,hAt(RO.x,RO.z),RO.z);o.rotation.y=Math.atan2(-RO.nx,-RO.nz);// face across the canyon toward your side
     const th=(t*1.3+k*.7)%2.2;u.arms[0].rotation.x=th<.4?-2.6*Math.sin(th/.4*Math.PI):Math.sin(t*3+k)*.2;u.arms[1].rotation.x=Math.sin(t*3+k+1)*.25;u.head.rotation.z=Math.sin(t*2+k)*.15;u.tail.rotation.z=Math.sin(t*2.6+k)*.4;u.body.position.y=1.25+Math.abs(Math.sin(t*4+k))*.06;
     if(here&&th<.05&&!u.thrown){u.thrown=1;tmp.set(RO.x,o.position.y+2.4,RO.z);spawnPop(tmp,lobTo(tmp,s+(Math.random()-.5)*6,RIM*(Math.random()-.5)*1.2,a,5+Math.random()*3),1.1)}if(th>.2)u.thrown=0;
@@ -476,7 +477,7 @@ function jungleHelperTick(o,u,id,k,a,st,h,dt,t,here){const sm=S_MID[a],s0=SB[a],
   if(id==='toucan'){u.ph=(u.ph||k*1.7)+dt*.25;const s=sm+Math.sin(u.ph*.6+k)*50,d=Math.cos(u.ph*.9+k*2)*14;P2W(s,d,RO);o.position.set(RO.x,LEVEL[a]+20+k*2.5+Math.sin(u.ph*2)*1.5,RO.z);
     const dx=Math.cos(u.ph*.6+k)*.6*30,dd=-Math.sin(u.ph*.9+k*2)*.9*14;P2W(s+dx*.05,d+dd*.05,LG1);o.rotation.y=Math.atan2(-(LG1.x-RO.x),-(LG1.z-RO.z));
     u.wings.forEach((w,i)=>w.rotation.z=(i?-1:1)*Math.sin(t*9+k)*.7);if(here&&Math.random()<dt*7)spawnPop(tmp.set(o.position.x,o.position.y-.6,o.position.z),new T.Vector3((Math.random()-.5)*1.5,-2,(Math.random()-.5)*1.5),1.1);return}
-  if(id==='wwheel'){const s=sm-50+k*28;P2W(s,RIM+.3,RO);o.position.set(RO.x,hAt(RO.x,RO.z)-.5,RO.z);o.rotation.y=Math.atan2(RO.nx,RO.nz);
+  if(id==='wwheel'){const s=JSPOT.wheel[k%4];P2W(s,RIM+.3,RO);o.position.set(RO.x,hAt(RO.x,RO.z)-.5,RO.z);o.rotation.y=Math.atan2(RO.nx,RO.nz);
     if(u.boost===undefined){u.boost=0;u.cool=0}u.boost=Math.max(0,u.boost-dt);u.cool=Math.max(0,u.cool-dt);const on=u.boost>0;
     u.wheel.rotation.x-=dt*(on?5:1.1);u.fall.scale.x=on?1.8:1;u.fall.material.opacity=on?.85:.6;u.water.material.emissive.setRGB(.05,on?.4:.15,on?.6:.25);
     const ready=u.cool<=0&&!on;u.plate.material.emissiveIntensity=ready?.8+Math.sin(t*4)*.4:.1;u.lever.rotation.z=on?-1:0;
@@ -485,10 +486,10 @@ function jungleHelperTick(o,u,id,k,a,st,h,dt,t,here){const sm=S_MID[a],s0=SB[a],
       if(on){const whole=helperShare(a,'wwheel',h)*3*dt*PM();yetiPay(a,whole);u.acc=(u.acc||0)+whole;if((u.accT=(u.accT||0)+dt)>1.2){const sp=screenOf(YV.copy(o.position).add(AV2.set(0,7,0)));if(sp)floatAt(sp.x,sp.y,'+'+fmt(u.acc));u.acc=0;u.accT=0}}
       if(Math.random()<dt*(on?28:5)){tmp.set(o.position.x-RO.nx*1.5,o.position.y+3,o.position.z-RO.nz*1.5);spawnPop(tmp,lobTo(tmp,s+(Math.random()-.5)*8,RIM*(Math.random()*.9-.2),a,on?9+Math.random()*4:4+Math.random()*2),1.1)}}
     return}
-  if(id==='elephant'){const s=sm-39+k*29.5;P2W(s,RIM+5,RO);o.position.set(RO.x,hAt(RO.x,RO.z),RO.z);o.rotation.y=Math.atan2(RO.nx,RO.nz);
+  if(id==='elephant'){const s=JSPOT.ele[k%3][0];P2W(s,JSPOT.ele[k%3][1],RO);o.position.set(RO.x,hAt(RO.x,RO.z),RO.z);o.rotation.y=Math.atan2(RO.nx,RO.nz);
     u.ph=(u.ph||k)+dt;const c=u.ph%6,spray=c>4.2;u.trunk.forEach((sg,i)=>{sg.rotation.x=spray?-.35-i*.02:(.25+Math.sin(t*1.5+k)*.1)*(i?1:.5);sg.rotation.z=Math.sin(t*1.2+i+k)*.06});u.head.rotation.x=spray?-.25:Math.sin(t+k)*.05;
     if(spray&&here&&Math.random()<dt*30){u.nose.getWorldPosition(tmp);spawnPop(tmp,lobTo(tmp,s+(Math.random()-.5)*5,RIM*(.2+Math.random()*.5),a,7+Math.random()*3),1.2)}return}
-  if(id==='idol'){const s=k?s1-12:s0+16;P2W(s,RIM+6,RO);o.position.set(RO.x,hAt(RO.x,RO.z)-.2,RO.z);o.rotation.y=Math.atan2(RO.nx,RO.nz);
+  if(id==='idol'){const s=JSPOT.idol[k%2][0];P2W(s,JSPOT.idol[k%2][1],RO);o.position.set(RO.x,hAt(RO.x,RO.z)-.2,RO.z);o.rotation.y=Math.atan2(RO.nx,RO.nz);
     u.ph=(u.ph||k*2)+dt;const c=u.ph%5,fire=c>3.4;o.traverse(e=>{if(e.userData.eye)e.material.emissive.setRGB(fire?2.4:.3,fire?1.6:2,fire?.3:1.2)});
     if(fire&&here){u.mouth.getWorldPosition(tmp);if(Math.random()<dt*40)spawnPop(tmp,lobTo(tmp,s+(Math.random()-.5)*10,RIM*(Math.random()-.5),a,6+Math.random()*4),1.3);if(c<3.45)flash(tmp,4)}return}}
 function bunchTick(a,h,dt){const B=BUNCH;if(!B.o)B.o=bananaBunch();const o=B.o;
