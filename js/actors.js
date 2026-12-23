@@ -46,6 +46,7 @@ function makeTool(k){const g=new T.Group();const m=(geo,mat,x,y,z,rx=0,ry=0,rz=0
   case 30:{handle(0x6a4a2a,.3);const wd=STD(0x8a5a2e,{roughness:.7}),skin=STD(0xf0d8a8,{roughness:.6});m(new T.CylinderGeometry(.3,.24,.42,18),wd,0,.42,-.2,H);m(new T.CylinderGeometry(.31,.31,.03,18),skin,0,.42,-.42,H);for(let i=0;i<6;i++){const an=i/6*Math.PI*2;m(new T.BoxGeometry(.02,.4,.02),STD(0xe2362a),Math.cos(an)*.27,.42+Math.sin(an)*.27,-.2,H)}m(new T.SphereGeometry(.07,10,8),glowM([1.2,2.4,4]),0,.42,-.46);tip.position.set(0,.42,-.5);break}
   case 31:{m(new T.CylinderGeometry(.06,.08,.55,10),STD(0xc8a050),0,.2,0);m(new T.TorusGeometry(.26,.05,10,26),STD(0xffd23a,{metalness:.6,roughness:.25}),0,.68,0,H);m(new T.CircleGeometry(.24,24),STD(0xfff3c0,{emissive:col(0xffe080),emissiveIntensity:1.4,transparent:true,opacity:.85}),0,.68,-.01).rotation.y=Math.PI;for(let i=0;i<8;i++){const an=i/8*Math.PI*2;m(new T.ConeGeometry(.04,.16,5),STD(0xffd23a),Math.cos(an)*.37,.68+Math.sin(an)*.37,0,0,0,an-Math.PI/2)}tip.position.set(0,.68,-.1);break}
   case 15:{m(new T.BoxGeometry(.5,.25,.4),STD(0xffd23a,{roughness:.4}),0,.12,0);m(new T.CylinderGeometry(.16,.16,.12,20),glowM([4,.4,.3]),0,.3,0);m(new T.BoxGeometry(.52,.04,.42),dark,0,.02,0);tip.position.set(0,.36,0);break}
+  default:if(typeof extraTool==='function')extraTool(k,m,handle,tip,H)
   }
   g.userData.tip=tip;return g}
 
@@ -354,7 +355,7 @@ function bananaBunch(){const g=new T.Group(),m=part(g),y=new T.MeshStandardMater
   const ring=new T.Mesh(new T.RingGeometry(.75,.95,28),new T.MeshBasicMaterial({color:new T.Color(1.6,1.2,.3),transparent:true,opacity:.7,depthWrite:false,side:T.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=-.45;g.add(ring);
   const pil=new T.Mesh(new T.CylinderGeometry(.12,.12,7,8,1,true),new T.MeshBasicMaterial({color:new T.Color(1.4,1.1,.3),transparent:true,opacity:.25,depthWrite:false,blending:T.AdditiveBlending}));pil.position.y=3.6;g.add(pil);
   g.userData.ring=ring;g.visible=false;scene.add(g);return g}
-const CAP={cart:12,robot:8,duster:4,volcano:3,blimp:2,raptor:8,ptero:4,trike:10,trex:3,monkey:10,toucan:6,wwheel:4,elephant:3,idol:2,brachio:3,meteor:3,penguin:12,plow:4,sled:6,yeti:4,combine:2,aurora:3};
+const CAP={gummy:10,cupcake:6,gumball:4,ccloud:3,train:2,cart:12,robot:8,duster:4,volcano:3,blimp:2,raptor:8,ptero:4,trike:10,trex:3,monkey:10,toucan:6,wwheel:4,elephant:3,idol:2,brachio:3,meteor:3,penguin:12,plow:4,sled:6,yeti:4,combine:2,aurora:3};
 const HV=AREAS.map(()=>({}));
 const dispN=n=>n?Math.min(99,1+Math.floor(Math.log2(n)*1.6)):0;
 function syncHelpers(){AREAS.forEach((A,a)=>{const st=S.areas[a],Z=AZ[a],px=APX[a];A.helperModel.forEach((id,i)=>{const arr=HV[a][id]||(HV[a][id]=[]);const want=Math.min(CAP[id],dispN(st.own[i]));
@@ -490,7 +491,8 @@ RIDES.rocket=()=>{const g=new T.Group(),m=part(g),blu=STD(0x2a7ad8,{roughness:.3
 const RIDE_PAL=[null,
   {0xe2362a:0xe8dcc0,0xffd23a:0x8a5a2e,0x2f9a45:0x9a8670,0x247a36:0x7a6650,0x2a7ad8:0x3a302c,0xffffff:0xe8dcc0,flame:[2.4,.9,.15],pad:[2.2,1,.2]},
   {0xe2362a:0x4aa8f0,0xffd23a:0xffffff,0x2f9a45:0xe6f2ff,0x247a36:0xb8d4ee,0x2a7ad8:0xeef6ff,0xffffff:0x9fd4ff,flame:[.5,1.2,2.6],pad:[.5,1.5,2.4]},
-  {0xe2362a:0x3fae3a,0xffd23a:0xd8b860,0x2f9a45:0xc8a860,0x247a36:0xa8884a,0x2a7ad8:0xe2362a,0xffffff:0xffd23a,flame:[2.6,1.6,.3],pad:[.6,2.4,.7]}];
+  {0xe2362a:0x3fae3a,0xffd23a:0xd8b860,0x2f9a45:0xc8a860,0x247a36:0xa8884a,0x2a7ad8:0xe2362a,0xffffff:0xffd23a,flame:[2.6,1.6,.3],pad:[.6,2.4,.7]},
+  {0xe2362a:0xff6fb0,0xffd23a:0x8ae8d0,0x2f9a45:0xfff0f6,0x247a36:0xf0c8dc,0x2a7ad8:0xb88af0,0xffffff:0xfff6c8,flame:[2.6,1,2],pad:[2.4,.9,1.8]}];   // 4: candy
 function themedRide(type,a){const g=RIDES[type](),th=(AREAS[a]&&AREAS[a].rideTheme)||0,P_=RIDE_PAL[th];if(!P_)return g;
   const swap=new Map();g.traverse(o=>{if(!o.isMesh)return;const mt=o.material;
     if(mt.isMeshBasicMaterial&&mt.blending===T.AdditiveBlending){if(o.geometry.type==='ConeGeometry')mt.color.setRGB(...P_.flame);else mt.color.setRGB(...P_.pad);return}
@@ -513,6 +515,7 @@ function themedRide(type,a){const g=RIDES[type](),th=(AREAS[a]&&AREAS[a].rideThe
     if(type==='kart'){leafM(-.3,1.12,1.25,.2,.5,1);leafM(.3,1.12,1.25,.2,-.5,1);for(let i=0;i<3;i++)m(new T.TorusGeometry(.12,.025,6,12),bam,0,.55,-.6+i*.4,Math.PI/2)}
     if(type==='hover'){[-1,1].forEach(s=>[.75,-.4].forEach(z=>{const p=m(new T.CylinderGeometry(.06,.06,1.5,8),bam,s*.66,1.75,z);for(let i=0;i<3;i++)m(new T.TorusGeometry(.065,.015,6,10),STD(0xa88a40),s*.66,1.2+i*.45,z,Math.PI/2)}));leafM(0,2.56,.18,0,0,1.6);leafM(.3,2.58,.5,.1,.8,1.1)}
     if(type==='rocket'){[[0xffd23a,-.25],[0x2a7ad8,0],[0x3fae3a,.25]].forEach(([c,x])=>m(new T.ConeGeometry(.08,.9,6),STD(c,{roughness:.5}),x,1.55,1.3,-.5));leafM(0,1.28,.3,0,0,.8)}}
+  if(th===4&&typeof candyRide==='function')candyRide(type,g,m);
   return g}
 const rideG=new T.Group();scene.add(rideG);const fpRide=new T.Group();camera.add(fpRide);fpRide.visible=false;
 let rideKey='',rideMesh=null,mountTool=null,fpMount=null;

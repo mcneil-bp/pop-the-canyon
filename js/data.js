@@ -60,7 +60,21 @@ const AREAS=[
    miles:[{p:.03,t:'The river is buttered',s:'The fish are confused but happy.'},{p:.08,t:'The rope bridge is safe',s:'Popcorn makes a great net.'},{p:.13,t:'The monkeys approve',s:'They are already stealing some.'},{p:.19,t:'The crocodiles moved out',s:'They left a forwarding address.'},
      {p:.25,t:'A quarter up the vines',s:'Vines love butter, apparently.'},{p:.31,t:'The giant flowers are blooming popcorn',s:'Smells amazing in here.'},{p:.37,t:'The lower falls are buried',s:'The water goes on top now.'},{p:.44,t:'Toucan nesting season',s:'They nest in popcorn now.'},
      {p:.5,t:'Halfway up the jungle',s:'You can hear the parrots cheering.'},{p:.56,t:'The rope bridge is underwater',s:'Under-popcorn, technically.'},{p:.62,t:'The temple steps are covered',s:'The idol is thrilled.'},{p:.68,t:'Hot steamy popcorn',s:'The jungle humidity makes it fluffier.'},
-     {p:.75,t:'The middle falls are buried',s:'The mist smells like butter.'},{p:.81,t:'Tree tops in sight',s:'The monkeys can almost touch it.'},{p:.88,t:'The upper falls go quiet',s:'A popcorn waterfall, jungle style.'},{p:.96,t:'Almost overflowing',s:'One last push.'}]}
+     {p:.75,t:'The middle falls are buried',s:'The mist smells like butter.'},{p:.81,t:'Tree tops in sight',s:'The monkeys can almost touch it.'},{p:.88,t:'The upper falls go quiet',s:'A popcorn waterfall, jungle style.'},{p:.96,t:'Almost overflowing',s:'One last push.'}]},
+  {id:'candy',name:'Candy Canyon',mir:1,Z:0,goal:1e18,goalTxt:'1,000,000,000,000,000,000',vm:2.56e6,cm:1e7,gk:120,candy:1,toolK:.3,welcome:1e11,rideTheme:4,
+   enterMsg:'The gumdrop wall melted. Candy Canyon is open. Keep heading north up the far side.',
+   stand:{text:'SUGAR POPS',bg:'#ff7ab8',fg:'#fff6c8',stripe:'#7ad8c8',main:0xff7ab8},grassTint:0xb8f4dc,field:0xd8789e,
+   bands:[0xf08ab8,0xffd27a,0x7ad0b8,0xc8a0f0,0xffb08a,0x9ad0ff,0xf4b8d4],rimA:0xf09cc4,rimB:0x8ad8c0,sand:0xe8a4c6,floor:0x6a3a22,cob:0xffb040,husk:0xfff4e0,
+   tools:['Lollipop zapper','Gumdrop launcher','Candy cane cannon','Bubblegum blaster','Sprinkle shaker','Rock candy wand','Cotton candy machine','Rainbow from the sky'],toolModel:[32,33,34,35,36,37,38,39],
+   helpers:[['Gummy bear crew','Wobbly gummy bears that bounce along the rim tossing popcorn in'],['Cupcake copters','Flying cupcakes with cherry propellers that drop frosted popcorn'],['Gumball machine','A giant gumball machine. Step on its coin pad to drop a gumball avalanche and make it pay triple for 15 seconds!'],['Cotton candy cloud','A fluffy pink cloud that rains popcorn into the canyon'],['Licorice express','A candy train that dumps boxcars of popcorn. Sometimes a golden ticket flies out: catch it for a bonus!']],helperModel:['gummy','cupcake','gumball','ccloud','train'],
+   projects:[['Sugar shack break room','Every helper works 20% harder',2.5e12,{help:1.2}],['Gingerbread bunkhouse','Every helper works 25% harder',7.75e12,{help:1.25}],['Lollipop light show','Max Hype goes from \u00d72 to \u00d72.5',2.4e13,{hype:2.5}],['Caramel drizzle station','Popcorn sells for 25% more',7.45e13,{price:1.25}],
+     ['Chocolate river ferry','Every helper works 30% harder',2.31e14,{help:1.3}],['Candy cane conveyor','Every helper works 30% harder',7.16e14,{help:1.3}],['Sprinkle parade','Max Hype goes to \u00d73',2.22e15,{hype:3}],['Frosting fountain','Popcorn sells for 25% more',6.88e15,{price:1.25}],
+     ['Gumdrop power plant','Every helper works 35% harder',2.13e16,{help:1.35}],['Peppermint wind farm','Every helper works 35% harder',6.61e16,{help:1.35}],['Royal candy shop','Popcorn sells for 25% more',2.05e17,{price:1.25}],['Sugar rush reactor','Every helper works 40% harder',6.35e17,{help:1.4}]],
+   finds:{kind:'Lost sweet',verb:'Unwrap',hold:1.2,gk:7,items:['Golden lollipop','Chocolate coin','Jawbreaker','Candy crown','Gummy worm','Rainbow swirl','Mint compass','Marshmallow mouse','Licorice key','Toffee star']},
+   miles:[{p:.03,t:'The chocolate river is buttered',s:'Butter and chocolate. Bold choice.'},{p:.08,t:'The gummy bears approve',s:'They wobble with joy.'},{p:.13,t:'Sweet and salty',s:'The best of both worlds.'},{p:.19,t:'The candy canes are knee deep',s:'Minty fresh popcorn.'},
+     {p:.25,t:'A quarter up the frosting',s:'Sprinkles everywhere.'},{p:.31,t:'The lollipop forest is buried',s:'Still licking distance.'},{p:.37,t:'Gumdrop hills disappear',s:'They were squishy anyway.'},{p:.44,t:'The cupcakes are taking off',s:'Cherry propellers at full spin.'},
+     {p:.5,t:'Halfway to the sugar line',s:'A dentist somewhere just shivered.'},{p:.56,t:'The candy bridge is buried',s:'Under-popcorn, deliciously.'},{p:.62,t:'Caramel corn season',s:'It caramelized itself. Somehow.'},{p:.68,t:'The licorice tracks are covered',s:'The train runs on popcorn now.'},
+     {p:.75,t:'The rock candy cliffs go quiet',s:'They sparkle from underneath.'},{p:.81,t:'Cotton candy clouds in reach',s:'Fluffy meets fluffy.'},{p:.88,t:'The sugar rush is real',s:'Everyone is vibrating.'},{p:.96,t:'Almost overflowing',s:'One last sweet push.'}]}
 ];
 const UPKEYS=['pop','kpc','rad','bag','boots','price'];
 const UPCAT={pop:'Tools',kpc:'Harvest',rad:'Harvest',bag:'Harvest',boots:'Harvest',price:'Flavors'};
@@ -74,6 +88,6 @@ const PERKS=[
   {id:'sneak',n:'Fresh sneakers',d:'+8% run speed',max:3,base:3},
   {id:'head',n:'Head start',d:'Start each new area with spending money',max:5,base:5}
 ];
-const SUF=['','K','M','B','T','Qa','Qi'];
+const SUF=['','K','M','B','T','Qa','Qi','Sx','Sp','Oc','No','Dc'];
 function fmt(n){n=Math.max(0,n);if(n<1000)return n<10&&n%1?n.toFixed(1).replace(/\.0$/,''):Math.floor(n).toLocaleString();let i=0;while(n>=1000&&i<SUF.length-1){n/=1000;i++}return(n<10?n.toFixed(2):n<100?n.toFixed(1):Math.floor(n))+SUF[i]}
 const money$=n=>'$'+fmt(n);

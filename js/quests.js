@@ -4,8 +4,8 @@
 // Frozen Night: ice bridge -> ice fishing (catch 3 glowing fish) + star pillars (light all five; each one flips its neighbours)
 // Jungle Falls: timber bridge -> light the 4 temple torches to unseal the chest + glyph pillars (match the tablet)
 // Progress is saved per area in S.areas[a].q (bit 1 = task, bit 2 = puzzle); co-op guests keep their own copy.
-const QB=[92,228,S_MID[2]+40,S_MID[3]-29];                         // where each bridge crosses
-const QZONE=[[52,118],[150,244],[S_MID[2]-2,S_MID[2]+86],[S_MID[3]-40,S_MID[3]+44]];   // far-side walkable stretch
+const QB=[92,228,S_MID[2]+40,S_MID[3]-29];if(typeof CQ!=='undefined'&&CQ)QB[CA]=CQ.bridge;                         // where each bridge crosses
+const QZONE=[[52,118],[150,244],[S_MID[2]-2,S_MID[2]+86],[S_MID[3]-40,S_MID[3]+44]];if(typeof CA!=='undefined'&&CA>=0)QZONE[CA]=[SB[CA]+4,SEND-2];   // far-side walkable stretch
 const Q={a:[],carry:null,dbg:{}};
 const QG=(()=>{try{const v=JSON.parse(localStorage.getItem('canyon-gq-v1'));return Array.isArray(v)?v:[0,0,0,0]}catch(e){return[0,0,0,0]}})();
 function qBits(a){return (typeof CO!=='undefined'&&CO.role==='guest')?(QG[a]||0):(S.areas[a].q||0)}
@@ -23,7 +23,7 @@ function qLabel(text,bg,fg){const c=document.createElement('canvas');c.width=256
 
 // ---------- bridges (the Jungle's timber bridge is built with the jungle) ----------
 function qBridge(a,style){const s=QB[a],o={};P2W(s,BRIDGE_END,o);const ax=o.x,az=o.z,ay=hAt(o.x,o.z);P2W(s,-BRIDGE_END,o);const bx=o.x,bz=o.z,by=hAt(o.x,o.z);
-  const sag=style==='trestle'?.4:style==='arch'?-2.4:-1.4,B={ax,az,ay,bx,bz,by,s,sag,lift:BRIDGE_LIFT,w2:style==='arch'?2.6:1.7,top:style==='arch'?.3:.13};BRIDGES.push(B);
+  const sag=style==='trestle'?.4:style==='arch'?-2.4:style==='candy'?-1.8:-1.4,B={ax,az,ay,bx,bz,by,s,sag,lift:BRIDGE_LIFT,w2:style==='arch'?2.6:1.7,top:style==='arch'?.3:.13};BRIDGES.push(B);
   const ang=Math.atan2(bx-ax,bz-az),px=Math.cos(ang),pz=-Math.sin(ang),L=Math.hypot(bx-ax,bz-az);
   B.rT=9/L;const at=(t,e,h)=>new T.Vector3(ax+(bx-ax)*t+px*e,bridgeH(B,t)+(h||0),az+(bz-az)*t+pz*e);
   const pitch=t=>{const a0=Math.max(0,t-.01),a1=Math.min(1,t+.01);return -Math.atan2(bridgeH(B,a1)-bridgeH(B,a0),(a1-a0)*L)};
@@ -45,6 +45,11 @@ function qBridge(a,style){const s=QB[a],o={};P2W(s,BRIDGE_END,o);const ax=o.x,az
       if(i%3===0)[-1,1].forEach(e=>geo(new T.DodecahedronGeometry(.9+Math.random()*.6,0),p.x+px*e*2.2,p.y-th*.6,p.z+pz*e*2.2,bands[(i+2)%5],Math.random()*3,Math.random()))}
     for(let i=0;i<=N;i++){const p=at(i/N,0,.3);geo(new T.BoxGeometry(4.2,.12,L/N*1.1),p.x,p.y,p.z,i%2?0xd49a68:0xc88c5c,ang,pitch(i/N))}
     for(let i=0;i<=12;i++){const t=i/12;[-1,1].forEach(e=>{const p=at(t,e*2.05,.55);geo(new T.DodecahedronGeometry(.35,0),p.x,p.y,p.z,0x9c4c2a,t*7,t*3)})}
+  }else if(style==='candy'){
+    // a candy bridge: wafer deck, chocolate beams underneath; candy cane railings and gumdrop lamps are added below
+    for(let i=0;i<=N;i++){const t=i/N,p=at(t,0,0);geo(new T.BoxGeometry(3.3,.24,L/N*.9),p.x,p.y,p.z,i%2?0xf4d8a8:0xffc8de,ang,pitch(t));[-.8,.8].forEach(e=>{const q=at(t,e,.13);geo(new T.BoxGeometry(.06,.02,L/N*.9),q.x,q.y,q.z,0xc89a6a,ang,pitch(t))})}
+    for(let i=0;i<N;i++){const t0=i/N,t1=(i+1)/N;[-1.3,1.3].forEach(e=>seg(at(t0,e,-.3),at(t1,e,-.3),.4,.4,0x5a2e16))}
+    extra.push('candy');
   }else{
     // an ice bridge: clear ice blocks under a snowy deck, low ice parapets with blue lamps, icicles underneath
     for(let i=0;i<=N;i++){const t=i/N,p=at(t,0,0);geo(new T.BoxGeometry(3.4,.3,L/N*1.05),p.x,p.y+.05,p.z,i%2?0xf4f8ff:0xe8f0ff,ang,pitch(t));[-1.6,1.6].forEach(e=>{const q=at(t,e,.4);geo(new T.BoxGeometry(.4,.8,L/N*1.05),q.x,q.y,q.z,0xbfe6ff,ang,pitch(t))})}
@@ -55,8 +60,13 @@ function qBridge(a,style){const s=QB[a],o={};P2W(s,BRIDGE_END,o);const ax=o.x,az
     for(let i=0;i<=8;i++){const t=i/8;[-1.6,1.6].forEach(e=>{const q=at(t,e,1);const l=new T.Mesh(new T.SphereGeometry(.16,10,8),new T.MeshBasicMaterial({color:new T.Color(.6,1.4,2.2)}));l.position.copy(q);scene.add(l);extra.push(l)})}}
   // landings: a short stone or timber pad at each end
   [[0,-1],[1,1]].forEach(([t,sg])=>{const c=at(t,0,0),gy=t?by:ay;for(let k=0;k<4;k++){const off=-sg*(.6+k*.8);geo(new T.BoxGeometry(style==='arch'?4.6:3.6,.25,.75),c.x+Math.sin(ang)*off,gy+.05,c.z+Math.cos(ang)*off,style==='ice'?0xe8f0ff:style==='arch'?0xc88c5c:0x8a5c32,ang)}});
-  const mesh=new T.Mesh(merge(G),STD(0xffffff,{vertexColors:true,roughness:style==='ice'?.5:.88,flatShading:style==='arch'}));mesh.castShadow=mesh.receiveShadow=true;scene.add(mesh);return B}
-qBridge(0,'trestle');qBridge(1,'arch');qBridge(2,'ice');
+  const mesh=new T.Mesh(merge(G),STD(0xffffff,{vertexColors:true,roughness:style==='ice'?.5:.88,flatShading:style==='arch'}));mesh.castShadow=mesh.receiveShadow=true;scene.add(mesh);
+  if(style==='candy'){const cane=new T.MeshStandardMaterial({map:candyCane,roughness:.3}),dumm=new T.Object3D(),PN=12;
+    for(let i=0;i<=PN;i++){const t=i/PN;[-1.6,1.6].forEach((e,k)=>{const b=at(t,e,0),tp=at(t,e,1.5);const post=new T.Mesh(new T.CylinderGeometry(.13,.13,1.5,10),cane);post.position.copy(b).add(tp).multiplyScalar(.5);post.castShadow=true;scene.add(post);
+      const gd=new T.Mesh(new T.SphereGeometry(.24,12,10,0,Math.PI*2,0,Math.PI*.6),new T.MeshStandardMaterial({color:candyCols[(i+k)%6],roughness:.2,emissive:col(candyCols[(i+k)%6]),emissiveIntensity:.55}));gd.position.copy(tp);scene.add(gd)})}
+    for(let i=0;i<PN;i++)[-1.6,1.6].forEach(e=>{const p1=at(i/PN,e,1.3),p2=at((i+1)/PN,e,1.3);const r=new T.Mesh(new T.CylinderGeometry(.08,.08,p1.distanceTo(p2),8),cane);r.position.copy(p1).add(p2).multiplyScalar(.5);r.lookAt(p2);r.rotateX(Math.PI/2);scene.add(r)})}
+  return B}
+qBridge(0,'trestle');qBridge(1,'arch');qBridge(2,'ice');if(typeof CA!=='undefined'&&CA>=0)qBridge(CA,'candy');
 
 // ---------- interactables ----------
 // each: {a, x,z, r (reach), text() -> prompt or '', use()}
@@ -65,7 +75,7 @@ let QNEAR=null;
 function questPrompt(){QNEAR=null;let best=1e9;for(const it of QI){if(it.a!==curA)continue;const d=qd(it);if(d<it.r&&d<best){const t=it.text();if(t){best=d;QNEAR={it,t}}}}return QNEAR?QNEAR.t:''}
 function questUse(){questPrompt();if(QNEAR)QNEAR.it.use()}
 const qTicks=[];
-const QTIPS=['There\'s a gold mine across the trestle bridge. Go take a look!','Cross the stone arch: lost dino eggs need a hand getting home','Cross the ice bridge: there\'s a frozen lake and some strange star pillars','The temple across the bridge is sealed. Its torches have gone out'];
+const QTIPS=['There\'s a gold mine across the trestle bridge. Go take a look!','Cross the stone arch: lost dino eggs need a hand getting home','Cross the ice bridge: there\'s a frozen lake and some strange star pillars','The temple across the bridge is sealed. Its torches have gone out','Cross the candy cane bridge: a candy cannon and a glowing gumdrop grid are waiting'];
 function questTick(dt,t){for(const f of qTicks)f(dt,t);
   // a one-time nudge the first time you come near each bridge
   {const a=curA,B=BRIDGES.find(b=>Math.abs(b.s-QB[a])<1);if(B&&!((ST.qtip||0)&(1<<a))&&Math.hypot(P.pos.x-B.ax,P.pos.z-B.az)<12){ST.qtip=(ST.qtip||0)|(1<<a);(typeof stSave==="function"&&stSave());toast(QTIPS[a])}}
@@ -218,6 +228,33 @@ qAdd(a,C,7.5,()=>qDone(a,2)?'':(QNEAR?'':'Rotate the rail tiles so the cart can 
  qTicks.push((dt,t)=>{const lit=torchesDone();TOR.forEach(x=>{const on=lit||x.on;x.fl.visible=x.gl.visible=on;if(on)x.fl.scale.set(1,.85+Math.sin(t*14+x.x)*.15,1)});
    GP.forEach((p,i)=>{if(qDone(a,2)&&face(p)!==target[i]){p.k=target[i];p.cur=p.k}p.cur+=(p.k-p.cur)*Math.min(1,dt*8);p.top.rotation.y=-p.cur*Math.PI/2});
    idol.position.y+=((qDone(a,2)?0:-3)-idol.position.y)*Math.min(1,dt*1.5);idol.rotation.y+=dt*.8})}
+
+// ================= CANDY CANYON =================
+if(typeof CA!=='undefined'&&CA>=0){const a=CA;
+ // candy catch: fire the cannon, then run under each wrapped candy and catch it before it lands (6 of 8)
+ const C0=qfp(a,CQ.catch[0],CQ.catch[1]),cg=qGroup(C0),cm=part(cg);const pink=STD(0xff6fb0,{roughness:.3}),mint=STD(0x7ad8c8,{roughness:.3});
+ cm(new T.CylinderGeometry(1.3,1.5,.6,20),mint,0,.3,0);const barrel=new T.Group();barrel.position.set(0,1.2,0);cg.add(barrel);const bm=part(barrel);bm(new T.CylinderGeometry(.55,.75,2.6,18),pink,0,1,0);bm(new T.TorusGeometry(.6,.12,8,20),STD(0xffd86a,{roughness:.3}),0,2.25,0,Math.PI/2);
+ bm(new T.TorusGeometry(.7,.1,8,20),STD(0xffffff,{roughness:.3}),0,.4,0,Math.PI/2);barrel.rotation.x=-.35;[-1,1].forEach(sd=>cm(new T.CylinderGeometry(.55,.55,.2,18),new T.MeshStandardMaterial({map:swirlTex('#ffffff','#e8283a'),roughness:.4}),sd*1.05,1,0,0,0,Math.PI/2));
+ const sign=qLabel('CANDY CATCH','#ff6fb0','#fff6c8');sign.position.set(0,3.6,1.6);cg.add(sign);
+ const wrapped=()=>{const g=new T.Group(),c=candyCols[Math.floor(Math.random()*6)],m=STD(c,{roughness:.2,emissive:col(c),emissiveIntensity:.35});const b=new T.Mesh(new T.SphereGeometry(.35,14,10),m);b.scale.set(1.3,1,1);g.add(b);[-1,1].forEach(sd=>{const w=new T.Mesh(new T.ConeGeometry(.22,.4,8),m);w.rotation.z=sd*Math.PI/2;w.position.x=sd*.62;g.add(w)});scene.add(g);g.visible=false;return g};
+ const CANDY=wrapped(),RING=new T.Mesh(new T.RingGeometry(1.3,1.6,32),new T.MeshBasicMaterial({color:new T.Color(2.4,1,1.8),transparent:true,opacity:.8,side:T.DoubleSide}));RING.rotation.x=-Math.PI/2;RING.visible=false;scene.add(RING);
+ let CC={on:false,n:0,got:0,t:0,from:null,to:null,fl:1.8};Q.dbg.cc=()=>CC;Q.dbg.ccTo=()=>CC.to;
+ const fire=()=>{CC.n++;CC.t=0;CC.fl=1.9+Math.random()*.5;const ang=Math.random()*6.28,r=3+Math.random()*6;let x=C0.x+Math.cos(ang)*r,z=C0.z+Math.sin(ang)*r;if(!legal(x,z)){x=C0.x+Math.cos(ang)*3;z=C0.z+Math.sin(ang)*3}
+   CC.from=new T.Vector3(C0.x,C0.y+3.5,C0.z);CC.to=new T.Vector3(x,hAt(x,z)+.5,z);CANDY.visible=true;RING.visible=true;RING.position.set(x,hAt(x,z)+.08,z);boom&&boom();flash(CC.from,2)};
+ qAdd(a,C0,3.2,()=>qDone(a,1)?'':CC.on?'Catch the candy! Run under the glowing ring':'<kbd>E</kbd>Fire the candy cannon (catch 6 of 8)',()=>{if(qDone(a,1)||CC.on)return;CC={on:true,n:0,got:0,t:-1.2,from:null,to:null,fl:1.8};toast('Here they come! Stand in the glowing ring to catch each candy.')});
+ qTicks.push((dt,t)=>{if(!CC.on)return;if(CC.t<0){CC.t+=dt;if(CC.t>=0)fire();return}CC.t+=dt;const q=Math.min(1,CC.t/CC.fl);CANDY.position.lerpVectors(CC.from,CC.to,q);CANDY.position.y+=Math.sin(q*Math.PI)*16;CANDY.rotation.x+=dt*8;RING.scale.setScalar(1+Math.sin(t*10)*.08);
+   if(q>=1){const caught=Math.hypot(P.pos.x-CC.to.x,P.pos.z-CC.to.z)<1.9;if(caught){CC.got++;ding(true);flash(CC.to,2);toast(`Caught! ${CC.got}/6`)}else{tone('sawtooth',220,140,.15,.3);toast(`Splat! ${CC.got} caught, ${8-CC.n} to go`)}
+     CANDY.visible=false;RING.visible=false;
+     if(CC.got>=6){CC.on=false;qReward(a,1,'SWEET CATCH!');return}if(CC.n>=8||CC.got+(8-CC.n)<6){CC.on=false;toast('Not enough candy caught. Fire the cannon to try again!');return}CC.t=-.9}});
+ // gumdrop grid: a 3x3 of big gumdrops; touching one flips it and the ones beside it. Light them all.
+ const G0=qfp(a,CQ.grid[0],CQ.grid[1]),gg=qGroup(G0),gm=part(gg);gm(new T.BoxGeometry(9.6,.2,9.6),STD(0xfff0f6,{roughness:.6}),0,.05,0);const GD=[];
+ for(let r=0;r<3;r++)for(let c=0;c<3;c++){const x=(c-1)*3,z=(r-1)*3,cc=candyCols[(r*3+c)%6],mat=STD(cc,{roughness:.2,emissive:col(cc),emissiveIntensity:0});const d=gm(new T.SphereGeometry(1.05,16,12,0,Math.PI*2,0,Math.PI*.55),mat,x,.15,z);d.scale.y=1.15;
+   const w=new T.Vector3(x,0,z);gg.localToWorld(w);GD.push({r,c,on:false,mat,d,x:w.x,z:w.z})}
+ Q.dbg.gd=GD;do{GD.forEach(g=>g.on=Math.random()<.5)}while(GD.every(g=>g.on));
+ const flip=i=>{const g=GD[i];[[0,0],[1,0],[-1,0],[0,1],[0,-1]].forEach(([dr,dc])=>{const q=GD.find(h=>h.r===g.r+dr&&h.c===g.c+dc);if(q)q.on=!q.on})};Q.dbg.gflip=flip;
+ GD.forEach((g,i)=>qAdd(a,g,1.4,()=>qDone(a,2)?'':'<kbd>E</kbd>Squish the gumdrop',()=>{if(qDone(a,2))return;flip(i);blip(g.on?880:520,.25);if(GD.every(q=>q.on)){qReward(a,2,'SUGAR GRID LIT!');flash(new T.Vector3(G0.x,G0.y+3,G0.z),6)}}));
+ qAdd(a,G0,7,()=>qDone(a,2)||QNEAR?'':'Light every gumdrop. Each one flips the gumdrops beside it too.',()=>{});
+ qTicks.push((dt,t)=>{const all=qDone(a,2);GD.forEach((g,i)=>{const on=all||g.on;g.mat.emissiveIntensity+=((on?.9+Math.sin(t*3+i)*.15:0)-g.mat.emissiveIntensity)*Math.min(1,dt*6);g.d.scale.y=1.15+(on?Math.sin(t*4+i)*.04:0)})})}
 
 // keep scenery out of the walkways: nothing solid to clip through on the far side except these
 function questBlock(x,z){for(const it of QBLOCK)if(Math.hypot(x-it.x,z-it.z)<it.r)return true;return false}

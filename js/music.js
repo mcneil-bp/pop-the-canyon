@@ -178,10 +178,43 @@ function barJungle(t,sec,i,nextCh,rep){const quiet=sec==='Q';const ch=quiet?'C':
   // jungle birds: an occasional two-note call far off in the mix (more often in quiet and intro bars)
   if(Math.random()<(quiet||sec==='I'?.5:.18)){const b=84+[0,2,4,7][Math.floor(Math.random()*4)],tt=at(Math.floor(Math.random()*6));whistle(b,tt,E*.35,.012,harm,true);whistle(b+(Math.random()<.5?5:-3),tt+E*.45,E*.4,.01,harm,true)}}
 
+
+// ---------- Candy Canyon: bouncy toy-box pop, music box melody, pizzicato bass, finger snaps and bubble pops ----------
+function musicBox(m,t,vol,out){const f=mtof(m),dur=m<70?1.2:.8;[[1,1,dur],[2.76,.18,dur*.3],[5.4,.05,dur*.12]].forEach(([r,a,d])=>{const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=f*r;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol*a,t+.003);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(out||bus);const r2=ac.createGain();r2.gain.value=.35;g.connect(r2).connect(revIn);o.start(t);o.stop(t+d+.05)})}
+function pizz(m,t,vol){const f=mtof(m),o=ac.createOscillator(),g=ac.createGain(),fl=ac.createBiquadFilter();o.type='triangle';o.frequency.value=f;fl.type='lowpass';fl.frequency.setValueAtTime(f*6,t);fl.frequency.exponentialRampToValueAtTime(f*1.5,t+.25);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.006);g.gain.exponentialRampToValueAtTime(.0001,t+.45);o.connect(fl).connect(g).connect(bus);o.start(t);o.stop(t+.5)}
+function bubble(t,v){const o=ac.createOscillator(),g=ac.createGain();o.type='sine';const f=500+Math.random()*500;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*2.2,t+.06);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.005);g.gain.exponentialRampToValueAtTime(.0001,t+.09);o.connect(g).connect(drm);o.start(t);o.stop(t+.12)}
+const snap=(t,v)=>noise(t,.05,v,'bandpass',2600,1.4,drm);
+const CH4={F:[65,69,72],Bb:[65,70,74],C:[64,67,72],Dm:[62,65,69],Gm:[62,67,70],C7:[64,67,70]};
+const BASS4={F:41,Bb:46,C:36,Dm:38,Gm:43,C7:36};
+const MA4=[[[0,72,1],[1,77,1],[2,76,1],[3,74,1],[4,72,2],[6,69,2]],[[0,70,1],[1,74,1],[2,72,1],[3,70,1],[4,69,4]],[[0,72,1],[1,76,1],[2,79,1],[3,76,1],[4,74,2],[6,72,2]],[[0,69,1],[1,72,1],[2,77,2],[4,76,1],[5,74,1],[6,72,2]],
+  [[0,72,1],[1,77,1],[2,81,1],[3,79,1],[4,77,2],[6,74,2]],[[0,70,1],[1,74,1],[2,77,1],[3,74,1],[4,72,2],[6,70,2]],[[0,72,1],[1,74,1],[2,76,1],[3,79,1],[4,77,1],[5,76,1],[6,74,2]],[[0,77,6]]];
+const MB4=[[[0,74,2],[2,77,1],[3,81,1],[4,79,2],[6,77,2]],[[0,74,1],[1,77,1],[2,79,2],[4,77,2],[6,74,2]],[[0,72,2],[2,77,1],[3,76,1],[4,77,4]],[[0,79,1],[1,77,1],[2,76,1],[3,74,1],[4,72,4]],
+  [[0,74,2],[2,77,1],[3,81,1],[4,86,2],[6,84,2]],[[0,82,2],[2,79,1],[3,77,1],[4,74,2],[6,79,2]],[[0,76,1],[1,79,1],[2,84,2],[4,82,1],[5,79,1],[6,76,2]],[[0,76,2],[2,79,2],[4,82,2],[6,84,2]]];
+const PROG4={I:['F','Bb','C','F'],A:['F','Bb','C','F','F','Bb','C','F'],B:['Dm','Bb','F','C','Dm','Gm','C','C7'],O:['F','Bb','C','F']};
+function barCandy(t,sec,i,nextCh,rep){const quiet=sec==='Q';const ch=quiet?'F':PROG4[sec][i],tones=CH4[ch],bs=BASS4[ch];const soft=sec==='O'?.6:1;
+  const at=s=>t+s*E+(s%2?SWING*E:0)+(Math.random()-.5)*.008;
+  if(!quiet){
+    // pizzicato bass: root and fifth, bouncing
+    pizz(bs,at(0),.13*soft);pizz(bs+7,at(2),.09*soft);pizz(bs+12,at(4),.1*soft);pizz(bs+7,at(6),.08*soft);
+    // toy piano chords on the off-beats
+    [1,3,5,7].forEach(s=>tones.forEach((m,k)=>musicBox(m+12,at(s)+k*.006,.018*soft,mar)));
+    // finger snaps on 2 and 4, soft brush eighths, bubble pops sprinkled in
+    if(sec!=='I'||i>1){snap(at(2),.05*soft);snap(at(6),.05*soft);for(let s=0;s<8;s++)brush(at(s),s%2?.008:.012);if(Math.random()<.6)bubble(at(Math.floor(Math.random()*8)),.03);if(sec==='B'){tom(at(0),.05);bongo(at(5),true,.03)}}
+    if(sec==='B'||(sec==='A'&&rep))pad(tones.map(m=>m-12),t,8*E,sec==='B'?.014:.009);
+    // music box melody, with a glockenspiel octave double on repeats
+    const mel=sec==='A'?MA4[i]:sec==='B'?MB4[i]:null;if(mel)mel.forEach(([s,m,l])=>{const tt=at(s);musicBox(m,tt,sec==='B'?.05:.056,lead);if(rep)bell(m+12,tt+.01,.016,harm);if(l>=2)musicBox(m,tt+l*E*.5,.018,lead)});
+    if(sec==='I'&&i===3)[77,81,84,89].forEach((m,j)=>musicBox(m,at(4+j),.05,lead))}
+  // while popping: sparkling music-box arpeggios and extra bubbles
+  if(popLvl>.02){const up=tones.map(m=>m+24),run=[0,1,2,1,2,0,1,2];for(let s=0;s<8;s++)musicBox(up[run[s]],at(s),.02,popG);if(Math.random()<.5)bubble(at(3),.025)}
+  if(torLvl>.02){for(let s=0;s<8;s+=2)tom(at(s),.1,tornG);for(let s=1;s<8;s+=2)snap(at(s),.06)}}
+
 const THEMES=[{bpm:92,swing:.2,root:55,scale:[0,2,4,5,7,9,11],form:FORM0,prog:PROG0,quiet:'G',bar:barGulch},
   {bpm:84,swing:.08,root:62,scale:[0,2,3,5,7,9,10],form:FORM1,prog:PROG1,quiet:'Dm',bar:barBad},
   {bpm:132,swing:0,root:65,scale:[0,2,4,5,7,9,11],form:FORM2,prog:PROG2,quiet:'F',bar:barFrozen,steps:6},
-  {bpm:104,swing:.14,root:60,scale:[0,2,4,5,7,9,11],form:FORM3,prog:PROG3,quiet:'C',bar:barJungle}];
+  {bpm:104,swing:.14,root:60,scale:[0,2,4,5,7,9,11],form:FORM3,prog:PROG3,quiet:'C',bar:barJungle},
+  {bpm:112,swing:.12,root:65,scale:[0,2,4,5,7,9,11],form:FORM0,prog:PROG4,quiet:'F',bar:barCandy}];
 let themeI=0;const TH=()=>THEMES[themeI];
 function useTheme(i){themeI=i;E=60/THEMES[i].bpm/2;SWING=THEMES[i].swing;if(echoDl)echoDl.delayTime.setValueAtTime(E*3+SWING*E,ac.currentTime)}
 // ---------- scheduler ----------

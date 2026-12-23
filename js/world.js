@@ -76,14 +76,15 @@ const RIM=28,DEPTH=30,ZMIN=-188,ZMAX=60;
 // Any point can be described by s (distance along the canyon) and d (distance from the centre line, + toward the mesa).
 const BZ=-188,BR=95,BX=cx(BZ)+BR,L1=ZMAX-BZ,LB=Math.PI*BR;
 const cx2=z=>BX+BR+8*Math.sin((z-BZ)*.03);
-const SB=[-1e9,122,L1,L1+LB,L1+LB+126,1e9];   // where each area starts along the canyon
+const SEND=L1+LB+L1;   // the far end of the horseshoe (north end of leg 2)
+const SB=[-1e9,122,L1,L1+LB,L1+LB+126,1e9,1e9];   // where each area starts along the canyon
 const PW={s:0,d:0};
 function W2P(x,z){if(z>=BZ){const d1=x-cx(z),d2=cx2(z)-x;if(Math.abs(d1)<=Math.abs(d2)){PW.s=ZMAX-z;PW.d=d1}else{PW.s=L1+LB+(z-BZ);PW.d=d2}return PW}
   const vx=x-BX,vz=z-BZ;PW.s=L1+BR*(Math.atan2(vz,vx)+Math.PI);PW.d=BR-Math.hypot(vx,vz);return PW}
 function P2W(s,d,out){out=out||{x:0,z:0,nx:0,nz:0};if(s<=L1){out.z=ZMAX-s;out.x=cx(out.z)+d;out.nx=1;out.nz=0}
   else if(s<=L1+LB){const th=(s-L1)/BR-Math.PI,r=BR-d;out.x=BX+r*Math.cos(th);out.z=BZ+r*Math.sin(th);out.nx=-Math.cos(th);out.nz=-Math.sin(th)}
   else{out.z=BZ+(s-L1-LB);out.x=cx2(out.z)-d;out.nx=-1;out.nz=0}return out}   // nx,nz: unit vector pointing toward the mesa
-const areaAtS=s=>s<SB[1]?0:s<SB[2]?1:s<SB[3]?2:s<SB[4]?3:4;
+const areaAtS=s=>{let a=0;while(a<AREAS.length&&s>=SB[a+1])a++;return a};
 const areaAt=(x,z)=>areaAtS(W2P(x,z).s);
 const cDist=(x,z)=>Math.abs(W2P(x,z).d);
 function hAt(x,z){const d=cDist(x,z);if(d<7)return -.7+n2(x,z)*.12;const t=Math.min(1,(d-7)/(RIM-7))*4;const step=Math.floor(t)+sstep(.55,1,t%1);
@@ -92,7 +93,7 @@ const AZ=AREAS.map(a=>a.Z),APX=AREAS.map((a,i)=>a.PX!==undefined?a.PX:a.mir?cx2(
 // areas on the far side of the horseshoe (leg 2) have the mesa to the WEST, so their field, stand and spawn are mirrored
 const MX=AREAS.map(a=>a.mir?-1:1),ax=(a,off)=>APX[a]+MX[a]*off;
 const FSC=LB/(Math.PI*70);   // how much bigger the Frozen bend is than it used to be (spreads its landmarks and helpers)
-const S_MID=AREAS.map((a,i)=>(Math.max(SB[i],-15)+Math.min(SB[i+1],L1+LB+400))/2);
+const S_MID=AREAS.map((a,i)=>(Math.max(SB[i],-15)+Math.min(SB[i+1],SEND))/2);
 const inField=(a,x,z)=>{const u=(x-APX[a])*MX[a];return u>14&&u<35&&z>AZ[a]-15&&z<AZ[a]+15};
 {const G=new T.PlaneGeometry(400,455,250,285);G.rotateX(-Math.PI/2);G.translate(82,0,-145);
  const p=G.attributes.position,C=new Float32Array(p.count*3),c=new T.Color(),c2=new T.Color(),c3=new T.Color();
@@ -109,13 +110,14 @@ const inField=(a,x,z)=>{const u=(x-APX[a])*MX[a];return u>14&&u<35&&z>AZ[a]-15&&
    if(AREAS.length>2){if(d<RIM)wF=a===2?1:0;else wF=sstep(-172,-198,z)}
    if(a>=3&&d<RIM){wB=1}
    // Jungle Falls: everything nearer the far leg of the horseshoe than the near leg, within the Jungle's stretch of canyon
-   let wJ=0;const J=AREAS.findIndex(A=>A.jungle);if(J>=0&&z>BZ-30){const d1=x-cx(z),d2=cx2(z)-x,leg2=sstep(-6,6,Math.abs(d1)-Math.abs(d2)),s2=L1+LB+(z-BZ);
-     wJ=leg2*sstep(SB[J]-6,SB[J]+22,s2)*(1-sstep(SB[J+1]-8,SB[J+1]+8,s2))}
-   return{wB,wF,wJ}};
+   // areas on leg 2 past the bend (Jungle Falls, Candy Canyon): everything nearer the far leg than the near leg, within that area's stretch
+   const wL=[];if(z>BZ-30){const d1=x-cx(z),d2=cx2(z)-x,leg2=sstep(-6,6,Math.abs(d1)-Math.abs(d2)),s2=L1+LB+(z-BZ);
+     for(let J=3;J<AREAS.length;J++)wL[J]=leg2*sstep(SB[J]-6,SB[J]+22,s2)*(1-sstep(SB[J+1]-8,SB[J+1]+8,s2))}
+   return{wB,wF,wL}};
  for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),y=hAt(x,z);p.setY(i,y)}
  G.computeVertexNormals();const nm=G.attributes.normal;
  for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),y=p.getY(i),d=cDist(x,z);
-   colorFor(PAL[1],x,z,y,d,c2);colorFor(PAL[0],x,z,y,d,c);const pw=palW(x,z,d);c.lerp(c2,1-pw.wB);if(pw.wF>0){colorFor(PAL[2],x,z,y,d,c4);c.lerp(c4,pw.wF)}if(pw.wJ>0){const J=AREAS.findIndex(A=>A.jungle);colorFor(PAL[J],x,z,y,d,c5);c.lerp(c5,pw.wJ)}
+   colorFor(PAL[1],x,z,y,d,c2);colorFor(PAL[0],x,z,y,d,c);const pw=palW(x,z,d);c.lerp(c2,1-pw.wB);if(pw.wF>0){colorFor(PAL[2],x,z,y,d,c4);c.lerp(c4,pw.wF)}pw.wL.forEach((w,J)=>{if(w>0){colorFor(PAL[J],x,z,y,d,c5);c.lerp(c5,w)}});
    if(d<RIM){const ny=nm.getY(i);c.multiplyScalar(.82+.24*ny)}
    C[i*3]=c.r;C[i*3+1]=c.g;C[i*3+2]=c.b}
  G.setAttribute('color',new T.BufferAttribute(C,3));
@@ -296,6 +298,7 @@ function gateTick(dt){GATES.forEach(G=>{if(!G||G.t<0||!G.on)return;G.t+=dt;G.roc
 GATES[1]=makeGate(SB[1],[rockM,rockM2],signTex2('ROCKSLIDE','Fill the canyon to clear','Dinosaur Badlands ahead','#f3e2b8','#b8241a','#5a3a1a'),123);
 if(AREAS.length>2)GATES[2]=makeGate(SB[2],[ICEM,STD(0xffffff,{roughness:.6})],signTex2('AVALANCHE','Fill the Badlands to clear','Frozen Night ahead','#e8f6ff','#2a6ab8','#1a3a5a'),124);
 if(AREAS.length>3)GATES[3]=makeGate(SB[3],[STD(0x5a7a3a,{roughness:.8,flatShading:true}),STD(0x3f8a2e,{roughness:.7,flatShading:true})],signTex2('VINE WALL','Fill the Frozen Night to clear','Jungle Falls ahead','#e8ffd8','#2f7a2e','#1a3a1a'),125);
+if(AREAS.length>4){seed=96;buildDam(SB[4],[0xff9ac8,0xffe08a,0x9ae0c8,0xc8a8f0]);GATES[4]=makeGate(SB[4],[STD(0xff8ac0,{roughness:.35}),STD(0x8ad8c0,{roughness:.35}),STD(0xffd86a,{roughness:.35})],signTex2('GUMDROP WALL','Fill Jungle Falls to clear','Candy Canyon ahead','#fff0f8','#e0408a','#6a2a4a'),126)}
 const slide=GATES[1];const resetSlide=()=>GATES.forEach(G=>G&&resetGate(G));
 // clouds & motes
 const cloudMat=STD(0xffffff,{roughness:1,emissive:col(0xff9a70),emissiveIntensity:.35});
@@ -307,7 +310,8 @@ const mGeo=new T.BufferGeometry();mGeo.setAttribute('position',new T.BufferAttri
 // ================= FROZEN NIGHT MOOD: night sky, stars, northern lights, snow =================
 const MOODS=[{top:0x3d74c9,mid:0xffb070,bot:0xff8a55,fog:0xf2a083,fogD:.0022,hS:0xa9c4ff,hG:0x8a4a30,hI:.75,sun:0xffc890,sunI:3,glow:1,cl:.35,clC:0xff9a70},
              {top:0x081238,mid:0x23377a,bot:0x2c3f86,fog:0x2a3d72,fogD:.0026,hS:0x9ab8ff,hG:0x3a4a80,hI:1.15,sun:0xc4d4ff,sunI:1.7,glow:.25,cl:.06,clC:0x6a7ad8},
-             {top:0x2f8ac8,mid:0xd8f0a0,bot:0xa8e08a,fog:0xb8dca0,fogD:.0034,hS:0xd0ffd0,hG:0x3a6a2a,hI:.85,sun:0xfff0b0,sunI:2.8,glow:.8,cl:.3,clC:0xfff8e0}];   // 2: jungle, humid green morning
+             {top:0x2f8ac8,mid:0xd8f0a0,bot:0xa8e08a,fog:0xb8dca0,fogD:.0034,hS:0xd0ffd0,hG:0x3a6a2a,hI:.85,sun:0xfff0b0,sunI:2.8,glow:.8,cl:.3,clC:0xfff8e0},
+             {top:0x6a9cf0,mid:0xffb4dc,bot:0xff9ac8,fog:0xf2a8cc,fogD:.0024,hS:0xffd8ec,hG:0x8a5a78,hI:.72,sun:0xfff0f6,sunI:2.25,glow:.8,cl:.45,clC:0xffa8d4}];   // 3: candy, pastel pink afternoon   // 2: jungle, humid green morning
 const MC=MOODS.map(m=>{const o={};for(const k in m)o[k]=typeof m[k]==='number'&&m[k]>255?col(m[k]):m[k];return o});
 // stars
 const NIGHT_OBJS=[];
@@ -328,7 +332,10 @@ const snow=new T.Points(snGeo,snowMat);snow.frustumCulled=false;snow.visible=fal
 let moodK=-1;const _mc=new T.Color();
 let moodJ=-1;const MJ={};
 // k: how night-like (Frozen Night), j: how jungle-like. The day mood is blended toward the jungle mood first, then toward night.
-function setMood(k,j=0){if(Math.abs(k-moodK)<.002&&Math.abs(j-moodJ)<.002)return;moodK=k;moodJ=j;for(const q in MC[0]){const a0=MC[0][q],a2=MC[2][q];MJ[q]=typeof a0==='number'?a0+(a2-a0)*j:a0.clone().lerp(a2,j)}
+let moodC=-1;
+// c: how candy-like (Candy Canyon), blended in after the jungle
+function setMood(k,j=0,c=0){if(Math.abs(k-moodK)<.002&&Math.abs(j-moodJ)<.002&&Math.abs(c-moodC)<.002)return;moodK=k;moodJ=j;moodC=c;for(const q in MC[0]){const a0=MC[0][q],a2=MC[2][q],a3=MC[3][q];MJ[q]=typeof a0==='number'?a0+(a2-a0)*j+(a3-a0)*c:a0.clone().lerp(a2,j).lerp(a3,c)}
+  if(typeof candyMood==='function')candyMood(c);
   if(typeof jungleMood==="function")jungleMood(j);const A=MJ,B=MC[1],L=(a,b)=>_mc.copy(a).lerp(b,k);
   skyMat.uniforms.top.value.copy(L(A.top,B.top));skyMat.uniforms.mid.value.copy(L(A.mid,B.mid));skyMat.uniforms.bot.value.copy(L(A.bot,B.bot));skyMat.uniforms.glowK.value=A.glow+(B.glow-A.glow)*k;
   scene.fog.color.copy(L(A.fog,B.fog));scene.fog.density=A.fogD+(B.fogD-A.fogD)*k;hemi.color.copy(L(A.hS,B.hS));hemi.groundColor.copy(L(A.hG,B.hG));hemi.intensity=A.hI+(B.hI-A.hI)*k;

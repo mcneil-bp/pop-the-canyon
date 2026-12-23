@@ -374,7 +374,7 @@ function frame(){
   // rockslide clearing
   gateTick(dt);
   if(RINK&&MOOD.k>0)RINK.children.forEach(c=>{if(c.userData.skate!==undefined){const an=c.userData.skate+t*.5;c.position.set(Math.cos(an)*3,Math.abs(Math.sin(t*4+an))*.05,Math.sin(an)*3);c.rotation.y=-an}});
-  {const AA=AREAS[Math.min(AREAS.length-1,areaAt(P.pos.x,P.pos.z))],want=AA.night?1:0,wj=AA.jungle?1:0;MOOD.k+=(want-MOOD.k)*Math.min(1,dt*.7);if(Math.abs(want-MOOD.k)<.003)MOOD.k=want;MOOD.j=(MOOD.j||0)+(wj-(MOOD.j||0))*Math.min(1,dt*.7);if(Math.abs(wj-MOOD.j)<.003)MOOD.j=wj;setMood(MOOD.k,MOOD.j);snowTick(dt,P.pos.x,P.pos.y,P.pos.z);jungleTick(dt,P.pos.x,P.pos.y,P.pos.z)}
+  {const AA=AREAS[Math.min(AREAS.length-1,areaAt(P.pos.x,P.pos.z))],want=AA.night?1:0,wj=AA.jungle?1:0;MOOD.k+=(want-MOOD.k)*Math.min(1,dt*.7);if(Math.abs(want-MOOD.k)<.003)MOOD.k=want;MOOD.j=(MOOD.j||0)+(wj-(MOOD.j||0))*Math.min(1,dt*.7);if(Math.abs(wj-MOOD.j)<.003)MOOD.j=wj;{const wc=AA.candy?1:0;MOOD.c=(MOOD.c||0)+(wc-(MOOD.c||0))*Math.min(1,dt*.7);if(Math.abs(wc-MOOD.c)<.003)MOOD.c=wc}setMood(MOOD.k,MOOD.j,MOOD.c);if(typeof candyTick==='function')candyTick(dt,P.pos.x,P.pos.y,P.pos.z);snowTick(dt,P.pos.x,P.pos.y,P.pos.z);jungleTick(dt,P.pos.x,P.pos.y,P.pos.z)}
   // canyon levels
   AREAS.forEach((A,a)=>{const tgt=ended&&a===curA&&endT>=0?Math.min(31.4,LEVEL[a]+dt*.5):(S.areas[a].done?Math.max(levelOf(pv(a)),30.2):levelOf(pv(a)));LEVEL[a]+=(tgt-LEVEL[a])*Math.min(1,dt*3);FILLS[a].position.y=LEVEL[a];FILLS[a].visible=LEVEL[a]>-.9});
   if(restArea!==curA||Math.abs(LEVEL[curA]-restLevel)>.12)relayout(curA);farTick(curA);
@@ -402,7 +402,7 @@ function hud(){const st=A_(),A=AREAS[curA];{const hasH=st.own.some(n=>n>0),hm=hy
 // ---------- helper animation ----------
 // Ground helpers step around the player and the popcorn stand instead of walking through them.
 // Their animation sets their position fresh every frame, so a smoothed side-step offset is added on top here.
-const AVOID={elephant:2.4,cart:1.1,robot:1,raptor:1.3,trike:1.6,trex:2.6,penguin:.7,plow:2.3,yeti:1.7,combine:2.8},AVV=new T.Vector3();
+const AVOID={gummy:.8,elephant:2.4,cart:1.1,robot:1,raptor:1.3,trike:1.6,trex:2.6,penguin:.7,plow:2.3,yeti:1.7,combine:2.8},AVV=new T.Vector3();
 function helperAvoid(dt){const k=1-Math.exp(-dt*6);
   HV.forEach((h,a)=>{const sp=STANDS[a].pos,near=Math.hypot(P.pos.x-sp.x,P.pos.z-sp.z)<120||a===curA;if(!near)return;
     for(const id in AVOID){const arr=h[id];if(!arr)continue;const r=AVOID[id];
@@ -418,6 +418,7 @@ function animHelpers(dt,live){
     const near=Math.hypot(o.position.x-P.pos.x,o.position.z-P.pos.z)<16;
     if(id==='trex'){trexTick(o,u,k,a,st,h,dt,t,here);return}
     if(AREAS[a].jungle){jungleHelperTick(o,u,id,k,a,st,h,dt,t,here);return}
+    if(AREAS[a].candy){candyHelperTick(o,u,id,k,a,st,h,dt,t,here);return}
     if(id==='cart'||id==='trike'){u.t+=dt*Math.min(5,1+st.own[A_i(a,id)]/Math.max(1,h[id].length)*.3);if(id==='trike'&&u.head)u.head.rotation.x=Math.sin(t*6+k)*.2;if(id==='trike')o.position.y=hAt(o.position.x,o.position.z)+Math.max(0,Math.sin(t*6+k))*.12;
       if(u.t>1&&here){u.t=0;spawnPop(tmp.copy(o.position).add(new T.Vector3(-.9,2,0)),new T.Vector3(-3-Math.random()*3,3+Math.random()*2,(Math.random()-.5)*2),.8);if(near)popSnd(.35)}}
     if(id==='robot'||id==='raptor'){u.ph+=dt*(id==='raptor'?.45:.25);const s=(Math.sin(u.ph)+1)/2,z=Z-10+k*3.2,x0=px+16,x1=cx(z)+RIM+.8,x=x0+(x1-x0)*s;o.position.set(x,hAt(x,z)+Math.abs(Math.sin(u.ph*(id==='raptor'?20:14)))*(id==='raptor'?.25:.08),z);
