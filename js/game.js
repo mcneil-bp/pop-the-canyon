@@ -84,7 +84,7 @@ function addGK(n,why){S.gk+=n;dirty=true}
 const P={pos:new T.Vector3(APX[0]+2.5,0,AZ[0]),vel:new T.Vector3(),yaw:Math.PI/2,pitch:-.18,onGround:true,tp:false,walk:0,lastStep:0};P.pos.y=hAt(P.pos.x,P.pos.z);
 const keys={};let locked=false,freeLook=false,mouseDown=false,shopOpen=false,ended=false,lastInput=performance.now();
 const hovering=()=>{const r=rideType();return r==='hover'||r==='rocket'};
-function legal(x,z){const p=W2P(x,z),s=p.s,d=p.d;if(s<0)return false;const a=areaAtS(s);if(a>=AREAS.length||a>S.unlocked)return false;
+function legal(x,z){const p=W2P(x,z),s=p.s,d=p.d;if(s<0)return false;if(MOONI>=0&&z>=MZL&&s>=SPEND-4)return false;const a=areaAtS(s);if(a>=AREAS.length||a>S.unlocked)return false;
   // Jungle Falls: the rope bridge, and the temple side of the canyon it leads to
   // every area: its bridge, and the far side of the canyon it leads to
   if(bridgeY(x,z)!==null)return true;{const Z=QZONE[a];if(Z&&d<=-(RIM-.1)&&d>=-(RIM+30)&&s>Z[0]&&s<Z[1]&&!(typeof questBlock==='function'&&questBlock(x,z)))return true}
@@ -262,7 +262,8 @@ function onArea(a){curA=a;toolKey='';equip();relayout(a);endGold();torn.visible=
 function checkMiles(a=curA){const st=S.areas[a],A=AREAS[a],p=pv(a);
   while(st.miles<A.miles.length&&p>=A.miles[st.miles].p){const m=A.miles[st.miles];st.miles++;banner(m.t,m.s,2);addGK(2);fanfare();dirty=true;if(m.fx==='balloon')balloonLift()}
   if(!st.done&&st.fill>=A.goal){st.done=true;addGK(A.gk);dirty=true;
-    if(a+1<AREAS.length){S.unlocked=Math.max(S.unlocked,a+1);banner(`${A.name}: FULL!`,AREAS[a+1].enterMsg,A.gk);boom();openGate(a+1)}
+    if(a+1<AREAS.length&&AREAS[a+1].moon){S.unlocked=Math.max(S.unlocked,a+1);boom();banner(`${A.name}: FULL!`,'Wait... who are those people in suits?',A.gk);if(typeof fbiScene==='function')setTimeout(fbiScene,2600)}
+    else if(a+1<AREAS.length){S.unlocked=Math.max(S.unlocked,a+1);banner(`${A.name}: FULL!`,AREAS[a+1].enterMsg,A.gk);boom();openGate(a+1)}
     else startEnding();save()}}
 function balloonLift(){if(balloon.visible&&balloon.userData.lift<0){balloon.userData.lift=0;balloon.userData.tether.visible=false}}
 let endT=-1;
@@ -274,7 +275,8 @@ function setGoal(){const st=A_(),A=AREAS[curA];let g;
   if(curA===0&&st.fill<1&&st.kern<1)g='Walk to the cornfield behind you and click a cob';
   else if(curA===0&&st.fill<1)g='Go to the canyon edge, aim over it and hold click to pop';
   else if(curA===0&&st.L.pop===0&&st.money<150&&st.own[0]===0)g='Keep popping, then visit the POP SHOP (press E there)';
-  else if(st.done&&S.unlocked>curA)g=`This canyon is full. Follow the rim south to the ${AREAS[curA+1].name}`;
+  else if(st.done&&S.unlocked>curA&&AREAS[curA+1]&&AREAS[curA+1].moon)g='This canyon is full. Take the rocket pad by the stand to the Moon';
+  else if(st.done&&S.unlocked>curA)g=`This canyon is full. Follow the rim to ${AREAS[curA+1].name.startsWith('The ')?'':'the '}${AREAS[curA+1].name}`;
   else if(st.done)g='Full! Pop for fun, or start over from the Esc menu';
   else g=`Fill the ${A.name}: ${fmt(A.goal-st.fill)} to go`;
   $('goal').textContent=g;$('finds').textContent=`${A.finds.kind}s found: ${st.found.length} of ${A.finds.items.length}`}

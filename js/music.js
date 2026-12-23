@@ -304,6 +304,23 @@ function barAlien(t,sec,i,nextCh,rep){const quiet=sec==='Q';const ch=quiet?'Am':
   if(popLvl>.02){const up=tones.map(m=>m+12),run=[0,1,2,1,2,0,1,2];for(let s=0;s<8;s++)blipSq(up[run[s]],at(s),.016,popG)}
   if(torLvl>.02){for(let s=0;s<8;s+=2)tom(at(s),.1,tornG)}}
 
+// ---------- The Moon: the grand finale. Slow and huge: a bell and flute anthem over choir pads, timpani and a heartbeat bass ----------
+const CH9={C:[64,67,72],F:[65,69,72],G:[67,71,74],Am:[64,69,72],D:[66,69,74],Fm:[65,68,72],G7:[65,67,71]};
+const BASS9={C:36,F:41,G:43,Am:45,D:38,Fm:41,G7:43};
+const MA9=[[[0,72,3],[3,74,1],[4,76,4]],[[0,77,3],[3,76,1],[4,74,4]],[[0,76,2],[2,79,2],[4,84,4]],[[0,83,4],[4,79,4]],[[0,81,3],[3,79,1],[4,77,4]],[[0,76,2],[2,77,2],[4,79,4]],[[0,81,2],[2,79,2],[4,77,2],[6,74,2]],[[0,72,8]]];
+const MB9=[[[0,76,4],[4,79,4]],[[0,84,4],[4,83,4]],[[0,81,3],[3,79,1],[4,76,4]],[[0,78,4],[4,74,4]],[[0,77,4],[4,80,4]],[[0,84,4],[4,79,4]],[[0,77,2],[2,79,2],[4,83,4]],[[0,86,4],[4,84,4]]];
+const PROG9={I:['C','F','C','G'],A:['C','F','Am','G','F','C','G7','C'],B:['Am','F','C','D','Fm','C','G','G7'],O:['C','F','G','C']};
+function barMoon(t,sec,i,nextCh,rep){const quiet=sec==='Q';const ch=quiet?'C':PROG9[sec][i],tones=CH9[ch],bs=BASS9[ch];const soft=sec==='O'?.6:1;
+  const at=s=>t+s*E+(Math.random()-.5)*.006;
+  pad(tones.map(m=>m-12),t,8*E,(quiet?.01:sec==='B'?.018:.014)*soft);if(!quiet)pad(tones,t,8*E,.006*soft);
+  if(!quiet){
+    pizz(bs,at(0),.14*soft);pizz(bs,at(.5),.06*soft);pizz(bs+7,at(4),.1*soft);
+    if(sec!=='I'){tom(at(0),.09*soft);tom(at(4),.06*soft);if(sec==='B'){tom(at(6),.05);tom(at(7),.06)}for(let s=0;s<8;s+=2)brush(at(s),.009)}
+    const up=tones.map(m=>m+12),run=[0,1,2,1];for(let s=0;s<8;s+=2)musicBox(up[run[s/2]],at(s),.013*soft,mar);
+    const mel=sec==='A'?MA9[i]:sec==='B'?MB9[i]:null;if(mel)mel.forEach(([s,m,l])=>{const tt=at(s);bell(m,tt,.05,lead);flute(m,tt,l*E*.95,.03,lead);if(rep)bell(m+12,tt+.01,.014,harm)})}
+  if(popLvl>.02){const up=tones.map(m=>m+24),run=[0,1,2,1,2,0,1,2];for(let s=0;s<8;s++)musicBox(up[run[s]],at(s),.018,popG)}
+  if(torLvl>.02){for(let s=0;s<8;s+=2)tom(at(s),.1,tornG)}}
+
 const THEMES=[{bpm:92,swing:.2,root:55,scale:[0,2,4,5,7,9,11],form:FORM0,prog:PROG0,quiet:'G',bar:barGulch},
   {bpm:84,swing:.08,root:62,scale:[0,2,3,5,7,9,10],form:FORM1,prog:PROG1,quiet:'Dm',bar:barBad},
   {bpm:132,swing:0,root:65,scale:[0,2,4,5,7,9,11],form:FORM2,prog:PROG2,quiet:'F',bar:barFrozen,steps:6},
@@ -312,7 +329,8 @@ const THEMES=[{bpm:92,swing:.2,root:55,scale:[0,2,4,5,7,9,11],form:FORM0,prog:PR
   {bpm:76,swing:0,root:64,scale:[0,2,3,5,7,9,10],form:FORM0,prog:PROG5,quiet:'Em',bar:barCrystal},
   {bpm:96,swing:.16,root:62,scale:[0,2,4,5,7,9,11],form:FORM0,prog:PROG6,quiet:'D',bar:barReef},
   {bpm:120,swing:.1,root:67,scale:[0,2,4,5,7,9,11],form:FORM0,prog:PROG7,quiet:'G',bar:barSky},
-  {bpm:100,swing:0,root:57,scale:[0,2,3,5,7,8,10],form:FORM0,prog:PROG8,quiet:'Am',bar:barAlien}];
+  {bpm:100,swing:0,root:57,scale:[0,2,3,5,7,8,10],form:FORM0,prog:PROG8,quiet:'Am',bar:barAlien},
+  {bpm:84,swing:0,root:60,scale:[0,2,4,5,7,9,11],form:FORM0,prog:PROG9,quiet:'C',bar:barMoon}];
 let themeI=0;const TH=()=>THEMES[themeI];
 function useTheme(i){themeI=i;E=60/THEMES[i].bpm/2;SWING=THEMES[i].swing;if(echoDl)echoDl.delayTime.setValueAtTime(E*3+SWING*E,ac.currentTime)}
 // ---------- scheduler ----------

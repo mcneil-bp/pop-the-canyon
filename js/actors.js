@@ -355,7 +355,7 @@ function bananaBunch(){const g=new T.Group(),m=part(g),y=new T.MeshStandardMater
   const ring=new T.Mesh(new T.RingGeometry(.75,.95,28),new T.MeshBasicMaterial({color:new T.Color(1.6,1.2,.3),transparent:true,opacity:.7,depthWrite:false,side:T.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=-.45;g.add(ring);
   const pil=new T.Mesh(new T.CylinderGeometry(.12,.12,7,8,1,true),new T.MeshBasicMaterial({color:new T.Color(1.4,1.1,.3),transparent:true,opacity:.25,depthWrite:false,blending:T.AdditiveBlending}));pil.position.y=3.6;g.add(pil);
   g.userData.ring=ring;g.visible=false;scene.add(g);return g}
-const CAP={alien:10,drone:6,slime:4,ufo:3,mother:1,sheep:10,eagle:6,storm:3,goose:2,airship:2,crab:10,jelly:6,clam:4,puffer:4,whale:2,golem:10,bat:6,geode:4,gworm:3,prism:3,gummy:10,cupcake:6,gumball:4,ccloud:3,train:2,cart:12,robot:8,duster:4,volcano:3,blimp:2,raptor:8,ptero:4,trike:10,trex:3,monkey:10,toucan:6,wwheel:4,elephant:3,idol:2,brachio:3,meteor:3,penguin:12,plow:4,sled:6,yeti:4,combine:2,aurora:3};
+const CAP={astro:10,sat:6,cow:4,lander:2,station:1,alien:10,drone:6,slime:4,ufo:3,mother:1,sheep:10,eagle:6,storm:3,goose:2,airship:2,crab:10,jelly:6,clam:4,puffer:4,whale:2,golem:10,bat:6,geode:4,gworm:3,prism:3,gummy:10,cupcake:6,gumball:4,ccloud:3,train:2,cart:12,robot:8,duster:4,volcano:3,blimp:2,raptor:8,ptero:4,trike:10,trex:3,monkey:10,toucan:6,wwheel:4,elephant:3,idol:2,brachio:3,meteor:3,penguin:12,plow:4,sled:6,yeti:4,combine:2,aurora:3};
 const HV=AREAS.map(()=>({}));
 const dispN=n=>n?Math.min(99,1+Math.floor(Math.log2(n)*1.6)):0;
 function syncHelpers(){AREAS.forEach((A,a)=>{const st=S.areas[a],Z=AZ[a],px=APX[a];A.helperModel.forEach((id,i)=>{const arr=HV[a][id]||(HV[a][id]=[]);const want=Math.min(CAP[id],dispN(st.own[i]));
@@ -571,7 +571,7 @@ function signTex(txt){const c=document.createElement('canvas');c.width=512;c.hei
   g.strokeStyle='#ffd23a';g.lineWidth=8;g.strokeRect(6,6,500,116);g.fillStyle='#ffe9a8';g.font='bold 46px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(txt,256,66);const t=new T.CanvasTexture(c);return t}
 const FENCES=[];
 (function buildFences(){const wood=STD(0x8a5a2e,{roughness:.85}),wood2=STD(0x6e4520,{roughness:.85}),snow=STD(0xf6fbff,{roughness:.9});
-  for(let i=1;i<AREAS.length;i++){const s=SB[i],g=new T.Group(),m=part(g),icy=!!(AREAS[i].night||AREAS[i-1].night),o={},o2={};
+  for(let i=1;i<AREAS.length;i++){if(AREAS[i].moon)continue;const s=SB[i],g=new T.Group(),m=part(g),icy=!!(AREAS[i].night||AREAS[i-1].night),o={},o2={};
     // fence posts and rails from just past the gate to the middle of the mesa
     let prev=null;for(let d=RIM+GATE_W;d<=RIM+44.01;d+=2.6){P2W(s,d,o);const y=hAt(o.x,o.z);m(new T.BoxGeometry(.28,1.7,.28),wood2,o.x,y+.75,o.z);if(icy)m(new T.BoxGeometry(.34,.14,.34),snow,o.x,y+1.66,o.z);
       if(prev){[.55,1.15].forEach(h=>{const mx=(prev.x+o.x)/2,mz=(prev.z+o.z)/2,my=(prev.y+y)/2+h,L=Math.hypot(o.x-prev.x,o.z-prev.z);const r=m(new T.BoxGeometry(L,.16,.1),wood,mx,my,mz);r.rotation.y=-Math.atan2(o.z-prev.z,o.x-prev.x)})}prev={x:o.x,z:o.z,y}}
@@ -605,7 +605,7 @@ const BFLY=[],JTORCH=[];
 // the fence down the middle of the mesa, between the near and far legs of the horseshoe
 {const wood=STD(0x8a5a2e,{roughness:.85}),wood2=STD(0x6e4520,{roughness:.85}),pts=[],o={};
  // trace the line where the two halves of the map meet: walk inward from the far leg / spiral until the near half is closer
- for(let s=L1+LB+4;s<=CEND+4;s+=2.6){let lo=RIM+2,hi=RIM+2;for(let d=RIM+2;d<260;d+=2){P2W(s,d,o);W2P(o.x,o.z);if(PW.eW<PW.eE){hi=d;break}lo=d;hi=-1}if(hi<0)continue;
+ for(let s=L1+LB+4;s<=SPEND+4;s+=2.6){let lo=RIM+2,hi=RIM+2;for(let d=RIM+2;d<260;d+=2){P2W(s,d,o);W2P(o.x,o.z);if(PW.eW<PW.eE){hi=d;break}lo=d;hi=-1}if(hi<0)continue;
    for(let k=0;k<8;k++){const m=(lo+hi)/2;P2W(s,m,o);W2P(o.x,o.z);if(PW.eW<PW.eE)hi=m;else lo=m}P2W(s,(lo+hi)/2,o);if(PW.eW<RIM+6)continue;pts.push([o.x,hAt(o.x,o.z),o.z])}
  const post=new T.InstancedMesh(new T.BoxGeometry(.28,1.7,.28),wood2,pts.length),rail=new T.InstancedMesh(new T.BoxGeometry(.1,.16,1),wood,(pts.length-1)*2),d=new T.Object3D();
  pts.forEach(([x,y,z],i)=>{d.position.set(x,y+.75,z);d.rotation.set(0,0,0);d.scale.set(1,1,1);d.updateMatrix();post.setMatrixAt(i,d.matrix);

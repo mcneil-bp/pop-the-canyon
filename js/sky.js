@@ -134,7 +134,7 @@ if(YA>=0)QSTAGE.push(()=>{const a=YA;QB[a]=YQ.bridge;QZONE[a]=[SB[a]+4,Math.min(
  const posOf=c=>[((c%3)-1)*2.7,.45,(Math.floor(c/3)-1)*2.7];const adj=(c1,c2)=>{const r1=Math.floor(c1/3),r2=Math.floor(c2/3);return(r1===r2&&Math.abs(c1-c2)===1)||Math.abs(c1-c2)===3};
  const slide=i=>{const t=TL[i];if(!adj(t.at,gap))return false;const g0=gap;gap=t.at;t.at=g0;return true};
  {let last=-1;for(let n=0;n<40;n++){const opts=TL.map((t,i)=>i).filter(i=>adj(TL[i].at,gap)&&i!==last);const i=opts[Math.floor(Math.random()*opts.length)];slide(i);last=i}if(TL.every(t=>t.at===t.home)){slide(TL.findIndex(t=>adj(t.at,gap)))}}
- TL.forEach(t=>{const p=posOf(t.at);t.m.position.set(...p)});Q.dbg.tl=TL;Q.dbg.slide=i=>{if(slide(i)&&TL.every(t=>t.at===t.home)&&!qDone(a,2))qReward(a,2,'PICTURE PERFECT!')};Q.dbg.gap=()=>gap;
+ TL.forEach(t=>{const p=posOf(t.at);t.m.position.set(...p)});Q.dbg.skytl=TL;Q.dbg.slide=i=>{if(slide(i)&&TL.every(t=>t.at===t.home)&&!qDone(a,2))qReward(a,2,'PICTURE PERFECT!')};Q.dbg.gap=()=>gap;
  TL.forEach((t,i)=>{const w=t.m.getWorldPosition(new T.Vector3());
    t.it=qAdd(a,w,1.5,()=>qDone(a,2)?'':adj(t.at,gap)?'<kbd>E</kbd>Slide the tile':'',()=>{if(qDone(a,2))return;if(slide(i)){blip(640,.15);if(TL.every(q=>q.at===q.home))qReward(a,2,'PICTURE PERFECT!')}})});
  qAdd(a,S0,6,()=>qDone(a,2)||QNEAR?'':'Slide the tiles into the gap to put the sky picture back together',()=>{});

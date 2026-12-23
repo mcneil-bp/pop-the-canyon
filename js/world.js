@@ -82,18 +82,22 @@ const SEND=L1+LB+L1;   // the far end of the horseshoe (north end of leg 2)
 const XA=cx2(ZMAX),ZN=90,RB=180,XB=XA-RB,XC=XB-RB,S_B0=SEND+(ZN-ZMAX),S_C0=S_B0+Math.PI*RB,S_START=-22;
 const SB=[-1e9,122,L1,L1+LB,L1+LB+126,SEND];for(let i=6;i<=AREAS.length;i++)SB.push(SB[i-1]+((AREAS[i-1]&&AREAS[i-1].len)||150));SB.push(1e9);   // where each area starts along the canyon (the last entry ends the last area)
 const CEND=SB[AREAS.length];   // the canyon is only carved up to the end of the last area that exists
+// the Moon finale is a canyon of its own, far away from the Earth (beyond the camera's reach). Its s range follows the end of the spiral.
+const MOONI=AREAS.findIndex(A=>A.moon),SPEND=MOONI>=0?SB[MOONI]:CEND,S_M0=SPEND,MEND=CEND,MZ=-3000,MX0=-160,MZL=-2000;
+const mcz=x=>MZ+10*Math.sin((x-MX0)*.02);
 const PW={s:0,d:0,e:0,p:0,sW:0,eW:1e9,sE:0,eE:1e9};
 // distance that counts for carving/nearest: past the carved ends the canyon is capped with a round end
-const effD=(s,d)=>s<S_START?Math.hypot(S_START-s,d):s>CEND?Math.hypot(s-CEND,d):Math.abs(d);
+const effD=(s,d,p)=>p===6?(s<S_M0?Math.hypot(S_M0-s,d):s>MEND?Math.hypot(s-MEND,d):Math.abs(d)):s<S_START?Math.hypot(S_START-s,d):s>SPEND?Math.hypot(s-SPEND,d):Math.abs(d);
 function W2P(x,z){let bs=0,bd=0,be=1e9,bp=0;PW.eW=PW.eE=1e9;
-  const cand=(s,d,p)=>{const e=effD(s,d);if(p<2){if(e<PW.eW){PW.eW=e;PW.sW=s}}else if(e<PW.eE){PW.eE=e;PW.sE=s}if(e<be){be=e;bs=s;bd=d;bp=p}};
+  const cand=(s,d,p)=>{const e=effD(s,d,p);if(p<2){if(e<PW.eW){PW.eW=e;PW.sW=s}}else if(e<PW.eE){PW.eE=e;PW.sE=s}if(e<be){be=e;bs=s;bd=d;bp=p}};
+  if(MOONI>=0&&z<MZL){cand(S_M0+(x-MX0),z-mcz(x),6);PW.s=bs;PW.d=bd;PW.e=be;PW.p=bp;return PW}
   if(z>=BZ){cand(ZMAX-z,x-cx(z),0);if(z<=ZMAX)cand(L1+LB+(z-BZ),cx2(z)-x,2)}
   else{const vx=x-BX,vz=z-BZ;cand(L1+BR*(Math.atan2(vz,vx)+Math.PI),BR-Math.hypot(vx,vz),1)}
   if(z>=ZMAX&&z<=ZN)cand(SEND+(z-ZMAX),XA-x,3);
   if(z>=ZN){const vx=x-XB,vz=z-ZN;cand(S_B0+RB*Math.atan2(vz,vx),RB-Math.hypot(vx,vz),4)}
   else cand(S_C0+(ZN-z),x-XC,5);
   PW.s=bs;PW.d=bd;PW.e=be;PW.p=bp;return PW}
-function P2W(s,d,out){out=out||{x:0,z:0,nx:0,nz:0};if(s<=L1){out.z=ZMAX-s;out.x=cx(out.z)+d;out.nx=1;out.nz=0}
+function P2W(s,d,out){out=out||{x:0,z:0,nx:0,nz:0};if(MOONI>=0&&s>=S_M0){out.x=MX0+(s-S_M0);out.z=mcz(out.x)+d;out.nx=0;out.nz=1;return out}if(s<=L1){out.z=ZMAX-s;out.x=cx(out.z)+d;out.nx=1;out.nz=0}
   else if(s<=L1+LB){const th=(s-L1)/BR-Math.PI,r=BR-d;out.x=BX+r*Math.cos(th);out.z=BZ+r*Math.sin(th);out.nx=-Math.cos(th);out.nz=-Math.sin(th)}
   else if(s<=SEND){out.z=BZ+(s-L1-LB);out.x=cx2(out.z)-d;out.nx=-1;out.nz=0}
   else if(s<=S_B0){out.z=ZMAX+(s-SEND);out.x=XA-d;out.nx=-1;out.nz=0}
@@ -103,7 +107,7 @@ const areaAtS=s=>{let a=0;while(a<AREAS.length&&s>=SB[a+1])a++;return a};
 const areaAt=(x,z)=>areaAtS(W2P(x,z).s);
 const cDist=(x,z)=>W2P(x,z).e;
 function hAt(x,z){const d=cDist(x,z);if(d<7)return -.7+n2(x,z)*.12;const t=Math.min(1,(d-7)/(RIM-7))*4;const step=Math.floor(t)+sstep(.55,1,t%1);
-  if(d>=RIM)return DEPTH+n2(x,z)*.5+Math.max(0,(d-RIM-4))*.04;return step/4*DEPTH+n2(x*1.7,z*1.7)*.7*(1-t/4)+Math.sin(z*.6+x*.2)*.35+Math.sin(z*1.7-x*.9)*.18}
+  if(d>=RIM)return DEPTH+n2(x,z)*.5+Math.max(0,(d-RIM-4))*.04+(z<MZL&&typeof moonH==='function'?moonH(x,z,d):0);return step/4*DEPTH+n2(x*1.7,z*1.7)*.7*(1-t/4)+Math.sin(z*.6+x*.2)*.35+Math.sin(z*1.7-x*.9)*.18}
 // each area's home patch (spawn, stand, field) is laid out in a local frame: U points from the rim into the mesa, V runs along it
 const AFR=AREAS.map((A,i)=>{if(A.sp){const o=P2W(SB[i]+A.standS,RIM+1.2,{});return{x:o.x,z:o.z,U:{x:o.nx,z:o.nz},V:{x:-o.nz,z:o.nx},mir:false}}
   const mir=!!A.mir,x=A.PX!==undefined?A.PX:mir?cx2(A.Z)-RIM-1.2:cx(A.Z)+RIM+1.2;return{x,z:A.Z,U:{x:mir?-1:1,z:0},V:{x:0,z:1},mir}});
@@ -142,7 +146,7 @@ const inField=(a,x,z)=>{const F=AFR[a],rx=x-F.x,rz=z-F.z,u=rx*F.U.x+rz*F.U.z,v=r
  G.setAttribute('color',new T.BufferAttribute(C,3));
  const terr=new T.Mesh(G,STD(0xffffff,{vertexColors:true,roughness:.92}));terr.receiveShadow=true;terr.castShadow=true;scene.add(terr)}
 const riverMat=STD(0x2f8fd0,{roughness:.06,metalness:.25,emissive:col(0x0a3050),emissiveIntensity:.4});
-{const sEnd=CEND+6,n=Math.ceil((sEnd+15)/2),pos=[],idx=[],o={};for(let i=0;i<=n;i++){const s=-15+i*2;[-6.5,6.5].forEach(d=>{P2W(s,d,o);pos.push(o.x,-.25,o.z)})}
+{const sEnd=SPEND+6,n=Math.ceil((sEnd+15)/2),pos=[],idx=[],o={};for(let i=0;i<=n;i++){const s=-15+i*2;[-6.5,6.5].forEach(d=>{P2W(s,d,o);pos.push(o.x,-.25,o.z)})}
  for(let i=0;i<n;i++){const a=i*2;idx.push(a,a+2,a+1,a+1,a+2,a+3)}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();
  const rv=new T.Mesh(g,riverMat);scene.add(rv)}
 
@@ -337,7 +341,8 @@ const MOODS=[{top:0x3d74c9,mid:0xffb070,bot:0xff8a55,fog:0xf2a083,fogD:.0022,hS:
              {top:0x120a30,mid:0x4a2a7a,bot:0x2a6a8a,fog:0x3a2a62,fogD:.0026,hS:0xc0a8ff,hG:0x1a4a5a,hI:1.05,sun:0xd8c8ff,sunI:1.6,glow:.35,cl:.12,clC:0x8a6ad8,stars:.85},
              {top:0x08386a,mid:0x1a88a8,bot:0x3ab8c0,fog:0x2a90a8,fogD:.0028,hS:0x8ad8f0,hG:0x1a4a5a,hI:.8,sun:0xc8fff0,sunI:2.1,glow:.5,cl:.3,clC:0x9ae8f0},
              {top:0x2a70d8,mid:0x7ab8f8,bot:0xc8e4ff,fog:0xa8d0f8,fogD:.0016,hS:0xd8ecff,hG:0x5a7a4a,hI:.8,sun:0xfff4e0,sunI:2.7,glow:.9,cl:.6,clC:0xffffff},
-             {top:0x08081e,mid:0x24144e,bot:0x2a6a4a,fog:0x1e3030,fogD:.0024,hS:0x9ad8c0,hG:0x2a1a4a,hI:.9,sun:0xc8ffd8,sunI:1.6,glow:.3,cl:.1,clC:0x5aff9a,stars:.95}];   // 7: alien, green glow under two moons
+             {top:0x08081e,mid:0x24144e,bot:0x2a6a4a,fog:0x1e3030,fogD:.0024,hS:0x9ad8c0,hG:0x2a1a4a,hI:.9,sun:0xc8ffd8,sunI:1.6,glow:.3,cl:.1,clC:0x5aff9a,stars:.95},
+             {top:0x000003,mid:0x03030a,bot:0x0a0a14,fog:0x05050a,fogD:.0011,hS:0xd0d8f0,hG:0x2a2a32,hI:.6,sun:0xffffff,sunI:2.6,glow:0,cl:0,clC:0x000000,stars:1}];   // 8: the Moon, black sky   // 7: alien, green glow under two moons
 // 6: sky, bright high noon
 // 5: reef, sunlit shallows   // 4: crystal, violet twilight   // 3: candy, pastel pink afternoon   // 2: jungle, humid green morning
 const MC=MOODS.map(m=>{const o={};for(const k in m)o[k]=typeof m[k]==='number'&&m[k]>255?col(m[k]):m[k];return o});
