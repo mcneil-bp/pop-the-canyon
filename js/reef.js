@@ -150,7 +150,7 @@ if(RA>=0)QSTAGE.push(()=>{const a=RA;QB[a]=RQ.bridge;QZONE[a]=[SB[a]+4,Math.min(
  const PC=[0xff6a8a,0x5ad8ff,0xffd05a,0x8aff6a];let order=[0,0,1,1,2,2,3,3];for(let i=7;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]]}
  const SH=order.map((c,i)=>{const g=new T.Group();g.position.set(((i%4)-1.5)*2.5,.2,(Math.floor(i/4)-.5)*2.6);sg.add(g);const m=part(g);m(new T.SphereGeometry(.85,14,8,0,Math.PI*2,0,Math.PI/2),STD(0xd8b8e0,{flatShading:true}),0,0,0,Math.PI).scale.set(1,.45,.85);
    const lidG=new T.Group();lidG.position.set(0,0,.7);g.add(lidG);const l=new T.Mesh(new T.SphereGeometry(.85,14,8,0,Math.PI*2,0,Math.PI/2),STD(0xe8c8f0,{flatShading:true}));l.scale.set(1,.45,.85);l.position.z=-.7;lidG.add(l);
-   const pm=new T.MeshStandardMaterial({color:PC[c],emissive:col(PC[c]),emissiveIntensity:.8,roughness:.1});const pearl=m(new T.SphereGeometry(.3,14,10),pm,0,.2,0);const w=new T.Vector3();g.localToWorld(w);return{c,open:false,done:false,lid:lidG,x:w.x,z:w.z,ang:0}});
+   const pm=new T.MeshStandardMaterial({color:PC[c],emissive:col(PC[c]),emissiveIntensity:.8,roughness:.1});const pearl=m(new T.SphereGeometry(.3,14,10),pm,0,.2,0);g.updateMatrixWorld(true);const w=new T.Vector3();g.localToWorld(w);return{c,open:false,done:false,lid:lidG,x:w.x,z:w.z,ang:0}});
  Q.dbg.sh=SH;let up=[],wait=0;
  SH.forEach((s,i)=>qAdd(a,s,1.3,()=>qDone(a,2)||s.done||s.open?'':'<kbd>E</kbd>Open the shell',()=>{if(qDone(a,2)||s.done||s.open||up.length>=2)return;s.open=true;up.push(s);blip(600+s.c*90,.2);
    if(up.length===2){if(up[0].c===up[1].c){up.forEach(q=>q.done=true);up=[];ding(true);if(SH.every(q=>q.done))qReward(a,2,'PERFECT MATCH!');else toast('A match!')}else wait=1.1}}));

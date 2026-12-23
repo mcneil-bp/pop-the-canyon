@@ -175,7 +175,7 @@ if(MA>=0)QSTAGE.push(()=>{const a=MA;QB[a]=MQ.bridge;QZONE[a]=[SB[a]+4,MEND-4];Q
  const PT=[0,1,2,3,4,5,6,7].map(phTex);const want=[1,3,4,6].sort(()=>Math.random()-.5);
  want.forEach((n,i)=>{const q=new T.Mesh(new T.PlaneGeometry(1.2,1.2),new T.MeshBasicMaterial({map:PT[n]}));q.position.set((i-1.5)*1.4,2.4,-2.44);pg.add(q)});
  const DI=want.map((n,i)=>{const g=new T.Group();g.position.set((i-1.5)*2.2,0,0);pg.add(g);const m=part(g);m(new T.CylinderGeometry(.5,.6,1.1,10),STD(0x8a8a92,{flatShading:true}),0,.55,0);
-   const face=new T.Mesh(new T.CircleGeometry(.6,24),new T.MeshBasicMaterial({map:PT[0]}));face.position.set(0,1.25,0);face.rotation.x=-Math.PI/2.6;g.add(face);const w=new T.Vector3();g.localToWorld(w);let cur=Math.floor(Math.random()*8);if(cur===n)cur=(cur+3)%8;face.material.map=PT[cur];return{n,cur,face,x:w.x,z:w.z}});
+   const face=new T.Mesh(new T.CircleGeometry(.6,24),new T.MeshBasicMaterial({map:PT[0]}));face.position.set(0,1.25,0);face.rotation.x=-Math.PI/2.6;g.add(face);g.updateMatrixWorld(true);const w=new T.Vector3();g.localToWorld(w);let cur=Math.floor(Math.random()*8);if(cur===n)cur=(cur+3)%8;face.material.map=PT[cur];return{n,cur,face,x:w.x,z:w.z}});
  Q.dbg.di=DI;const turn=d=>{d.cur=(d.cur+1)%8;d.face.material.map=PT[d.cur];d.face.material.needsUpdate=true;blip(500+d.cur*60,.12);if(DI.every(q=>q.cur===q.n)&&!qDone(a,2))qReward(a,2,'PERFECT PHASES!')};Q.dbg.turn=i=>turn(DI[i]);
  DI.forEach(d=>qAdd(a,d,1.1,()=>qDone(a,2)?'':'<kbd>E</kbd>Turn the dial',()=>{if(!qDone(a,2))turn(d)}));
  qAdd(a,P0,6,()=>qDone(a,2)||QNEAR?'':'Turn each dial until it matches the moon phase above it',()=>{})});

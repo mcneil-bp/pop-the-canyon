@@ -77,7 +77,7 @@ function crystalRide(type,g,m){const c=(cl,i)=>{const q=new T.Mesh(crysGeo(.5+i*
   if(type==='rocket'){for(let i=0;i<3;i++){const an=-Math.PI/2+i*2.1;add(c(crysCols[i],1),Math.cos(an)*.6,.85+Math.sin(an)*.6,1.1,1.2,0)}}}
 
 // where the ground helpers live on the mesa side (s, d): spread out and clear of the stand and field
-const KSPOT=KA>=0?{geode:[[SB[KA]+18,RIM+19],[SB[KA]+44,RIM+24],[SB[KA]+112,RIM+20],[SB[KA]+136,RIM+22]],prism:[[SB[KA]+30,RIM+6],[SB[KA]+102,RIM+6],[SB[KA]+128,RIM+6]],worm:[[SB[KA]+56,RIM+8],[SB[KA]+120,RIM+10],[SB[KA]+96,RIM+28]]}:null;
+const KSPOT=KA>=0?{geode:[[SB[KA]+18,RIM+19],[SB[KA]+44,RIM+24],[SB[KA]+112,RIM+20],[SB[KA]+136,RIM+22]],prism:[[SB[KA]+30,RIM+6],[SB[KA]+88,RIM+6],[SB[KA]+128,RIM+6]],worm:[[SB[KA]+56,RIM+8],[SB[KA]+120,RIM+10],[SB[KA]+96,RIM+28]]}:null;
 const KKEEP=KSPOT?[...KSPOT.geode.map(([s,d])=>[s,d,6]),...KSPOT.prism.map(([s,d])=>[s,d,5]),...KSPOT.worm.map(([s,d])=>[s,d,7])]:[];
 // ---------- the world ----------
 if(KA>=0){const a=KA,s0=SB[a],s1=Math.min(SB[a+1],CEND),sm=S_MID[a],o={};seed=1301;

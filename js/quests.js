@@ -302,7 +302,7 @@ if(typeof KA!=='undefined'&&KA>=0){const a=KA;
  const sign2=qLabel('LIGHT THE CRYSTAL','#2a2448','#ffe08a');sign2.position.set(0,3.2,-7.4);sign2.rotation.y=Math.PI;mg.add(sign2);
  const MR=[[2,0],[2,2],[0,2],[0,3],[1,1],[3,1],[3,0]].map(([c,r])=>{const g=new T.Group();g.position.set((c-1.5)*3,.3,(r-1.5)*3);mg.add(g);
    const pane=new T.Mesh(new T.BoxGeometry(2.6,1.8,.12),new T.MeshStandardMaterial({color:0xd8e8ff,metalness:.6,roughness:.05,emissive:col(0x8a9aff),emissiveIntensity:.25}));pane.position.y=.9;g.add(pane);
-   const base=new T.Mesh(new T.CylinderGeometry(.35,.45,.3,8),STD(0x6a6278,{flatShading:true}));base.position.y=.15;g.add(base);const w=new T.Vector3(0,0,0);g.localToWorld(w);return{c,r,m:0,g,x:w.x,z:w.z,ry:0}});
+   const base=new T.Mesh(new T.CylinderGeometry(.35,.45,.3,8),STD(0x6a6278,{flatShading:true}));base.position.y=.15;g.add(base);g.updateMatrixWorld(true);const w=new T.Vector3(0,0,0);g.localToWorld(w);return{c,r,m:0,g,x:w.x,z:w.z,ry:0}});
  Q.dbg.mr=MR;
  const BEAM=[];const beamMat=new T.MeshBasicMaterial({color:new T.Color(2.6,2.2,1.2),transparent:true,opacity:.85,blending:T.AdditiveBlending,depthWrite:false});
  const trace=()=>{let c=-1,r=0,dc=1,dr=0;const pts=[[-1.5*3-3,0*3-4.5]];for(let n=0;n<40;n++){c+=dc;r+=dr;if(c<0||c>3||r<0||r>3){pts.push([(c-1.5)*3-dc*1.5,(r-1.5)*3-dr*1.5]);return{pts,win:c>3&&r===3}}
