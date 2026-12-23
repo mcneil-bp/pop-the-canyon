@@ -375,7 +375,9 @@ function frame(){
   // rockslide clearing
   gateTick(dt);
   if(RINK&&MOOD.k>0)RINK.children.forEach(c=>{if(c.userData.skate!==undefined){const an=c.userData.skate+t*.5;c.position.set(Math.cos(an)*3,Math.abs(Math.sin(t*4+an))*.05,Math.sin(an)*3);c.rotation.y=-an}});
-  {const AA=AREAS[Math.min(AREAS.length-1,areaAt(P.pos.x,P.pos.z))],want=AA.night?1:0,wj=AA.jungle?1:0;MOOD.k+=(want-MOOD.k)*Math.min(1,dt*.7);if(Math.abs(want-MOOD.k)<.003)MOOD.k=want;MOOD.j=(MOOD.j||0)+(wj-(MOOD.j||0))*Math.min(1,dt*.7);if(Math.abs(wj-MOOD.j)<.003)MOOD.j=wj;{const wc=AA.candy?1:0;MOOD.c=(MOOD.c||0)+(wc-(MOOD.c||0))*Math.min(1,dt*.7);if(Math.abs(wc-MOOD.c)<.003)MOOD.c=wc}{const wr=AA.crystal?1:0;MOOD.r=(MOOD.r||0)+(wr-(MOOD.r||0))*Math.min(1,dt*.7);if(Math.abs(wr-MOOD.r)<.003)MOOD.r=wr}setMood(MOOD.k,MOOD.j,MOOD.c,MOOD.r);if(typeof crystalTick==='function')crystalTick(dt,P.pos.x,P.pos.y,P.pos.z);if(typeof candyTick==='function')candyTick(dt,P.pos.x,P.pos.y,P.pos.z);snowTick(dt,P.pos.x,P.pos.y,P.pos.z);jungleTick(dt,P.pos.x,P.pos.y,P.pos.z)}
+  {const AA=AREAS[Math.min(AREAS.length-1,areaAt(P.pos.x,P.pos.z))],want=AA.night?1:0,f=Math.min(1,dt*.7);MOOD.k+=(want-MOOD.k)*f;if(Math.abs(want-MOOD.k)<.003)MOOD.k=want;
+   if(!MOOD.W)MOOD.W=[];for(let m=2;m<MOODS.length;m++){const wm=AA.mood===m?1:0,v=MOOD.W[m]||0;MOOD.W[m]=Math.abs(wm-v)<.003?wm:v+(wm-v)*f}
+   setMood(MOOD.k,MOOD.W);if(typeof candyTick==='function')candyTick(dt,P.pos.x,P.pos.y,P.pos.z);if(typeof crystalTick==='function')crystalTick(dt,P.pos.x,P.pos.y,P.pos.z);STAGETICK.forEach(fn=>fn(dt,P.pos.x,P.pos.y,P.pos.z));snowTick(dt,P.pos.x,P.pos.y,P.pos.z);jungleTick(dt,P.pos.x,P.pos.y,P.pos.z)}
   // canyon levels
   AREAS.forEach((A,a)=>{const tgt=ended&&a===curA&&endT>=0?Math.min(31.4,LEVEL[a]+dt*.5):(S.areas[a].done?Math.max(levelOf(pv(a)),30.2):levelOf(pv(a)));LEVEL[a]+=(tgt-LEVEL[a])*Math.min(1,dt*3);FILLS[a].position.y=LEVEL[a];FILLS[a].visible=LEVEL[a]>-.9});
   if(restArea!==curA||Math.abs(LEVEL[curA]-restLevel)>.12)relayout(curA);farTick(curA);
@@ -421,6 +423,7 @@ function animHelpers(dt,live){
     if(AREAS[a].jungle){jungleHelperTick(o,u,id,k,a,st,h,dt,t,here);return}
     if(AREAS[a].candy){candyHelperTick(o,u,id,k,a,st,h,dt,t,here);return}
     if(AREAS[a].crystal){crystalHelperTick(o,u,id,k,a,st,h,dt,t,here);return}
+    if(AREAS[a].hTick){window[AREAS[a].hTick](o,u,id,k,a,st,h,dt,t,here);return}
     if(id==='cart'||id==='trike'){u.t+=dt*Math.min(5,1+st.own[A_i(a,id)]/Math.max(1,h[id].length)*.3);if(id==='trike'&&u.head)u.head.rotation.x=Math.sin(t*6+k)*.2;if(id==='trike')o.position.y=hAt(o.position.x,o.position.z)+Math.max(0,Math.sin(t*6+k))*.12;
       if(u.t>1&&here){u.t=0;spawnPop(tmp.copy(o.position).add(new T.Vector3(-.9,2,0)),new T.Vector3(-3-Math.random()*3,3+Math.random()*2,(Math.random()-.5)*2),.8);if(near)popSnd(.35)}}
     if(id==='robot'||id==='raptor'){u.ph+=dt*(id==='raptor'?.45:.25);const s=(Math.sin(u.ph)+1)/2,z=Z-10+k*3.2,x0=px+16,x1=cx(z)+RIM+.8,x=x0+(x1-x0)*s;o.position.set(x,hAt(x,z)+Math.abs(Math.sin(u.ph*(id==='raptor'?20:14)))*(id==='raptor'?.25:.08),z);

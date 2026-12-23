@@ -44,6 +44,7 @@ const ACH=[
   ['ar4','Jungle king','Fill Jungle Falls','🌴',3,n(doneN,4)],
   ['ar5','Candy king','Fill Candy Canyon','🍭',3,n(doneN,5)],
   ['ar6','Crystal clear','Fill the Crystal Caverns','💎',3,n(doneN,6)],
+  ['ar7','Reef ruler','Fill the Sunken Reef','🐚',3,n(doneN,7)],
   ['xq1','Over the edge','Finish an activity across the canyon','🌉',1,n(()=>ST.quests||0,1)],
   ['xq2','Puzzle master','Solve all four canyon puzzles','🧩',2,n(()=>ST.puzzles||0,4)],
   ['xq3','Canyon explorer','Finish all eight activities across the canyon','🧭',3,n(()=>ST.quests||0,8)],
@@ -64,6 +65,10 @@ const ACH=[
   ['ge1','Geode cracker','Jump on a rolling geode to crack it','🪨',1,n(()=>ST.geode||0,1)],
   ['ge2','Rock hound','Crack 40 geodes','💎',2,n(()=>ST.geode||0,40)],
   ['pr1','Overcharged','Overcharge a prism tower','🔮',1,n(()=>ST.prism||0,1)],
+  ['cm1','Pearl diver','Grab a pearl from a giant clam','🦪',1,n(()=>ST.pearl||0,1)],
+  ['cm2','Pearl necklace','Grab 30 pearls','📿',2,n(()=>ST.pearl||0,30)],
+  ['pf1','Puffed up','Bump a pufferfish','🐡',1,n(()=>ST.puff||0,1)],
+  ['pf2','Puffer wrangler','Bump 40 pufferfish','🐠',2,n(()=>ST.puff||0,40)],
   ['pr2','Light bender','Overcharge prism towers 25 times','🌈',2,n(()=>ST.prism||0,25)],
   ['jp1','Bunny hop','Jump 200 times','🐰',1,n(()=>ST.jumps,200)],
   ['sh1','Big spender','Buy 100 things','🛒',1,n(()=>ST.bought,100)],
@@ -98,7 +103,7 @@ function statRows(){return[
   ['Time played',fmtT(ST.time)],['Popcorn you popped',fmt(ST.popped)],['Kernels harvested',fmt(ST.harv)],['Money earned',money$(ST.earned)],
   ['Longest max-Hype streak',fmtT(ST.hypeBest)],['Times Hype hit max',fmt(ST.maxHype)],['Golden cobs grabbed',fmt(ST.gold)],['Tornadoes caught',fmt(ST.torn)],
   ['Treasures found',fmt(findsN())],['Helpers hired',fmt(own())],['Projects built',fmt(projN())],['Areas filled',`${doneN()} of ${AREAS.length}`],
-  ['Things bought',fmt(ST.bought)],['T-rex feedings',fmt(ST.fed)],['Banana bunches caught',fmt(ST.bunch)],['Floodgates opened',fmt(ST.wheel)],['Gumball avalanches',fmt(ST.gumball||0)],['Golden tickets',fmt(ST.ticket||0)],['Geodes cracked',fmt(ST.geode||0)],['Prisms overcharged',fmt(ST.prism||0)],['Snowballs kicked',fmt(ST.kicks)],['Aurora blasts',fmt(ST.aur)],['Time on rides',fmtT(ST.ride)],['Jumps',fmt(ST.jumps)],['Co-op time',fmtT(ST.coop)]]}
+  ['Things bought',fmt(ST.bought)],['T-rex feedings',fmt(ST.fed)],['Banana bunches caught',fmt(ST.bunch)],['Floodgates opened',fmt(ST.wheel)],['Gumball avalanches',fmt(ST.gumball||0)],['Golden tickets',fmt(ST.ticket||0)],['Geodes cracked',fmt(ST.geode||0)],['Prisms overcharged',fmt(ST.prism||0)],['Pearls grabbed',fmt(ST.pearl||0)],['Pufferfish bumped',fmt(ST.puff||0)],['Snowballs kicked',fmt(ST.kicks)],['Aurora blasts',fmt(ST.aur)],['Time on rides',fmtT(ST.ride)],['Jumps',fmt(ST.jumps)],['Co-op time',fmtT(ST.coop)]]}
 function drawStats(tab){const b=$('statsBody');b.textContent='';
   $('stTabS').setAttribute('aria-selected',tab==='s');$('stTabT').setAttribute('aria-selected',tab==='t');
   $('stCount').textContent=`${ST.ach.length} of ${ACH.length} trophies`;

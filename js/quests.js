@@ -23,7 +23,7 @@ function qLabel(text,bg,fg){const c=document.createElement('canvas');c.width=256
 
 // ---------- bridges (the Jungle's timber bridge is built with the jungle) ----------
 function qBridge(a,style){const s=QB[a],o={};P2W(s,BRIDGE_END,o);const ax=o.x,az=o.z,ay=hAt(o.x,o.z);P2W(s,-BRIDGE_END,o);const bx=o.x,bz=o.z,by=hAt(o.x,o.z);
-  const sag=style==='trestle'?.4:style==='arch'?-2.4:style==='candy'?-1.8:style==='crystal'?-1.2:-1.4,B={ax,az,ay,bx,bz,by,s,sag,lift:BRIDGE_LIFT,w2:style==='arch'?2.6:1.7,top:style==='arch'?.3:.13};BRIDGES.push(B);
+  const sag=style==='trestle'?.4:style==='arch'?-2.4:style==='candy'?-1.8:style==='crystal'?-1.2:(typeof BSTYLE!=='undefined'&&BSTYLE[style])?BSTYLE[style].sag:-1.4,B={ax,az,ay,bx,bz,by,s,sag,lift:BRIDGE_LIFT,w2:style==='arch'?2.6:1.7,top:style==='arch'?.3:.13};BRIDGES.push(B);
   const ang=Math.atan2(bx-ax,bz-az),px=Math.cos(ang),pz=-Math.sin(ang),L=Math.hypot(bx-ax,bz-az);
   B.rT=9/L;const at=(t,e,h)=>new T.Vector3(ax+(bx-ax)*t+px*e,bridgeH(B,t)+(h||0),az+(bz-az)*t+pz*e);
   const pitch=t=>{const a0=Math.max(0,t-.01),a1=Math.min(1,t+.01);return -Math.atan2(bridgeH(B,a1)-bridgeH(B,a0),(a1-a0)*L)};
@@ -55,6 +55,7 @@ function qBridge(a,style){const s=QB[a],o={};P2W(s,BRIDGE_END,o);const ax=o.x,az
     for(let i=0;i<=N;i++){const t=i/N,p=at(t,0,0);geo(new T.BoxGeometry(3.4,.3,L/N*.92),p.x,p.y,p.z,i%2?0x4a4668:0x3e3a5a,ang,pitch(t))}
     for(let i=0;i<N;i++){const t0=i/N,t1=(i+1)/N;[-1.4,1.4].forEach(e=>seg(at(t0,e,-.35),at(t1,e,-.35),.35,.35,0x2a2640))}
     extra.push('crystal');
+  }else if(typeof BSTYLE!=='undefined'&&BSTYLE[style]){BSTYLE[style].deck({at,seg,geo,N,L,ang,px,pz,pitch,dum});
   }else{
     // an ice bridge: clear ice blocks under a snowy deck, low ice parapets with blue lamps, icicles underneath
     for(let i=0;i<=N;i++){const t=i/N,p=at(t,0,0);geo(new T.BoxGeometry(3.4,.3,L/N*1.05),p.x,p.y+.05,p.z,i%2?0xf4f8ff:0xe8f0ff,ang,pitch(t));[-1.6,1.6].forEach(e=>{const q=at(t,e,.4);geo(new T.BoxGeometry(.4,.8,L/N*1.05),q.x,q.y,q.z,0xbfe6ff,ang,pitch(t))})}
@@ -70,6 +71,7 @@ function qBridge(a,style){const s=QB[a],o={};P2W(s,BRIDGE_END,o);const ax=o.x,az
     for(let i=0;i<=PN;i++){const t=i/PN;[-1.6,1.6].forEach((e,k)=>{const b=at(t,e,0),tp=at(t,e,1.5);const post=new T.Mesh(new T.CylinderGeometry(.13,.13,1.5,10),cane);post.position.copy(b).add(tp).multiplyScalar(.5);post.castShadow=true;scene.add(post);
       const gd=new T.Mesh(new T.SphereGeometry(.24,12,10,0,Math.PI*2,0,Math.PI*.6),new T.MeshStandardMaterial({color:candyCols[(i+k)%6],roughness:.2,emissive:col(candyCols[(i+k)%6]),emissiveIntensity:.55}));gd.position.copy(tp);scene.add(gd)})}
     for(let i=0;i<PN;i++)[-1.6,1.6].forEach(e=>{const p1=at(i/PN,e,1.3),p2=at((i+1)/PN,e,1.3);const r=new T.Mesh(new T.CylinderGeometry(.08,.08,p1.distanceTo(p2),8),cane);r.position.copy(p1).add(p2).multiplyScalar(.5);r.lookAt(p2);r.rotateX(Math.PI/2);scene.add(r)})}
+  if(typeof BSTYLE!=='undefined'&&BSTYLE[style]&&BSTYLE[style].extra)BSTYLE[style].extra({at,L,ang,px,pz,dum,B});
   if(style==='crystal'){const cols=[0xb07aff,0x5ae8ff,0xff7ad8,0x7affc8],spine=new T.Mesh(new T.BufferGeometry(),new T.MeshStandardMaterial({color:0x8a5ad8,emissive:col(0x6a3ab8),emissiveIntensity:.9,roughness:.2,flatShading:true})),SG=[];
     for(let i=0;i<=N;i++){const t=i/N,p=at(t,0,-.55);const g=new T.OctahedronGeometry(.75+Math.sin(t*Math.PI*6)*.15,0);g.scale(1.4,.7,1);dum.position.copy(p);dum.rotation.set(0,ang,0);dum.updateMatrix();g.applyMatrix4(dum.matrix);SG.push(tint(g,0xffffff))}
     spine.geometry=merge(SG);scene.add(spine);const PN=10;
@@ -315,6 +317,8 @@ if(typeof KA!=='undefined'&&KA>=0){const a=KA;
  qAdd(a,M0,8,()=>qDone(a,2)||QNEAR?'':'Turn the mirrors so the beam of light reaches the dark crystal',()=>{});
  qTicks.push((dt,t)=>{MR.forEach(m=>{const want=m.m?Math.PI/4:-Math.PI/4;m.ry+=(want-m.ry)*Math.min(1,dt*10);m.g.rotation.y=m.ry});tgtM.emissiveIntensity+=(((qDone(a,2)||lit)?1.6+Math.sin(t*3)*.3:0)-tgtM.emissiveIntensity)*Math.min(1,dt*4);beamMat.opacity=.7+Math.sin(t*9)*.15})}
 
+// later stages register their bridge and far-side activities here (they need the helpers above)
+if(typeof QSTAGE!=='undefined')QSTAGE.forEach(f=>f());
 // keep scenery out of the walkways: nothing solid to clip through on the far side except these
 function questBlock(x,z){for(const it of QBLOCK)if(Math.hypot(x-it.x,z-it.z)<it.r)return true;return false}
 const QBLOCK=[];{const add=(o,r)=>QBLOCK.push({x:o.x,z:o.z,r});

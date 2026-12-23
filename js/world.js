@@ -80,7 +80,7 @@ const SEND=L1+LB+L1;   // the far end of the horseshoe (north end of leg 2)
 // ---- the spiral: past the horseshoe the canyon keeps going north (seg A), sweeps round a huge half circle over the top of the map
 // toward the west (the arc), then runs south down the west side (seg C). d stays + toward the inside (the mesa).
 const XA=cx2(ZMAX),ZN=90,RB=180,XB=XA-RB,XC=XB-RB,S_B0=SEND+(ZN-ZMAX),S_C0=S_B0+Math.PI*RB,S_START=-22;
-const SB=[-1e9,122,L1,L1+LB,L1+LB+126,SEND,SEND+150,1e9];   // where each area starts along the canyon (the last entry ends the last area)
+const SB=[-1e9,122,L1,L1+LB,L1+LB+126,SEND];for(let i=6;i<=AREAS.length;i++)SB.push(SB[i-1]+((AREAS[i-1]&&AREAS[i-1].len)||150));SB.push(1e9);   // where each area starts along the canyon (the last entry ends the last area)
 const CEND=SB[AREAS.length];   // the canyon is only carved up to the end of the last area that exists
 const PW={s:0,d:0,e:0,p:0,sW:0,eW:1e9,sE:0,eE:1e9};
 // distance that counts for carving/nearest: past the carved ends the canyon is capped with a round end
@@ -115,7 +115,7 @@ const MX=AREAS.map(a=>a.mir?-1:1),ax=(a,off)=>APX[a]+MX[a]*off;   // legacy (str
 const FSC=LB/(Math.PI*70);   // how much bigger the Frozen bend is than it used to be (spreads its landmarks and helpers)
 const S_MID=AREAS.map((a,i)=>(Math.max(SB[i],-15)+Math.min(SB[i+1],CEND))/2);
 const inField=(a,x,z)=>{const F=AFR[a],rx=x-F.x,rz=z-F.z,u=rx*F.U.x+rz*F.U.z,v=rx*F.V.x+rz*F.V.z;return u>14&&u<35&&v>-15&&v<15};
-{const G=new T.PlaneGeometry(545,715,300,390);G.rotateX(-Math.PI/2);G.translate(20,0,-15);
+{const G=new T.PlaneGeometry(610,800,320,430);G.rotateX(-Math.PI/2);G.translate(0,0,20);
  const p=G.attributes.position,C=new Float32Array(p.count*3),c=new T.Color(),c2=new T.Color(),c3=new T.Color();
  const PAL=AREAS.map(a=>({b:a.bands.map(col),rA:col(a.rimA),rB:col(a.rimB),s:col(a.sand),f:col(a.floor),f2:a.field?col(a.field):null}));
  const c4=new T.Color(),c5=new T.Color();const dirt=col(0x8a6a3a);
@@ -319,6 +319,8 @@ if(AREAS.length>2)GATES[2]=makeGate(SB[2],[ICEM,STD(0xffffff,{roughness:.6})],si
 if(AREAS.length>3)GATES[3]=makeGate(SB[3],[STD(0x5a7a3a,{roughness:.8,flatShading:true}),STD(0x3f8a2e,{roughness:.7,flatShading:true})],signTex2('VINE WALL','Fill the Frozen Night to clear','Jungle Falls ahead','#e8ffd8','#2f7a2e','#1a3a1a'),125);
 if(AREAS.length>4){seed=96;buildDam(SB[4],[0xff9ac8,0xffe08a,0x9ae0c8,0xc8a8f0]);GATES[4]=makeGate(SB[4],[STD(0xff8ac0,{roughness:.35}),STD(0x8ad8c0,{roughness:.35}),STD(0xffd86a,{roughness:.35})],signTex2('GUMDROP WALL','Fill Jungle Falls to clear','Candy Canyon ahead','#fff0f8','#e0408a','#6a2a4a'),126)}
 if(AREAS.length>5){seed=131;buildDam(SB[5],[0x5a5470,0x8a5ad8,0x5ae8ff,0x46425a]);GATES[5]=makeGate(SB[5],[STD(0x8a5ad8,{roughness:.2,emissive:col(0x4a2a98),emissiveIntensity:.7,flatShading:true}),STD(0x5ae8ff,{roughness:.2,emissive:col(0x2a8aa8),emissiveIntensity:.7,flatShading:true}),STD(0x4a465e,{roughness:.9,flatShading:true})],signTex2('CRYSTAL WALL','Fill Candy Canyon to clear','Crystal Caverns ahead','#f0ecff','#6a3ad8','#2a1a4a'),151)}
+// later stages describe their own gate: A.gate={t:'TITLE',dam:[4 colours],m:[3 colours],bg,fg,ink}
+AREAS.forEach((A,i)=>{if(i<6||!A.gate||A.moon)return;const g=A.gate;seed=150+i;buildDam(SB[i],g.dam);GATES[i]=makeGate(SB[i],g.m.map((c,j)=>STD(c,{roughness:j===2?.9:.35,flatShading:true,emissive:col(g.glow&&j<2?c:0),emissiveIntensity:g.glow&&j<2?.5:0})),signTex2(g.t,'Fill '+AREAS[i-1].name.replace(/^The /,'the ')+' to clear',A.name+' ahead',g.bg,g.fg,g.ink),150+i)});
 const slide=GATES[1];const resetSlide=()=>GATES.forEach(G=>G&&resetGate(G));
 // clouds & motes
 const cloudMat=STD(0xffffff,{roughness:1,emissive:col(0xff9a70),emissiveIntensity:.35});
@@ -332,7 +334,8 @@ const MOODS=[{top:0x3d74c9,mid:0xffb070,bot:0xff8a55,fog:0xf2a083,fogD:.0022,hS:
              {top:0x081238,mid:0x23377a,bot:0x2c3f86,fog:0x2a3d72,fogD:.0026,hS:0x9ab8ff,hG:0x3a4a80,hI:1.15,sun:0xc4d4ff,sunI:1.7,glow:.25,cl:.06,clC:0x6a7ad8},
              {top:0x2f8ac8,mid:0xd8f0a0,bot:0xa8e08a,fog:0xb8dca0,fogD:.0034,hS:0xd0ffd0,hG:0x3a6a2a,hI:.85,sun:0xfff0b0,sunI:2.8,glow:.8,cl:.3,clC:0xfff8e0},
              {top:0x6a9cf0,mid:0xffb4dc,bot:0xff9ac8,fog:0xf2a8cc,fogD:.0024,hS:0xffd8ec,hG:0x8a5a78,hI:.72,sun:0xfff0f6,sunI:2.25,glow:.8,cl:.45,clC:0xffa8d4},
-             {top:0x120a30,mid:0x4a2a7a,bot:0x2a6a8a,fog:0x3a2a62,fogD:.0026,hS:0xc0a8ff,hG:0x1a4a5a,hI:1.05,sun:0xd8c8ff,sunI:1.6,glow:.35,cl:.12,clC:0x8a6ad8}];   // 4: crystal, violet twilight   // 3: candy, pastel pink afternoon   // 2: jungle, humid green morning
+             {top:0x120a30,mid:0x4a2a7a,bot:0x2a6a8a,fog:0x3a2a62,fogD:.0026,hS:0xc0a8ff,hG:0x1a4a5a,hI:1.05,sun:0xd8c8ff,sunI:1.6,glow:.35,cl:.12,clC:0x8a6ad8,stars:.85},
+             {top:0x08386a,mid:0x1a88a8,bot:0x3ab8c0,fog:0x2a90a8,fogD:.0028,hS:0x8ad8f0,hG:0x1a4a5a,hI:.8,sun:0xc8fff0,sunI:2.1,glow:.5,cl:.3,clC:0x9ae8f0}];   // 5: reef, sunlit shallows   // 4: crystal, violet twilight   // 3: candy, pastel pink afternoon   // 2: jungle, humid green morning
 const MC=MOODS.map(m=>{const o={};for(const k in m)o[k]=typeof m[k]==='number'&&m[k]>255?col(m[k]):m[k];return o});
 // stars
 const NIGHT_OBJS=[];
@@ -355,14 +358,18 @@ let moodJ=-1;const MJ={};
 // k: how night-like (Frozen Night), j: how jungle-like. The day mood is blended toward the jungle mood first, then toward night.
 let moodC=-1,moodR=-1;
 // c: how candy-like (Candy Canyon), blended in after the jungle
-function setMood(k,j=0,c=0,r=0){if(Math.abs(k-moodK)<.002&&Math.abs(j-moodJ)<.002&&Math.abs(c-moodC)<.002&&Math.abs(r-moodR)<.002)return;moodK=k;moodJ=j;moodC=c;moodR=r;for(const q in MC[0]){const a0=MC[0][q],a2=MC[2][q],a3=MC[3][q],a4=MC[4][q];MJ[q]=typeof a0==='number'?a0+(a2-a0)*j+(a3-a0)*c+(a4-a0)*r:a0.clone().lerp(a2,j).lerp(a3,c).lerp(a4,r)}
-  if(typeof crystalMood==='function')crystalMood(r);
-  if(typeof candyMood==='function')candyMood(c);
-  if(typeof jungleMood==="function")jungleMood(j);const A=MJ,B=MC[1],L=(a,b)=>_mc.copy(a).lerp(b,k);
+// k: how night-like (Frozen Night). W[m]: how much of themed mood m (2 jungle, 3 candy, 4 crystal, 5 reef, 6 sky, 7 alien, 8 moon) is blended in
+const MOODHOOK=[],STAGETICK=[];   // MOODHOOK[m](w): stage scripts react to their own mood weight (motes, bubbles, ...)
+let moodW=[];
+function setMood(k,W){let ch=Math.abs(k-moodK)>=.002;for(let m=2;m<MC.length;m++)if(Math.abs((W[m]||0)-(moodW[m]||0))>=.002)ch=true;if(!ch)return;moodK=k;moodW=W.slice();
+  for(const q in MC[0]){const a0=MC[0][q];if(typeof a0==='number'){let v=a0;for(let m=2;m<MC.length;m++)if(W[m])v+=(MC[m][q]-a0)*W[m];MJ[q]=v}else{const c=a0.clone();for(let m=2;m<MC.length;m++)if(W[m])c.lerp(MC[m][q],W[m]);MJ[q]=c}}
+  for(let m=2;m<MC.length;m++)if(MOODHOOK[m])MOODHOOK[m](W[m]||0);
+  if(typeof jungleMood==="function")jungleMood(W[2]||0);if(typeof candyMood==='function')candyMood(W[3]||0);if(typeof crystalMood==='function')crystalMood(W[4]||0);
+  const A=MJ,B=MC[1],L=(a,b)=>_mc.copy(a).lerp(b,k);let stars=0;for(let m=2;m<MC.length;m++)stars=Math.max(stars,(W[m]||0)*(MOODS[m].stars||0));
   skyMat.uniforms.top.value.copy(L(A.top,B.top));skyMat.uniforms.mid.value.copy(L(A.mid,B.mid));skyMat.uniforms.bot.value.copy(L(A.bot,B.bot));skyMat.uniforms.glowK.value=A.glow+(B.glow-A.glow)*k;
   scene.fog.color.copy(L(A.fog,B.fog));scene.fog.density=A.fogD+(B.fogD-A.fogD)*k;hemi.color.copy(L(A.hS,B.hS));hemi.groundColor.copy(L(A.hG,B.hG));hemi.intensity=A.hI+(B.hI-A.hI)*k;
   sunL.color.copy(L(A.sun,B.sun));sunL.intensity=A.sunI+(B.sunI-A.sunI)*k;cloudMat.emissive.copy(L(A.clC,B.clC));cloudMat.emissiveIntensity=A.cl+(B.cl-A.cl)*k;
-  starMat.opacity=Math.max(0,k*1.4-.3,r*.85);snowMat.opacity=k*.9;auroraU.amt.value=k;NIGHT_OBJS.forEach(o=>o.visible=k>.03||(o.material===starMat&&r>.03));if(typeof motes!=='undefined')motes.material.opacity=1-k*.8}
+  starMat.opacity=Math.max(0,k*1.4-.3,stars);snowMat.opacity=k*.9;auroraU.amt.value=k;NIGHT_OBJS.forEach(o=>o.visible=k>.03||(o.material===starMat&&stars>.03));if(typeof motes!=='undefined')motes.material.opacity=1-k*.8}
 function snowTick(dt,px,py,pz){if(snowMat.opacity<.01)return;for(let i=0;i<SNN;i++){let y=snP[i*3+1]-snV[i]*dt*2.2;if(y<-4)y+=34;snP[i*3+1]=y;snP[i*3]+=Math.sin(timeU.value*.7+i)*dt*.3}snGeo.attributes.position.needsUpdate=true;snow.position.set(px,py-6,pz)}
 
 // ================= FROZEN NIGHT LANDMARKS =================

@@ -235,12 +235,35 @@ function barCrystal(t,sec,i,nextCh,rep){const quiet=sec==='Q';const ch=quiet?'Em
   if(popLvl>.02){const up=tones.map(m=>m+24),run=[2,1,0,1,2,1,0,2];for(let s=0;s<8;s++)musicBox(up[run[s]],at(s),.018,popG);if(Math.random()<.5)drip(at(3),.02)}
   if(torLvl>.02){for(let s=0;s<8;s+=2)tom(at(s),.1,tornG)}}
 
+// ---------- Sunken Reef: lazy island-dub on the sea floor. Steel-drum melody, off-beat organ skank, round bass, bubbles ----------
+function steel(m,t,vol,out){const f=mtof(m);[[1,1,.9],[2,.35,.5],[3.01,.12,.25],[4.2,.05,.12]].forEach(([r,a,d])=>{const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=f*r;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol*a,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(out||bus);const r2=ac.createGain();r2.gain.value=.3;g.connect(r2).connect(revIn);o.start(t);o.stop(t+d+.05)})}
+const CH6={D:[62,66,69],G:[62,67,71],A:[61,64,69],Bm:[62,66,71],Em:[64,67,71],A7:[61,64,67]};
+const BASS6={D:38,G:43,A:45,Bm:47,Em:40,A7:45};
+const MA6=[[[0,74,2],[2,76,1],[3,78,1],[4,81,2],[6,78,2]],[[0,79,2],[2,78,1],[3,76,1],[4,74,4]],[[0,73,2],[2,76,2],[4,81,1],[5,79,1],[6,76,2]],[[0,74,6]],[[0,81,2],[2,83,1],[3,81,1],[4,78,2],[6,76,2]],[[0,79,1],[1,78,1],[2,76,2],[4,74,4]],[[0,76,2],[2,78,2],[4,79,1],[5,78,1],[6,76,2]],[[0,74,6]]];
+const MB6=[[[0,71,2],[2,74,2],[4,78,2],[6,76,2]],[[0,74,2],[2,79,2],[4,78,4]],[[0,76,2],[2,73,2],[4,76,2],[6,81,2]],[[0,79,4],[4,78,4]],[[0,71,1],[1,74,1],[2,78,2],[4,83,2],[6,81,2]],[[0,79,2],[2,76,2],[4,74,4]],[[0,76,2],[2,79,2],[4,81,2],[6,79,2]],[[0,78,4],[4,76,4]]];
+const PROG6={I:['D','G','D','A'],A:['D','G','A','D','D','G','A7','D'],B:['Bm','G','D','A','Bm','Em','A','A7'],O:['D','G','A','D']};
+function barReef(t,sec,i,nextCh,rep){const quiet=sec==='Q';const ch=quiet?'D':PROG6[sec][i],tones=CH6[ch],bs=BASS6[ch];const soft=sec==='O'?.6:1;
+  const at=s=>t+s*E+(s%2?SWING*E:0)+(Math.random()-.5)*.008;
+  if(!quiet){
+    // round, dubby bass: root on 1, a pickup into the fifth
+    pizz(bs,at(0),.15*soft);pizz(bs,at(3),.07*soft);pizz(bs+7,at(4),.11*soft);pizz(bs+12,at(7),.06*soft);
+    // off-beat skank chords (soft organ via pad blips)
+    [1,3,5,7].forEach(s=>tones.forEach((m,k)=>musicBox(m,at(s)+k*.005,.012*soft,mar)));
+    // rim clicks and bubbles
+    if(sec!=='I'||i>1){snap(at(4),.04*soft);for(let s=0;s<8;s+=2)brush(at(s),.01);if(Math.random()<.8)bubble(at(Math.floor(Math.random()*8)),.035);if(sec==='B'){bongo(at(3),true,.035);bongo(at(6),false,.03)}}
+    if(sec==='B'||(sec==='A'&&rep))pad(tones.map(m=>m-12),t,8*E,sec==='B'?.013:.008);
+    const mel=sec==='A'?MA6[i]:sec==='B'?MB6[i]:null;if(mel)mel.forEach(([s,m,l])=>{const tt=at(s);steel(m,tt,sec==='B'?.05:.058,lead);if(l>=2)steel(m,tt+E,.022,lead);if(rep)steel(m+12,tt+.01,.014,harm)})}
+  else if(Math.random()<.5)bubble(at(Math.floor(Math.random()*8)),.025);
+  if(popLvl>.02){const up=tones.map(m=>m+12),run=[0,1,2,1,2,0,1,2];for(let s=0;s<8;s++)steel(up[run[s]],at(s),.02,popG);if(Math.random()<.6)bubble(at(5),.03)}
+  if(torLvl>.02){for(let s=0;s<8;s+=2)tom(at(s),.1,tornG)}}
+
 const THEMES=[{bpm:92,swing:.2,root:55,scale:[0,2,4,5,7,9,11],form:FORM0,prog:PROG0,quiet:'G',bar:barGulch},
   {bpm:84,swing:.08,root:62,scale:[0,2,3,5,7,9,10],form:FORM1,prog:PROG1,quiet:'Dm',bar:barBad},
   {bpm:132,swing:0,root:65,scale:[0,2,4,5,7,9,11],form:FORM2,prog:PROG2,quiet:'F',bar:barFrozen,steps:6},
   {bpm:104,swing:.14,root:60,scale:[0,2,4,5,7,9,11],form:FORM3,prog:PROG3,quiet:'C',bar:barJungle},
   {bpm:112,swing:.12,root:65,scale:[0,2,4,5,7,9,11],form:FORM0,prog:PROG4,quiet:'F',bar:barCandy},
-  {bpm:76,swing:0,root:64,scale:[0,2,3,5,7,9,10],form:FORM0,prog:PROG5,quiet:'Em',bar:barCrystal}];
+  {bpm:76,swing:0,root:64,scale:[0,2,3,5,7,9,10],form:FORM0,prog:PROG5,quiet:'Em',bar:barCrystal},
+  {bpm:96,swing:.16,root:62,scale:[0,2,4,5,7,9,11],form:FORM0,prog:PROG6,quiet:'D',bar:barReef}];
 let themeI=0;const TH=()=>THEMES[themeI];
 function useTheme(i){themeI=i;E=60/THEMES[i].bpm/2;SWING=THEMES[i].swing;if(echoDl)echoDl.delayTime.setValueAtTime(E*3+SWING*E,ac.currentTime)}
 // ---------- scheduler ----------
