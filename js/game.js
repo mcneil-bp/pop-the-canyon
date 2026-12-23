@@ -91,7 +91,7 @@ function legal(x,z){const p=W2P(x,z),s=p.s,d=p.d;if(s<0)return false;const a=are
   if(d<(hovering()?-RIM-14:RIM-.1)||d>BR+4)return false;if(s>SB[S.unlocked+1]-5)return false;
   for(const s of STANDS)if(Math.hypot(x-s.pos.x,z-s.pos.z)<2.6)return false;
   // the fences between areas: only the gate by the rim lets you through
-  if(z>BZ&&Math.abs(Math.abs(x-cx(z))-Math.abs(cx2(z)-x))<3.2)return false;// the fence down the middle of the mesa
+  if(PW.eW>RIM&&PW.eE>RIM&&Math.abs(PW.eW-PW.eE)<3.2)return false;// the fence between the two halves of the mesa (down the middle, and round the spiral)
   for(let i=1;i<=Math.min(S.unlocked,AREAS.length-1);i++)if(d>RIM+GATE_W-.3&&Math.abs(s-SB[i])<3){P2W(SB[i],d,LG1);P2W(SB[i]+1,d,LG2);const k=Math.hypot(LG2.x-LG1.x,LG2.z-LG1.z)||1;if(Math.abs(s-SB[i])*k<1.6)return false}return true}
 const LG1={},LG2={};
 const nearStand=()=>{const s=STANDS[curA].pos;return Math.hypot(P.pos.x-s.x,P.pos.z-s.z)<5.2};
@@ -375,7 +375,7 @@ function frame(){
   // rockslide clearing
   gateTick(dt);
   if(RINK&&MOOD.k>0)RINK.children.forEach(c=>{if(c.userData.skate!==undefined){const an=c.userData.skate+t*.5;c.position.set(Math.cos(an)*3,Math.abs(Math.sin(t*4+an))*.05,Math.sin(an)*3);c.rotation.y=-an}});
-  {const AA=AREAS[Math.min(AREAS.length-1,areaAt(P.pos.x,P.pos.z))],want=AA.night?1:0,wj=AA.jungle?1:0;MOOD.k+=(want-MOOD.k)*Math.min(1,dt*.7);if(Math.abs(want-MOOD.k)<.003)MOOD.k=want;MOOD.j=(MOOD.j||0)+(wj-(MOOD.j||0))*Math.min(1,dt*.7);if(Math.abs(wj-MOOD.j)<.003)MOOD.j=wj;{const wc=AA.candy?1:0;MOOD.c=(MOOD.c||0)+(wc-(MOOD.c||0))*Math.min(1,dt*.7);if(Math.abs(wc-MOOD.c)<.003)MOOD.c=wc}setMood(MOOD.k,MOOD.j,MOOD.c);if(typeof candyTick==='function')candyTick(dt,P.pos.x,P.pos.y,P.pos.z);snowTick(dt,P.pos.x,P.pos.y,P.pos.z);jungleTick(dt,P.pos.x,P.pos.y,P.pos.z)}
+  {const AA=AREAS[Math.min(AREAS.length-1,areaAt(P.pos.x,P.pos.z))],want=AA.night?1:0,wj=AA.jungle?1:0;MOOD.k+=(want-MOOD.k)*Math.min(1,dt*.7);if(Math.abs(want-MOOD.k)<.003)MOOD.k=want;MOOD.j=(MOOD.j||0)+(wj-(MOOD.j||0))*Math.min(1,dt*.7);if(Math.abs(wj-MOOD.j)<.003)MOOD.j=wj;{const wc=AA.candy?1:0;MOOD.c=(MOOD.c||0)+(wc-(MOOD.c||0))*Math.min(1,dt*.7);if(Math.abs(wc-MOOD.c)<.003)MOOD.c=wc}{const wr=AA.crystal?1:0;MOOD.r=(MOOD.r||0)+(wr-(MOOD.r||0))*Math.min(1,dt*.7);if(Math.abs(wr-MOOD.r)<.003)MOOD.r=wr}setMood(MOOD.k,MOOD.j,MOOD.c,MOOD.r);if(typeof crystalTick==='function')crystalTick(dt,P.pos.x,P.pos.y,P.pos.z);if(typeof candyTick==='function')candyTick(dt,P.pos.x,P.pos.y,P.pos.z);snowTick(dt,P.pos.x,P.pos.y,P.pos.z);jungleTick(dt,P.pos.x,P.pos.y,P.pos.z)}
   // canyon levels
   AREAS.forEach((A,a)=>{const tgt=ended&&a===curA&&endT>=0?Math.min(31.4,LEVEL[a]+dt*.5):(S.areas[a].done?Math.max(levelOf(pv(a)),30.2):levelOf(pv(a)));LEVEL[a]+=(tgt-LEVEL[a])*Math.min(1,dt*3);FILLS[a].position.y=LEVEL[a];FILLS[a].visible=LEVEL[a]>-.9});
   if(restArea!==curA||Math.abs(LEVEL[curA]-restLevel)>.12)relayout(curA);farTick(curA);
@@ -420,6 +420,7 @@ function animHelpers(dt,live){
     if(id==='trex'){trexTick(o,u,k,a,st,h,dt,t,here);return}
     if(AREAS[a].jungle){jungleHelperTick(o,u,id,k,a,st,h,dt,t,here);return}
     if(AREAS[a].candy){candyHelperTick(o,u,id,k,a,st,h,dt,t,here);return}
+    if(AREAS[a].crystal){crystalHelperTick(o,u,id,k,a,st,h,dt,t,here);return}
     if(id==='cart'||id==='trike'){u.t+=dt*Math.min(5,1+st.own[A_i(a,id)]/Math.max(1,h[id].length)*.3);if(id==='trike'&&u.head)u.head.rotation.x=Math.sin(t*6+k)*.2;if(id==='trike')o.position.y=hAt(o.position.x,o.position.z)+Math.max(0,Math.sin(t*6+k))*.12;
       if(u.t>1&&here){u.t=0;spawnPop(tmp.copy(o.position).add(new T.Vector3(-.9,2,0)),new T.Vector3(-3-Math.random()*3,3+Math.random()*2,(Math.random()-.5)*2),.8);if(near)popSnd(.35)}}
     if(id==='robot'||id==='raptor'){u.ph+=dt*(id==='raptor'?.45:.25);const s=(Math.sin(u.ph)+1)/2,z=Z-10+k*3.2,x0=px+16,x1=cx(z)+RIM+.8,x=x0+(x1-x0)*s;o.position.set(x,hAt(x,z)+Math.abs(Math.sin(u.ph*(id==='raptor'?20:14)))*(id==='raptor'?.25:.08),z);
@@ -587,7 +588,7 @@ function yetiTick(o,u,k,a,st,h,dt,t,here,sm){
 
 // ---------- boot ----------
 function bootState(x){S=norm(x);curA=Math.min(AREAS.length-1,S.pos?areaAt(S.pos.x,S.pos.z):0);if(curA>S.unlocked)curA=0;
-  if(S.pos&&legal(S.pos.x,S.pos.z)){P.pos.set(S.pos.x,hAt(S.pos.x,S.pos.z),S.pos.z);P.yaw=S.pos.yaw}else{P.pos.set(ax(curA,2.5),hAt(ax(curA,2.5),AZ[curA]),AZ[curA]);P.yaw=MX[curA]*Math.PI/2}
+  if(S.pos&&legal(S.pos.x,S.pos.z)){P.pos.set(S.pos.x,hAt(S.pos.x,S.pos.z),S.pos.z);P.yaw=S.pos.yaw}else{const x=FX(curA,2.5,0),z=FZ(curA,2.5,0);P.pos.set(x,hAt(x,z),z);P.yaw=frameYaw(curA)}
   curA=Math.min(AREAS.length-1,areaAt(P.pos.x,P.pos.z));applyWorld();onArea(curA);hud();startScreen()}
 function veteran(old){if(!old||typeof old!=='object')return 0;const fill=+old.fill||0;return old.done?30:Math.min(25,5+Math.floor(Math.log10(fill+1)*2))}
 setupRender();buildGrass();applyQ();

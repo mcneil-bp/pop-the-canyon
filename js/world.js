@@ -77,25 +77,45 @@ const RIM=28,DEPTH=30,ZMIN=-188,ZMAX=60;
 const BZ=-188,BR=95,BX=cx(BZ)+BR,L1=ZMAX-BZ,LB=Math.PI*BR;
 const cx2=z=>BX+BR+8*Math.sin((z-BZ)*.03);
 const SEND=L1+LB+L1;   // the far end of the horseshoe (north end of leg 2)
-const SB=[-1e9,122,L1,L1+LB,L1+LB+126,1e9,1e9];   // where each area starts along the canyon
-const PW={s:0,d:0};
-function W2P(x,z){if(z>=BZ){const d1=x-cx(z),d2=cx2(z)-x;if(Math.abs(d1)<=Math.abs(d2)){PW.s=ZMAX-z;PW.d=d1}else{PW.s=L1+LB+(z-BZ);PW.d=d2}return PW}
-  const vx=x-BX,vz=z-BZ;PW.s=L1+BR*(Math.atan2(vz,vx)+Math.PI);PW.d=BR-Math.hypot(vx,vz);return PW}
+// ---- the spiral: past the horseshoe the canyon keeps going north (seg A), sweeps round a huge half circle over the top of the map
+// toward the west (the arc), then runs south down the west side (seg C). d stays + toward the inside (the mesa).
+const XA=cx2(ZMAX),ZN=90,RB=180,XB=XA-RB,XC=XB-RB,S_B0=SEND+(ZN-ZMAX),S_C0=S_B0+Math.PI*RB,S_START=-22;
+const SB=[-1e9,122,L1,L1+LB,L1+LB+126,SEND,SEND+150,1e9];   // where each area starts along the canyon (the last entry ends the last area)
+const CEND=SB[AREAS.length];   // the canyon is only carved up to the end of the last area that exists
+const PW={s:0,d:0,e:0,p:0,sW:0,eW:1e9,sE:0,eE:1e9};
+// distance that counts for carving/nearest: past the carved ends the canyon is capped with a round end
+const effD=(s,d)=>s<S_START?Math.hypot(S_START-s,d):s>CEND?Math.hypot(s-CEND,d):Math.abs(d);
+function W2P(x,z){let bs=0,bd=0,be=1e9,bp=0;PW.eW=PW.eE=1e9;
+  const cand=(s,d,p)=>{const e=effD(s,d);if(p<2){if(e<PW.eW){PW.eW=e;PW.sW=s}}else if(e<PW.eE){PW.eE=e;PW.sE=s}if(e<be){be=e;bs=s;bd=d;bp=p}};
+  if(z>=BZ){cand(ZMAX-z,x-cx(z),0);if(z<=ZMAX)cand(L1+LB+(z-BZ),cx2(z)-x,2)}
+  else{const vx=x-BX,vz=z-BZ;cand(L1+BR*(Math.atan2(vz,vx)+Math.PI),BR-Math.hypot(vx,vz),1)}
+  if(z>=ZMAX&&z<=ZN)cand(SEND+(z-ZMAX),XA-x,3);
+  if(z>=ZN){const vx=x-XB,vz=z-ZN;cand(S_B0+RB*Math.atan2(vz,vx),RB-Math.hypot(vx,vz),4)}
+  else cand(S_C0+(ZN-z),x-XC,5);
+  PW.s=bs;PW.d=bd;PW.e=be;PW.p=bp;return PW}
 function P2W(s,d,out){out=out||{x:0,z:0,nx:0,nz:0};if(s<=L1){out.z=ZMAX-s;out.x=cx(out.z)+d;out.nx=1;out.nz=0}
   else if(s<=L1+LB){const th=(s-L1)/BR-Math.PI,r=BR-d;out.x=BX+r*Math.cos(th);out.z=BZ+r*Math.sin(th);out.nx=-Math.cos(th);out.nz=-Math.sin(th)}
-  else{out.z=BZ+(s-L1-LB);out.x=cx2(out.z)-d;out.nx=-1;out.nz=0}return out}   // nx,nz: unit vector pointing toward the mesa
+  else if(s<=SEND){out.z=BZ+(s-L1-LB);out.x=cx2(out.z)-d;out.nx=-1;out.nz=0}
+  else if(s<=S_B0){out.z=ZMAX+(s-SEND);out.x=XA-d;out.nx=-1;out.nz=0}
+  else if(s<=S_C0){const ph=(s-S_B0)/RB,r=RB-d;out.x=XB+r*Math.cos(ph);out.z=ZN+r*Math.sin(ph);out.nx=-Math.cos(ph);out.nz=-Math.sin(ph)}
+  else{out.z=ZN-(s-S_C0);out.x=XC+d;out.nx=1;out.nz=0}return out}   // nx,nz: unit vector pointing toward the mesa
 const areaAtS=s=>{let a=0;while(a<AREAS.length&&s>=SB[a+1])a++;return a};
 const areaAt=(x,z)=>areaAtS(W2P(x,z).s);
-const cDist=(x,z)=>Math.abs(W2P(x,z).d);
+const cDist=(x,z)=>W2P(x,z).e;
 function hAt(x,z){const d=cDist(x,z);if(d<7)return -.7+n2(x,z)*.12;const t=Math.min(1,(d-7)/(RIM-7))*4;const step=Math.floor(t)+sstep(.55,1,t%1);
   if(d>=RIM)return DEPTH+n2(x,z)*.5+Math.max(0,(d-RIM-4))*.04;return step/4*DEPTH+n2(x*1.7,z*1.7)*.7*(1-t/4)+Math.sin(z*.6+x*.2)*.35+Math.sin(z*1.7-x*.9)*.18}
-const AZ=AREAS.map(a=>a.Z),APX=AREAS.map((a,i)=>a.PX!==undefined?a.PX:a.mir?cx2(a.Z)-RIM-1.2:cx(a.Z)+RIM+1.2);
+// each area's home patch (spawn, stand, field) is laid out in a local frame: U points from the rim into the mesa, V runs along it
+const AFR=AREAS.map((A,i)=>{if(A.sp){const o=P2W(SB[i]+A.standS,RIM+1.2,{});return{x:o.x,z:o.z,U:{x:o.nx,z:o.nz},V:{x:-o.nz,z:o.nx},mir:false}}
+  const mir=!!A.mir,x=A.PX!==undefined?A.PX:mir?cx2(A.Z)-RIM-1.2:cx(A.Z)+RIM+1.2;return{x,z:A.Z,U:{x:mir?-1:1,z:0},V:{x:0,z:1},mir}});
+const AZ=AFR.map(f=>f.z),APX=AFR.map(f=>f.x);
+const FX=(a,u,v)=>AFR[a].x+AFR[a].U.x*u+AFR[a].V.x*v,FZ=(a,u,v)=>AFR[a].z+AFR[a].U.z*u+AFR[a].V.z*v;
+const frameYaw=a=>Math.atan2(AFR[a].U.x,AFR[a].U.z);
 // areas on the far side of the horseshoe (leg 2) have the mesa to the WEST, so their field, stand and spawn are mirrored
-const MX=AREAS.map(a=>a.mir?-1:1),ax=(a,off)=>APX[a]+MX[a]*off;
+const MX=AREAS.map(a=>a.mir?-1:1),ax=(a,off)=>APX[a]+MX[a]*off;   // legacy (straight-leg areas only)
 const FSC=LB/(Math.PI*70);   // how much bigger the Frozen bend is than it used to be (spreads its landmarks and helpers)
-const S_MID=AREAS.map((a,i)=>(Math.max(SB[i],-15)+Math.min(SB[i+1],SEND))/2);
-const inField=(a,x,z)=>{const u=(x-APX[a])*MX[a];return u>14&&u<35&&z>AZ[a]-15&&z<AZ[a]+15};
-{const G=new T.PlaneGeometry(400,455,250,285);G.rotateX(-Math.PI/2);G.translate(82,0,-145);
+const S_MID=AREAS.map((a,i)=>(Math.max(SB[i],-15)+Math.min(SB[i+1],CEND))/2);
+const inField=(a,x,z)=>{const F=AFR[a],rx=x-F.x,rz=z-F.z,u=rx*F.U.x+rz*F.U.z,v=rx*F.V.x+rz*F.V.z;return u>14&&u<35&&v>-15&&v<15};
+{const G=new T.PlaneGeometry(545,715,300,390);G.rotateX(-Math.PI/2);G.translate(20,0,-15);
  const p=G.attributes.position,C=new Float32Array(p.count*3),c=new T.Color(),c2=new T.Color(),c3=new T.Color();
  const PAL=AREAS.map(a=>({b:a.bands.map(col),rA:col(a.rimA),rB:col(a.rimB),s:col(a.sand),f:col(a.floor),f2:a.field?col(a.field):null}));
  const c4=new T.Color(),c5=new T.Color();const dirt=col(0x8a6a3a);
@@ -110,9 +130,8 @@ const inField=(a,x,z)=>{const u=(x-APX[a])*MX[a];return u>14&&u<35&&z>AZ[a]-15&&
    if(AREAS.length>2){if(d<RIM)wF=a===2?1:0;else wF=sstep(-172,-198,z)}
    if(a>=3&&d<RIM){wB=1}
    // Jungle Falls: everything nearer the far leg of the horseshoe than the near leg, within the Jungle's stretch of canyon
-   // areas on leg 2 past the bend (Jungle Falls, Candy Canyon): everything nearer the far leg than the near leg, within that area's stretch
-   const wL=[];if(z>BZ-30){const d1=x-cx(z),d2=cx2(z)-x,leg2=sstep(-6,6,Math.abs(d1)-Math.abs(d2)),s2=L1+LB+(z-BZ);
-     for(let J=3;J<AREAS.length;J++)wL[J]=leg2*sstep(SB[J]-6,SB[J]+22,s2)*(1-sstep(SB[J+1]-8,SB[J+1]+8,s2))}
+   // areas past the bend (leg 2 and the spiral): weight by which side of the mesa is nearer, then by that area's stretch of canyon
+   const wL=[];W2P(x,z);{const wE=sstep(-6,6,PW.eW-PW.eE),s2=PW.sE;for(let J=3;J<AREAS.length;J++)wL[J]=wE*sstep(SB[J]-6,SB[J]+22,s2)*(J===AREAS.length-1?1:1-sstep(SB[J+1]-8,SB[J+1]+8,s2))}
    return{wB,wF,wL}};
  for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),y=hAt(x,z);p.setY(i,y)}
  G.computeVertexNormals();const nm=G.attributes.normal;
@@ -123,7 +142,7 @@ const inField=(a,x,z)=>{const u=(x-APX[a])*MX[a];return u>14&&u<35&&z>AZ[a]-15&&
  G.setAttribute('color',new T.BufferAttribute(C,3));
  const terr=new T.Mesh(G,STD(0xffffff,{vertexColors:true,roughness:.92}));terr.receiveShadow=true;terr.castShadow=true;scene.add(terr)}
 const riverMat=STD(0x2f8fd0,{roughness:.06,metalness:.25,emissive:col(0x0a3050),emissiveIntensity:.4});
-{const sEnd=L1+LB+L1+15,n=Math.ceil((sEnd+15)/2),pos=[],idx=[],o={};for(let i=0;i<=n;i++){const s=-15+i*2;[-6.5,6.5].forEach(d=>{P2W(s,d,o);pos.push(o.x,-.25,o.z)})}
+{const sEnd=CEND+6,n=Math.ceil((sEnd+15)/2),pos=[],idx=[],o={};for(let i=0;i<=n;i++){const s=-15+i*2;[-6.5,6.5].forEach(d=>{P2W(s,d,o);pos.push(o.x,-.25,o.z)})}
  for(let i=0;i<n;i++){const a=i*2;idx.push(a,a+2,a+1,a+1,a+2,a+3)}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();
  const rv=new T.Mesh(g,riverMat);scene.add(rv)}
 
@@ -140,7 +159,7 @@ const pv=a=>pvOf(S.areas[a].fill,a);
 const levelOf=p=>-1+31.4*p;
 const LEVEL=AREAS.map(()=>levelOf(0));
 const levelAt=(x,z)=>LEVEL[Math.min(AREAS.length-1,areaAt(x,z))];
-const FILLS=AREAS.map((A,a)=>{const s0=Math.max(SB[a],-12),s1=Math.min(SB[a+1],L1+LB+L1+15),ns=Math.max(2,Math.round((s1-s0)*.7)),nd=72,pos=[],cols=[],idx=[],c=new T.Color(),ca=col(0xfff1d2),cb=col(0xffe39a),cw=col(0xffffff),o={};
+const FILLS=AREAS.map((A,a)=>{const s0=Math.max(SB[a],-12),s1=Math.min(SB[a+1],CEND+2),ns=Math.max(2,Math.round((s1-s0)*.7)),nd=72,pos=[],cols=[],idx=[],c=new T.Color(),ca=col(0xfff1d2),cb=col(0xffe39a),cw=col(0xffffff),o={};
   const tA=A.popTint?col(A.popTint):null;
   for(let j=0;j<=ns;j++)for(let i=0;i<=nd;i++){const s=s0+(s1-s0)*j/ns,dd=-45+90*i/nd;P2W(s,dd,o);const X=o.x,z=o.z;const bump=Math.pow(Math.abs(Math.sin(X*.62+z*.41)),.6)*.9+Math.pow(Math.abs(Math.sin(X*1.1-z*.77)),.6)*.6+Math.abs(Math.sin(X*2.3+z*2.1))*.3;
     pos.push(X,bump-Math.pow(Math.max(0,Math.abs(dd)-28),1.3)*.9,z);const k=Math.sin(X*1.7+z*1.3)*.5+.5;c.copy(ca).lerp(cw,k*.6).lerp(cb,Math.max(0,Math.sin(X*.37-z*.53))*.45);if(tA)c.lerp(tA,.18);cols.push(c.r,c.g,c.b)}
@@ -153,14 +172,14 @@ const RN1=1700,RN2=1500;const rest1=new T.InstancedMesh(PG,popMat,RN1),rest2=new
 const restSeed=Array.from({length:RN1+RN2},()=>[Math.random(),Math.random()*2-1,Math.random(),Math.random(),Math.random(),Math.random()]);
 let restLevel=-99,restArea=-1;
 const RO={};
-function relayout(a){const lv=Math.min(LEVEL[a],30.5);const dm=new T.Object3D();const s0=Math.max(SB[a],-12),s1=Math.min(SB[a+1],L1+LB+L1+15),sm=S_MID[a];
+function relayout(a){const lv=Math.min(LEVEL[a],30.5);const dm=new T.Object3D();const s0=Math.max(SB[a],-12),s1=Math.min(SB[a+1],CEND+2),sm=S_MID[a];
   const put=(im,n,off,near)=>{for(let i=0;i<n;i++){const r=restSeed[i+off];const s=near?Math.max(s0+1,Math.min(s1-1,sm-33+r[0]*55)):s0+3+r[0]*(s1-s0-6);let dd=r[1]*RIM,ok=false,x,z;for(let k=0;k<7;k++){P2W(s,dd,RO);x=RO.x;z=RO.z;if(hAt(x,z)<lv+.2){ok=true;break}dd*=.72}
     dm.position.set(x,lv+1+r[2]*.8,z);dm.rotation.set(r[3]*6,r[4]*6,r[5]*6);dm.scale.setScalar(ok&&lv>-.5?(near?2:2.5)+r[2]*1.2:.0001);dm.updateMatrix();im.setMatrixAt(i,dm.matrix)}im.instanceMatrix.needsUpdate=true};
   put(rest1,RN1,0,true);put(rest2,RN2,RN1,false);restLevel=lv;restArea=a}
 // popcorn on top of the OTHER areas' canyons, so finished areas still look full of popcorn when you look back at them
 const FARN=1600,farSeed=Array.from({length:FARN},()=>[Math.random(),Math.random()*2-1,Math.random(),Math.random(),Math.random(),Math.random()]);
 const FAR=AREAS.map(()=>{const m=new T.InstancedMesh(PGlo,popMat,FARN);m.frustumCulled=false;m.receiveShadow=true;m.visible=false;m.userData.lv=-99;scene.add(m);return m});
-function farLayout(a){const m=FAR[a],lv=Math.min(LEVEL[a],30.5),dm=new T.Object3D(),s0=Math.max(SB[a],-12),s1=Math.min(SB[a+1],L1+LB+L1+15);
+function farLayout(a){const m=FAR[a],lv=Math.min(LEVEL[a],30.5),dm=new T.Object3D(),s0=Math.max(SB[a],-12),s1=Math.min(SB[a+1],CEND+2);
   for(let i=0;i<FARN;i++){const r=farSeed[i],s=s0+2+r[0]*(s1-s0-4);let dd=r[1]*RIM,ok=false;for(let k=0;k<6;k++){P2W(s,dd,RO);if(hAt(RO.x,RO.z)<lv+.2){ok=true;break}dd*=.72}
     dm.position.set(RO.x,lv+.9+r[2]*.7,RO.z);dm.rotation.set(r[3]*6,r[4]*6,r[5]*6);dm.scale.setScalar(ok?2.6+r[2]*1.3:.0001);dm.updateMatrix();m.setMatrixAt(i,dm.matrix)}
   m.instanceMatrix.needsUpdate=true;m.userData.lv=lv}
@@ -182,12 +201,12 @@ function buildGrass(){if(grass){scene.remove(grass);grass.geometry.dispose()}
   bl.setAttribute('color',new T.BufferAttribute(bc,3));const bn=bl.attributes.normal;for(let i=0;i<bn.count;i++)bn.setXYZ(i,0,1,0);
   const per=settings.q==='high'?9000:3500,n=per*AREAS.length;const im=new T.InstancedMesh(bl,windify(STD(0xffffff,{vertexColors:true,side:T.DoubleSide,roughness:.8}),.55,true),n),d=new T.Object3D();let k=0;seed=77;const tA=col(0xffffff),tB=col(0xe8d890);
   AREAS.forEach((A,a)=>{const px=APX[a],Z=AZ[a];let made=0;
-    for(let tries=0;made<per&&tries<per*5;tries++){const x=ax(a,-1+rnd()*46),z=Z-32+rnd()*66;if(cDist(x,z)<RIM+.6||areaAtS(PW.s)!==a)continue;const m=Math.sin(x*.08+z*.05)*.5+.5+.35;if(rnd()>sstep(.2,.9,m)*(a?.75:1)*(A.grassK===undefined?1:A.grassK))continue;
-      if(Math.hypot(x-ax(a,9),z-(Z-7))<4.5)continue;if(inField(a,x,z)&&rnd()<.8)continue;
+    for(let tries=0;made<per&&tries<per*5;tries++){const gu=-1+rnd()*46,gv=-32+rnd()*66,x=FX(a,gu,gv),z=FZ(a,gu,gv);if(cDist(x,z)<RIM+.6||areaAtS(PW.s)!==a)continue;const m=Math.sin(x*.08+z*.05)*.5+.5+.35;if(rnd()>sstep(.2,.9,m)*(a?.75:1)*(A.grassK===undefined?1:A.grassK))continue;
+      if(Math.hypot(x-FX(a,9,-7),z-FZ(a,9,-7))<4.5)continue;if(inField(a,x,z)&&rnd()<.8)continue;
       d.position.set(x,hAt(x,z)-.03,z);d.rotation.set(0,rnd()*6.28,0);const s=.6+rnd()*.8;d.scale.set(s,s*(.7+rnd()*.5),s);d.updateMatrix();im.setMatrixAt(k,d.matrix);im.setColorAt(k,A.grassTint?col(A.grassTint):tA);k++;made++}});
   im.count=k;scene.add(im);grass=im}
 {seed=5;const n=700,im=new T.InstancedMesh(new T.SphereGeometry(.09,8,6),STD(0xffffff,{roughness:.5}),n),d=new T.Object3D(),cs=[0xff6fa0,0xffffff,0xffd23a,0xb98aff,0xff8a4a];let k=0;
- AREAS.forEach((A,a)=>{const px=APX[a],Z=AZ[a];for(let t=0;t<3000&&k<(a+1)*350;t++){const x=ax(a,rnd()*44),z=Z-30+rnd()*62;if(A.night||cDist(x,z)<RIM+1||areaAtS(PW.s)!==a||inField(a,x,z))continue;d.position.set(x,hAt(x,z)+.4+rnd()*.25,z);d.scale.set(1,.6,1);d.updateMatrix();im.setMatrixAt(k,d.matrix);im.setColorAt(k,col(cs[k%5]));k++}});
+ AREAS.forEach((A,a)=>{const px=APX[a],Z=AZ[a];for(let t=0;t<3000&&k<(a+1)*350;t++){const fu=rnd()*44,fv=-30+rnd()*62,x=FX(a,fu,fv),z=FZ(a,fu,fv);if(A.night||cDist(x,z)<RIM+1||areaAtS(PW.s)!==a||inField(a,x,z))continue;d.position.set(x,hAt(x,z)+.4+rnd()*.25,z);d.scale.set(1,.6,1);d.updateMatrix();im.setMatrixAt(k,d.matrix);im.setColorAt(k,col(cs[k%5]));k++}});
  im.count=k;scene.add(im)}
 // cornfields: one per area
 const CORN=[],COBS=[];
@@ -199,14 +218,14 @@ const CORN=[],COBS=[];
  AREAS.forEach((A,a)=>{seed=21+a*7;const cob=new T.CylinderGeometry(.13,.1,.6,10);cob.rotateZ(.35);cob.translate(.14,1.75,0);tint(cob,A.cob);
    const husk=new T.ConeGeometry(.13,.36,8);husk.rotateZ(.35);husk.translate(.25,2.1,0);tint(husk,A.husk);const cobG=merge([cob,husk]);
    const COLS=16,ROWS=24,n=COLS*ROWS,px=APX[a],Z=AZ[a];const pm=new T.InstancedMesh(plant,plantMat,n),cm=new T.InstancedMesh(cobG,STD(0xffffff,{vertexColors:true,roughness:.45}),n);
-   for(let i=0;i<n;i++){const x=ax(a,15+(i%COLS)*1.3+(rnd()-.5)*.35),z=Z-14+Math.floor(i/COLS)*1.2+(rnd()-.5)*.35,y=hAt(x,z),ry=rnd()*6.28,sc=.85+rnd()*.3;
+   for(let i=0;i<n;i++){const cu=15+(i%COLS)*1.3+(rnd()-.5)*.35,cv=-14+Math.floor(i/COLS)*1.2+(rnd()-.5)*.35,x=FX(a,cu,cv),z=FZ(a,cu,cv),y=hAt(x,z),ry=rnd()*6.28,sc=.85+rnd()*.3;
      dmy.position.set(x,y,z);dmy.rotation.set(0,ry,0);dmy.scale.setScalar(sc);dmy.updateMatrix();pm.setMatrixAt(i,dmy.matrix);cm.setMatrixAt(i,dmy.matrix);
      CORN.push({a,k:i,x,y,z,ry,sc,ready:1,grow:1,cx:x+Math.cos(ry)*.18*sc,cy:y+1.85*sc,cz:z-Math.sin(ry)*.18*sc})}
    [pm,cm].forEach(m=>{m.castShadow=true;m.receiveShadow=true;scene.add(m)});COBS.push(cm)})}
 function setCob(c){dmy.position.set(c.x,c.y,c.z);dmy.rotation.set(0,c.ry,0);dmy.scale.setScalar(c.sc*Math.max(.001,c.grow));dmy.updateMatrix();COBS[c.a].setMatrixAt(c.k,dmy.matrix);COBS[c.a].instanceMatrix.needsUpdate=true}
 // POP SHOP stands
-const STANDS=AREAS.map((A,a)=>{const pos=new T.Vector3(ax(a,9),0,AZ[a]-7);pos.y=hAt(pos.x,pos.z);
-  const st=new T.Group();st.position.copy(pos);st.rotation.y=MX[a]*(-Math.PI/2+.4);scene.add(st);
+const STANDS=AREAS.map((A,a)=>{const pos=new T.Vector3(FX(a,9,-7),0,FZ(a,9,-7));pos.y=hAt(pos.x,pos.z);
+  const st=new T.Group();st.position.copy(pos);st.rotation.y=frameYaw(a)+Math.PI+(AFR[a].mir?-.4:.4);scene.add(st);
   const add=(g,m,x,y,z)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;st.add(o);return o};
   const main=A.stand.main,red=STD(main,{roughness:.45}),cream=STD(0xfff3dc,{roughness:.5});
   add(new T.BoxGeometry(5,2.2,2.4),red,0,1.1,0);add(new T.BoxGeometry(5.3,.22,2.8),cream,0,2.3,.05);
@@ -299,6 +318,7 @@ GATES[1]=makeGate(SB[1],[rockM,rockM2],signTex2('ROCKSLIDE','Fill the canyon to 
 if(AREAS.length>2)GATES[2]=makeGate(SB[2],[ICEM,STD(0xffffff,{roughness:.6})],signTex2('AVALANCHE','Fill the Badlands to clear','Frozen Night ahead','#e8f6ff','#2a6ab8','#1a3a5a'),124);
 if(AREAS.length>3)GATES[3]=makeGate(SB[3],[STD(0x5a7a3a,{roughness:.8,flatShading:true}),STD(0x3f8a2e,{roughness:.7,flatShading:true})],signTex2('VINE WALL','Fill the Frozen Night to clear','Jungle Falls ahead','#e8ffd8','#2f7a2e','#1a3a1a'),125);
 if(AREAS.length>4){seed=96;buildDam(SB[4],[0xff9ac8,0xffe08a,0x9ae0c8,0xc8a8f0]);GATES[4]=makeGate(SB[4],[STD(0xff8ac0,{roughness:.35}),STD(0x8ad8c0,{roughness:.35}),STD(0xffd86a,{roughness:.35})],signTex2('GUMDROP WALL','Fill Jungle Falls to clear','Candy Canyon ahead','#fff0f8','#e0408a','#6a2a4a'),126)}
+if(AREAS.length>5){seed=131;buildDam(SB[5],[0x5a5470,0x8a5ad8,0x5ae8ff,0x46425a]);GATES[5]=makeGate(SB[5],[STD(0x8a5ad8,{roughness:.2,emissive:col(0x4a2a98),emissiveIntensity:.7,flatShading:true}),STD(0x5ae8ff,{roughness:.2,emissive:col(0x2a8aa8),emissiveIntensity:.7,flatShading:true}),STD(0x4a465e,{roughness:.9,flatShading:true})],signTex2('CRYSTAL WALL','Fill Candy Canyon to clear','Crystal Caverns ahead','#f0ecff','#6a3ad8','#2a1a4a'),151)}
 const slide=GATES[1];const resetSlide=()=>GATES.forEach(G=>G&&resetGate(G));
 // clouds & motes
 const cloudMat=STD(0xffffff,{roughness:1,emissive:col(0xff9a70),emissiveIntensity:.35});
@@ -311,7 +331,8 @@ const mGeo=new T.BufferGeometry();mGeo.setAttribute('position',new T.BufferAttri
 const MOODS=[{top:0x3d74c9,mid:0xffb070,bot:0xff8a55,fog:0xf2a083,fogD:.0022,hS:0xa9c4ff,hG:0x8a4a30,hI:.75,sun:0xffc890,sunI:3,glow:1,cl:.35,clC:0xff9a70},
              {top:0x081238,mid:0x23377a,bot:0x2c3f86,fog:0x2a3d72,fogD:.0026,hS:0x9ab8ff,hG:0x3a4a80,hI:1.15,sun:0xc4d4ff,sunI:1.7,glow:.25,cl:.06,clC:0x6a7ad8},
              {top:0x2f8ac8,mid:0xd8f0a0,bot:0xa8e08a,fog:0xb8dca0,fogD:.0034,hS:0xd0ffd0,hG:0x3a6a2a,hI:.85,sun:0xfff0b0,sunI:2.8,glow:.8,cl:.3,clC:0xfff8e0},
-             {top:0x6a9cf0,mid:0xffb4dc,bot:0xff9ac8,fog:0xf2a8cc,fogD:.0024,hS:0xffd8ec,hG:0x8a5a78,hI:.72,sun:0xfff0f6,sunI:2.25,glow:.8,cl:.45,clC:0xffa8d4}];   // 3: candy, pastel pink afternoon   // 2: jungle, humid green morning
+             {top:0x6a9cf0,mid:0xffb4dc,bot:0xff9ac8,fog:0xf2a8cc,fogD:.0024,hS:0xffd8ec,hG:0x8a5a78,hI:.72,sun:0xfff0f6,sunI:2.25,glow:.8,cl:.45,clC:0xffa8d4},
+             {top:0x120a30,mid:0x4a2a7a,bot:0x2a6a8a,fog:0x3a2a62,fogD:.0026,hS:0xc0a8ff,hG:0x1a4a5a,hI:1.05,sun:0xd8c8ff,sunI:1.6,glow:.35,cl:.12,clC:0x8a6ad8}];   // 4: crystal, violet twilight   // 3: candy, pastel pink afternoon   // 2: jungle, humid green morning
 const MC=MOODS.map(m=>{const o={};for(const k in m)o[k]=typeof m[k]==='number'&&m[k]>255?col(m[k]):m[k];return o});
 // stars
 const NIGHT_OBJS=[];
@@ -332,15 +353,16 @@ const snow=new T.Points(snGeo,snowMat);snow.frustumCulled=false;snow.visible=fal
 let moodK=-1;const _mc=new T.Color();
 let moodJ=-1;const MJ={};
 // k: how night-like (Frozen Night), j: how jungle-like. The day mood is blended toward the jungle mood first, then toward night.
-let moodC=-1;
+let moodC=-1,moodR=-1;
 // c: how candy-like (Candy Canyon), blended in after the jungle
-function setMood(k,j=0,c=0){if(Math.abs(k-moodK)<.002&&Math.abs(j-moodJ)<.002&&Math.abs(c-moodC)<.002)return;moodK=k;moodJ=j;moodC=c;for(const q in MC[0]){const a0=MC[0][q],a2=MC[2][q],a3=MC[3][q];MJ[q]=typeof a0==='number'?a0+(a2-a0)*j+(a3-a0)*c:a0.clone().lerp(a2,j).lerp(a3,c)}
+function setMood(k,j=0,c=0,r=0){if(Math.abs(k-moodK)<.002&&Math.abs(j-moodJ)<.002&&Math.abs(c-moodC)<.002&&Math.abs(r-moodR)<.002)return;moodK=k;moodJ=j;moodC=c;moodR=r;for(const q in MC[0]){const a0=MC[0][q],a2=MC[2][q],a3=MC[3][q],a4=MC[4][q];MJ[q]=typeof a0==='number'?a0+(a2-a0)*j+(a3-a0)*c+(a4-a0)*r:a0.clone().lerp(a2,j).lerp(a3,c).lerp(a4,r)}
+  if(typeof crystalMood==='function')crystalMood(r);
   if(typeof candyMood==='function')candyMood(c);
   if(typeof jungleMood==="function")jungleMood(j);const A=MJ,B=MC[1],L=(a,b)=>_mc.copy(a).lerp(b,k);
   skyMat.uniforms.top.value.copy(L(A.top,B.top));skyMat.uniforms.mid.value.copy(L(A.mid,B.mid));skyMat.uniforms.bot.value.copy(L(A.bot,B.bot));skyMat.uniforms.glowK.value=A.glow+(B.glow-A.glow)*k;
   scene.fog.color.copy(L(A.fog,B.fog));scene.fog.density=A.fogD+(B.fogD-A.fogD)*k;hemi.color.copy(L(A.hS,B.hS));hemi.groundColor.copy(L(A.hG,B.hG));hemi.intensity=A.hI+(B.hI-A.hI)*k;
   sunL.color.copy(L(A.sun,B.sun));sunL.intensity=A.sunI+(B.sunI-A.sunI)*k;cloudMat.emissive.copy(L(A.clC,B.clC));cloudMat.emissiveIntensity=A.cl+(B.cl-A.cl)*k;
-  starMat.opacity=Math.max(0,k*1.4-.3);snowMat.opacity=k*.9;auroraU.amt.value=k;NIGHT_OBJS.forEach(o=>o.visible=k>.03);if(typeof motes!=='undefined')motes.material.opacity=1-k*.8}
+  starMat.opacity=Math.max(0,k*1.4-.3,r*.85);snowMat.opacity=k*.9;auroraU.amt.value=k;NIGHT_OBJS.forEach(o=>o.visible=k>.03||(o.material===starMat&&r>.03));if(typeof motes!=='undefined')motes.material.opacity=1-k*.8}
 function snowTick(dt,px,py,pz){if(snowMat.opacity<.01)return;for(let i=0;i<SNN;i++){let y=snP[i*3+1]-snV[i]*dt*2.2;if(y<-4)y+=34;snP[i*3+1]=y;snP[i*3]+=Math.sin(timeU.value*.7+i)*dt*.3}snGeo.attributes.position.needsUpdate=true;snow.position.set(px,py-6,pz)}
 
 // ================= FROZEN NIGHT LANDMARKS =================

@@ -355,7 +355,7 @@ function bananaBunch(){const g=new T.Group(),m=part(g),y=new T.MeshStandardMater
   const ring=new T.Mesh(new T.RingGeometry(.75,.95,28),new T.MeshBasicMaterial({color:new T.Color(1.6,1.2,.3),transparent:true,opacity:.7,depthWrite:false,side:T.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=-.45;g.add(ring);
   const pil=new T.Mesh(new T.CylinderGeometry(.12,.12,7,8,1,true),new T.MeshBasicMaterial({color:new T.Color(1.4,1.1,.3),transparent:true,opacity:.25,depthWrite:false,blending:T.AdditiveBlending}));pil.position.y=3.6;g.add(pil);
   g.userData.ring=ring;g.visible=false;scene.add(g);return g}
-const CAP={gummy:10,cupcake:6,gumball:4,ccloud:3,train:2,cart:12,robot:8,duster:4,volcano:3,blimp:2,raptor:8,ptero:4,trike:10,trex:3,monkey:10,toucan:6,wwheel:4,elephant:3,idol:2,brachio:3,meteor:3,penguin:12,plow:4,sled:6,yeti:4,combine:2,aurora:3};
+const CAP={golem:10,bat:6,geode:4,gworm:3,prism:3,gummy:10,cupcake:6,gumball:4,ccloud:3,train:2,cart:12,robot:8,duster:4,volcano:3,blimp:2,raptor:8,ptero:4,trike:10,trex:3,monkey:10,toucan:6,wwheel:4,elephant:3,idol:2,brachio:3,meteor:3,penguin:12,plow:4,sled:6,yeti:4,combine:2,aurora:3};
 const HV=AREAS.map(()=>({}));
 const dispN=n=>n?Math.min(99,1+Math.floor(Math.log2(n)*1.6)):0;
 function syncHelpers(){AREAS.forEach((A,a)=>{const st=S.areas[a],Z=AZ[a],px=APX[a];A.helperModel.forEach((id,i)=>{const arr=HV[a][id]||(HV[a][id]=[]);const want=Math.min(CAP[id],dispN(st.own[i]));
@@ -515,7 +515,7 @@ function themedRide(type,a){const g=RIDES[type](),th=(AREAS[a]&&AREAS[a].rideThe
     if(type==='kart'){leafM(-.3,1.12,1.25,.2,.5,1);leafM(.3,1.12,1.25,.2,-.5,1);for(let i=0;i<3;i++)m(new T.TorusGeometry(.12,.025,6,12),bam,0,.55,-.6+i*.4,Math.PI/2)}
     if(type==='hover'){[-1,1].forEach(s=>[.75,-.4].forEach(z=>{const p=m(new T.CylinderGeometry(.06,.06,1.5,8),bam,s*.66,1.75,z);for(let i=0;i<3;i++)m(new T.TorusGeometry(.065,.015,6,10),STD(0xa88a40),s*.66,1.2+i*.45,z,Math.PI/2)}));leafM(0,2.56,.18,0,0,1.6);leafM(.3,2.58,.5,.1,.8,1.1)}
     if(type==='rocket'){[[0xffd23a,-.25],[0x2a7ad8,0],[0x3fae3a,.25]].forEach(([c,x])=>m(new T.ConeGeometry(.08,.9,6),STD(c,{roughness:.5}),x,1.55,1.3,-.5));leafM(0,1.28,.3,0,0,.8)}}
-  if(th===4&&typeof candyRide==='function')candyRide(type,g,m);
+  if(th===4&&typeof candyRide==='function')candyRide(type,g,m);if(th===5&&typeof crystalRide==='function')crystalRide(type,g,m);
   return g}
 const rideG=new T.Group();scene.add(rideG);const fpRide=new T.Group();camera.add(fpRide);fpRide.visible=false;
 let rideKey='',rideMesh=null,mountTool=null,fpMount=null;
@@ -546,7 +546,7 @@ for(let i=0;i<RAINN;i++){rainP[i*3]=(Math.random()-.5)*40;rainP[i*3+1]=Math.rand
 const FINDS=[];
 {const shapes=[c=>new T.Mesh(new T.BoxGeometry(.5,.35,.3),STD(c,{roughness:.4})),c=>new T.Mesh(new T.SphereGeometry(.28,14,10),STD(c,{roughness:.4})),c=>new T.Mesh(new T.CylinderGeometry(.2,.2,.45,14),STD(c,{roughness:.4})),c=>new T.Mesh(new T.TorusGeometry(.25,.1,10,20),STD(c,{roughness:.4}))];
  const cols=[0x45b4ff,0xff6fa0,0xffd23a,0x8a5cff,0x2fc48d,0xff8a1f,0xffffff,0xe2362a];
- AREAS.forEach((A,a)=>{seed=500+a*31;const px=APX[a],Z=AZ[a];A.finds.items.forEach((name,i)=>{let x,z,tries=0;do{x=ax(a,1+rnd()*44);z=Z-30+rnd()*62;tries++}while((inField(a,x,z)||Math.hypot(x-STANDS[a].pos.x,z-STANDS[a].pos.z)<5||W2P(x,z).d<RIM+1.5||PW.d>RIM+54||areaAtS(PW.s)!==a)&&tries<400);
+ AREAS.forEach((A,a)=>{seed=500+a*31;const px=APX[a],Z=AZ[a];A.finds.items.forEach((name,i)=>{let x,z,tries=0;do{const fu=1+rnd()*44,fv=-30+rnd()*62;x=FX(a,fu,fv);z=FZ(a,fu,fv);tries++}while((inField(a,x,z)||Math.hypot(x-STANDS[a].pos.x,z-STANDS[a].pos.z)<5||W2P(x,z).d<RIM+1.5||PW.d>RIM+54||areaAtS(PW.s)!==a)&&tries<400);
    const g=new T.Group();g.position.set(x,hAt(x,z),z);scene.add(g);
    if(a===0){const o=shapes[i%4](cols[i%8]);o.position.y=.3;o.castShadow=true;g.add(o)}
    else if(A.night){const ice=new T.Mesh(new T.BoxGeometry(.9,.75,.8),ICEM);ice.position.y=.38;ice.rotation.y=i;ice.castShadow=true;g.add(ice);const o=shapes[i%4](cols[(i+3)%8]);o.position.y=.38;o.scale.setScalar(.7);g.add(o)}
@@ -603,10 +603,13 @@ function jungleTick(dt,px,py,pz){if(WATERU)WATERU.time.value=timeU.value;
   if(!JMIST||JMIST.material.opacity<.01)return;JMIST.position.set(px,py-3,pz);JMIST.rotation.y+=dt*.02}
 const BFLY=[],JTORCH=[];
 // the fence down the middle of the mesa, between the near and far legs of the horseshoe
-{const wood=STD(0x8a5a2e,{roughness:.85}),wood2=STD(0x6e4520,{roughness:.85}),pts=[];for(let z=BZ+2;z<=74;z+=2.6){const x=(cx(z)+cx2(z))/2;pts.push([x,hAt(x,z),z])}
+{const wood=STD(0x8a5a2e,{roughness:.85}),wood2=STD(0x6e4520,{roughness:.85}),pts=[],o={};
+ // trace the line where the two halves of the map meet: walk inward from the far leg / spiral until the near half is closer
+ for(let s=L1+LB+4;s<=CEND+4;s+=2.6){let lo=RIM+2,hi=RIM+2;for(let d=RIM+2;d<260;d+=2){P2W(s,d,o);W2P(o.x,o.z);if(PW.eW<PW.eE){hi=d;break}lo=d;hi=-1}if(hi<0)continue;
+   for(let k=0;k<8;k++){const m=(lo+hi)/2;P2W(s,m,o);W2P(o.x,o.z);if(PW.eW<PW.eE)hi=m;else lo=m}P2W(s,(lo+hi)/2,o);if(PW.eW<RIM+6)continue;pts.push([o.x,hAt(o.x,o.z),o.z])}
  const post=new T.InstancedMesh(new T.BoxGeometry(.28,1.7,.28),wood2,pts.length),rail=new T.InstancedMesh(new T.BoxGeometry(.1,.16,1),wood,(pts.length-1)*2),d=new T.Object3D();
  pts.forEach(([x,y,z],i)=>{d.position.set(x,y+.75,z);d.rotation.set(0,0,0);d.scale.set(1,1,1);d.updateMatrix();post.setMatrixAt(i,d.matrix);
-   if(i){const [px,py,pz]=pts[i-1],L=Math.hypot(x-px,z-pz);[.55,1.15].forEach((hh,k)=>{d.position.set((x+px)/2,(y+py)/2+hh,(z+pz)/2);d.rotation.set(0,Math.atan2(x-px,z-pz),0);d.scale.set(1,1,L);d.updateMatrix();rail.setMatrixAt((i-1)*2+k,d.matrix)})}});
+   if(i){const [px,py,pz]=pts[i-1],L=Math.hypot(x-px,z-pz);if(L>6){d.scale.set(0,0,0);d.updateMatrix();rail.setMatrixAt((i-1)*2,d.matrix);rail.setMatrixAt((i-1)*2+1,d.matrix);return}[.55,1.15].forEach((hh,k)=>{d.position.set((x+px)/2,(y+py)/2+hh,(z+pz)/2);d.rotation.set(0,Math.atan2(x-px,z-pz),0);d.scale.set(1,1,L);d.updateMatrix();rail.setMatrixAt((i-1)*2+k,d.matrix)})}});
  [post,rail].forEach(m=>{m.castShadow=true;m.receiveShadow=true;scene.add(m)})}
 const JA=AREAS.findIndex(A=>A.jungle);
 // where the Jungle's ground helpers stand: spread from the rim back into the mesa so they never pile up (trees keep clear of them)

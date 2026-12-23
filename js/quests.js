@@ -5,7 +5,7 @@
 // Jungle Falls: timber bridge -> light the 4 temple torches to unseal the chest + glyph pillars (match the tablet)
 // Progress is saved per area in S.areas[a].q (bit 1 = task, bit 2 = puzzle); co-op guests keep their own copy.
 const QB=[92,228,S_MID[2]+40,S_MID[3]-29];if(typeof CQ!=='undefined'&&CQ)QB[CA]=CQ.bridge;                         // where each bridge crosses
-const QZONE=[[52,118],[150,244],[S_MID[2]-2,S_MID[2]+86],[S_MID[3]-40,S_MID[3]+44]];if(typeof CA!=='undefined'&&CA>=0)QZONE[CA]=[SB[CA]+4,SEND-2];   // far-side walkable stretch
+const QZONE=[[52,118],[150,244],[S_MID[2]-2,S_MID[2]+86],[S_MID[3]-40,S_MID[3]+44]];if(typeof CA!=='undefined'&&CA>=0)QZONE[CA]=[SB[CA]+4,SEND-2];if(typeof KA!=='undefined'&&KA>=0){QB[KA]=KQ.bridge;QZONE[KA]=[SB[KA]+4,Math.min(SB[KA+1],CEND)-4]}   // far-side walkable stretch
 const Q={a:[],carry:null,dbg:{}};
 const QG=(()=>{try{const v=JSON.parse(localStorage.getItem('canyon-gq-v1'));return Array.isArray(v)?v:[0,0,0,0]}catch(e){return[0,0,0,0]}})();
 function qBits(a){return (typeof CO!=='undefined'&&CO.role==='guest')?(QG[a]||0):(S.areas[a].q||0)}
@@ -23,7 +23,7 @@ function qLabel(text,bg,fg){const c=document.createElement('canvas');c.width=256
 
 // ---------- bridges (the Jungle's timber bridge is built with the jungle) ----------
 function qBridge(a,style){const s=QB[a],o={};P2W(s,BRIDGE_END,o);const ax=o.x,az=o.z,ay=hAt(o.x,o.z);P2W(s,-BRIDGE_END,o);const bx=o.x,bz=o.z,by=hAt(o.x,o.z);
-  const sag=style==='trestle'?.4:style==='arch'?-2.4:style==='candy'?-1.8:-1.4,B={ax,az,ay,bx,bz,by,s,sag,lift:BRIDGE_LIFT,w2:style==='arch'?2.6:1.7,top:style==='arch'?.3:.13};BRIDGES.push(B);
+  const sag=style==='trestle'?.4:style==='arch'?-2.4:style==='candy'?-1.8:style==='crystal'?-1.2:-1.4,B={ax,az,ay,bx,bz,by,s,sag,lift:BRIDGE_LIFT,w2:style==='arch'?2.6:1.7,top:style==='arch'?.3:.13};BRIDGES.push(B);
   const ang=Math.atan2(bx-ax,bz-az),px=Math.cos(ang),pz=-Math.sin(ang),L=Math.hypot(bx-ax,bz-az);
   B.rT=9/L;const at=(t,e,h)=>new T.Vector3(ax+(bx-ax)*t+px*e,bridgeH(B,t)+(h||0),az+(bz-az)*t+pz*e);
   const pitch=t=>{const a0=Math.max(0,t-.01),a1=Math.min(1,t+.01);return -Math.atan2(bridgeH(B,a1)-bridgeH(B,a0),(a1-a0)*L)};
@@ -50,6 +50,11 @@ function qBridge(a,style){const s=QB[a],o={};P2W(s,BRIDGE_END,o);const ax=o.x,az
     for(let i=0;i<=N;i++){const t=i/N,p=at(t,0,0);geo(new T.BoxGeometry(3.3,.24,L/N*.9),p.x,p.y,p.z,i%2?0xf4d8a8:0xffc8de,ang,pitch(t));[-.8,.8].forEach(e=>{const q=at(t,e,.13);geo(new T.BoxGeometry(.06,.02,L/N*.9),q.x,q.y,q.z,0xc89a6a,ang,pitch(t))})}
     for(let i=0;i<N;i++){const t0=i/N,t1=(i+1)/N;[-1.3,1.3].forEach(e=>seg(at(t0,e,-.3),at(t1,e,-.3),.4,.4,0x5a2e16))}
     extra.push('candy');
+  }else if(style==='crystal'){
+    // a crystal bridge: dark slate slabs on a glowing amethyst spine, crystal posts with lantern tips are added below
+    for(let i=0;i<=N;i++){const t=i/N,p=at(t,0,0);geo(new T.BoxGeometry(3.4,.3,L/N*.92),p.x,p.y,p.z,i%2?0x4a4668:0x3e3a5a,ang,pitch(t))}
+    for(let i=0;i<N;i++){const t0=i/N,t1=(i+1)/N;[-1.4,1.4].forEach(e=>seg(at(t0,e,-.35),at(t1,e,-.35),.35,.35,0x2a2640))}
+    extra.push('crystal');
   }else{
     // an ice bridge: clear ice blocks under a snowy deck, low ice parapets with blue lamps, icicles underneath
     for(let i=0;i<=N;i++){const t=i/N,p=at(t,0,0);geo(new T.BoxGeometry(3.4,.3,L/N*1.05),p.x,p.y+.05,p.z,i%2?0xf4f8ff:0xe8f0ff,ang,pitch(t));[-1.6,1.6].forEach(e=>{const q=at(t,e,.4);geo(new T.BoxGeometry(.4,.8,L/N*1.05),q.x,q.y,q.z,0xbfe6ff,ang,pitch(t))})}
@@ -65,8 +70,14 @@ function qBridge(a,style){const s=QB[a],o={};P2W(s,BRIDGE_END,o);const ax=o.x,az
     for(let i=0;i<=PN;i++){const t=i/PN;[-1.6,1.6].forEach((e,k)=>{const b=at(t,e,0),tp=at(t,e,1.5);const post=new T.Mesh(new T.CylinderGeometry(.13,.13,1.5,10),cane);post.position.copy(b).add(tp).multiplyScalar(.5);post.castShadow=true;scene.add(post);
       const gd=new T.Mesh(new T.SphereGeometry(.24,12,10,0,Math.PI*2,0,Math.PI*.6),new T.MeshStandardMaterial({color:candyCols[(i+k)%6],roughness:.2,emissive:col(candyCols[(i+k)%6]),emissiveIntensity:.55}));gd.position.copy(tp);scene.add(gd)})}
     for(let i=0;i<PN;i++)[-1.6,1.6].forEach(e=>{const p1=at(i/PN,e,1.3),p2=at((i+1)/PN,e,1.3);const r=new T.Mesh(new T.CylinderGeometry(.08,.08,p1.distanceTo(p2),8),cane);r.position.copy(p1).add(p2).multiplyScalar(.5);r.lookAt(p2);r.rotateX(Math.PI/2);scene.add(r)})}
+  if(style==='crystal'){const cols=[0xb07aff,0x5ae8ff,0xff7ad8,0x7affc8],spine=new T.Mesh(new T.BufferGeometry(),new T.MeshStandardMaterial({color:0x8a5ad8,emissive:col(0x6a3ab8),emissiveIntensity:.9,roughness:.2,flatShading:true})),SG=[];
+    for(let i=0;i<=N;i++){const t=i/N,p=at(t,0,-.55);const g=new T.OctahedronGeometry(.75+Math.sin(t*Math.PI*6)*.15,0);g.scale(1.4,.7,1);dum.position.copy(p);dum.rotation.set(0,ang,0);dum.updateMatrix();g.applyMatrix4(dum.matrix);SG.push(tint(g,0xffffff))}
+    spine.geometry=merge(SG);scene.add(spine);const PN=10;
+    for(let i=0;i<=PN;i++){const t=i/PN;[-1.6,1.6].forEach((e,k)=>{const b=at(t,e,0),c=cols[(i+k)%4];const post=new T.Mesh(crysGeo(1.3,.14),new T.MeshStandardMaterial({color:c,emissive:col(c),emissiveIntensity:.8,roughness:.15,flatShading:true}));post.position.copy(b);scene.add(post);
+      const l=new T.Mesh(new T.SphereGeometry(.13,10,8),new T.MeshBasicMaterial({color:new T.Color(c).multiplyScalar(2.2)}));l.position.copy(at(t,e,1.75));scene.add(l)})}
+    for(let i=0;i<PN;i++)[-1.6,1.6].forEach(e=>{const p1=at(i/PN,e,1.05),p2=at((i+1)/PN,e,1.05);const r=new T.Mesh(new T.CylinderGeometry(.05,.05,p1.distanceTo(p2),6),new T.MeshStandardMaterial({color:0xd8e4ff,metalness:.7,roughness:.2}));r.position.copy(p1).add(p2).multiplyScalar(.5);r.lookAt(p2);r.rotateX(Math.PI/2);scene.add(r)})}
   return B}
-qBridge(0,'trestle');qBridge(1,'arch');qBridge(2,'ice');if(typeof CA!=='undefined'&&CA>=0)qBridge(CA,'candy');
+qBridge(0,'trestle');qBridge(1,'arch');qBridge(2,'ice');if(typeof CA!=='undefined'&&CA>=0)qBridge(CA,'candy');if(typeof KA!=='undefined'&&KA>=0)qBridge(KA,'crystal');
 
 // ---------- interactables ----------
 // each: {a, x,z, r (reach), text() -> prompt or '', use()}
@@ -75,7 +86,7 @@ let QNEAR=null;
 function questPrompt(){QNEAR=null;let best=1e9;for(const it of QI){if(it.a!==curA)continue;const d=qd(it);if(d<it.r&&d<best){const t=it.text();if(t){best=d;QNEAR={it,t}}}}return QNEAR?QNEAR.t:''}
 function questUse(){questPrompt();if(QNEAR)QNEAR.it.use()}
 const qTicks=[];
-const QTIPS=['There\'s a gold mine across the trestle bridge. Go take a look!','Cross the stone arch: lost dino eggs need a hand getting home','Cross the ice bridge: there\'s a frozen lake and some strange star pillars','The temple across the bridge is sealed. Its torches have gone out','Cross the candy cane bridge: a candy cannon and a glowing gumdrop grid are waiting'];
+const QTIPS=['There\'s a gold mine across the trestle bridge. Go take a look!','Cross the stone arch: lost dino eggs need a hand getting home','Cross the ice bridge: there\'s a frozen lake and some strange star pillars','The temple across the bridge is sealed. Its torches have gone out','Cross the candy cane bridge: a candy cannon and a glowing gumdrop grid are waiting','Cross the crystal bridge: lost glowworms need rescuing, and a beam of light needs a path'];
 function questTick(dt,t){for(const f of qTicks)f(dt,t);
   // a one-time nudge the first time you come near each bridge
   {const a=curA,B=BRIDGES.find(b=>Math.abs(b.s-QB[a])<1);if(B&&!((ST.qtip||0)&(1<<a))&&Math.hypot(P.pos.x-B.ax,P.pos.z-B.az)<12){ST.qtip=(ST.qtip||0)|(1<<a);(typeof stSave==="function"&&stSave());toast(QTIPS[a])}}
@@ -255,6 +266,54 @@ if(typeof CA!=='undefined'&&CA>=0){const a=CA;
  GD.forEach((g,i)=>qAdd(a,g,1.4,()=>qDone(a,2)?'':'<kbd>E</kbd>Squish the gumdrop',()=>{if(qDone(a,2))return;flip(i);blip(g.on?880:520,.25);if(GD.every(q=>q.on)){qReward(a,2,'SUGAR GRID LIT!');flash(new T.Vector3(G0.x,G0.y+3,G0.z),6)}}));
  qAdd(a,G0,7,()=>qDone(a,2)||QNEAR?'':'Light every gumdrop. Each one flips the gumdrops beside it too.',()=>{});
  qTicks.push((dt,t)=>{const all=qDone(a,2);GD.forEach((g,i)=>{const on=all||g.on;g.mat.emissiveIntensity+=((on?.9+Math.sin(t*3+i)*.15:0)-g.mat.emissiveIntensity)*Math.min(1,dt*6);g.d.scale.y=1.15+(on?Math.sin(t*4+i)*.04:0)})})}
+
+if(typeof KA!=='undefined'&&KA>=0){const a=KA;
+ // glowworm rescue: five lost glowworms wander the far side. Walk up to one and it follows you; lead them all to the lantern jar.
+ const J0=qfp(a,KQ.task[0],KQ.task[1]),jg=qGroup(J0),jm=part(jg);jm(new T.CylinderGeometry(1.4,1.6,.5,8),STD(0x3e3a52,{roughness:.9,flatShading:true}),0,.25,0);
+ const jar=jm(new T.CylinderGeometry(1.1,1.1,2.4,20,1,true),new T.MeshStandardMaterial({color:0xd8f0ff,roughness:.05,transparent:true,opacity:.35,side:T.DoubleSide}),0,1.7,0);jm(new T.CylinderGeometry(1.2,1.2,.25,20),STD(0x8a6a3a,{roughness:.6}),0,3,0);jm(new T.TorusGeometry(.45,.07,6,14),STD(0x8a6a3a),0,3.45,0);
+ const jarGlow=qGlow(jg,[.4,1.6,1],0,0,1.7,0);const sign=qLabel('GLOWWORM RESCUE','#2a2448','#a8ffe0');sign.position.set(0,4.3,1.3);jg.add(sign);
+ const wormCols=[0x7affc8,0x5ae8ff,0xc0ff7a,0xffe07a,0xff9ad8];
+ const W=wormCols.map((c,i)=>{const g=new T.Group(),segs=[];for(let k=0;k<4;k++){const s=new T.Mesh(new T.SphereGeometry(.26-k*.03,10,8),new T.MeshStandardMaterial({color:c,emissive:col(c),emissiveIntensity:k%2?.6:1.3,roughness:.3}));scene.add(s);segs.push(s)}
+   const an=i/5*6.28+.4,home=qfp(a,KQ.task[0]+Math.cos(an)*9,KQ.task[1]+Math.sin(an)*7+3);return{segs,home,x:home.x,z:home.z,st:'wander',tx:home.x,tz:home.z,t:Math.random()*3,trail:[]}});
+ Q.dbg.worms=W;let inJar=0;
+ const placeJar=()=>{W.forEach((w,i)=>{w.st='jar';w.segs.forEach((s,k)=>{const an=i*1.26+k*.4,p=new T.Vector3(Math.cos(an)*.5,1+i*.3+k*.1,Math.sin(an)*.5);jg.localToWorld(p);s.position.copy(p)})})};
+ qAdd(a,J0,3.5,()=>qDone(a,1)?'':inJar?`Glowworms in the jar: ${inJar}/5`:'Find the 5 lost glowworms and lead them back here',()=>{});
+ qTicks.push((dt,t)=>{if(qDone(a,1)){if(W[0].st!=='jar')placeJar();jarGlow.scale.setScalar(5+Math.sin(t*2)*.6);return}
+   jarGlow.scale.setScalar(inJar*1.1);let follow=0;
+   W.forEach((w,i)=>{if(w.st==='jar')return;
+     if(w.st==='wander'){w.t-=dt;if(w.t<0){w.t=2+Math.random()*3;const an=Math.random()*6.28,r=Math.random()*4;w.tx=w.home.x+Math.cos(an)*r;w.tz=w.home.z+Math.sin(an)*r}
+       const dx=w.tx-w.x,dz=w.tz-w.z,d=Math.hypot(dx,dz);if(d>.2){w.x+=dx/d*dt*1.2;w.z+=dz/d*dt*1.2}
+       if(Math.hypot(P.pos.x-w.x,P.pos.z-w.z)<2.4){w.st='follow';blip(700+i*80,.2);toast(ST.wormTip?'Another glowworm is following you!':'A glowworm is following you! Lead it to the lantern jar.');ST.wormTip=1}}
+     else{follow++;const k=follow,tx=P.pos.x-Math.sin(P.yaw||0)*0-(P.pos.x-w.x)*0,lead=1.4+k*1.3,dx=P.pos.x-w.x,dz=P.pos.z-w.z,d=Math.hypot(dx,dz);
+       if(d>lead){const sp=Math.min(14,(d-lead)*3);w.x+=dx/d*sp*dt;w.z+=dz/d*sp*dt}
+       if(d>45){w.st='wander';w.x=w.home.x;w.z=w.home.z}
+       if(Math.hypot(J0.x-w.x,J0.z-w.z)<3.4||(qd(J0)<4.5&&d<lead+2)){w.st='jar';inJar++;ding(true);flash(new T.Vector3(J0.x,J0.y+2,J0.z),2);
+         if(inJar>=5){qReward(a,1,'GLOWWORMS HOME!');placeJar()}else{toast(`Into the jar! ${inJar}/5 glowworms safe`);const j=inJar-1;w.segs.forEach((s,k)=>{const an=j*1.26+k*.4,p=new T.Vector3(Math.cos(an)*.5,1+j*.3+k*.1,Math.sin(an)*.5);jg.localToWorld(p);s.position.copy(p)})}return}}
+     // body: head at (x,z), segments trail along the path it took
+     const gy=hAt(w.x,w.z);w.trail.unshift([w.x,w.z]);if(w.trail.length>24)w.trail.pop();
+     w.segs.forEach((s,k)=>{const p=w.trail[Math.min(w.trail.length-1,k*4)];s.position.set(p[0],gy+.28+Math.abs(Math.sin(t*6+k+i))*.15,p[1])})})});
+ // mirror beam: a 4x4 grid of stone tiles. Turn the crystal mirrors so the light beam reaches the dark crystal.
+ const M0=qfp(a,KQ.puzzle[0],KQ.puzzle[1]),mg=qGroup(M0),mm=part(mg);mm(new T.BoxGeometry(13.4,.25,13.4),STD(0x2a2640,{roughness:.8}),0,.05,0);
+ for(let r=0;r<4;r++)for(let c=0;c<4;c++)mm(new T.BoxGeometry(2.8,.12,2.8),STD((r+c)%2?0x3e3a5a:0x4a4668,{roughness:.7}),(c-1.5)*3,.22,(r-1.5)*3);
+ const src=mm(crysGeo(1.4,.3),new T.MeshStandardMaterial({color:0xfff4c8,emissive:col(0xffe08a),emissiveIntensity:1.6,flatShading:true}),-7.5,.2,-4.5);src.rotation.z=-Math.PI/2.4;
+ const tgtM=new T.MeshStandardMaterial({color:0x3a3458,emissive:col(0x5ae8ff),emissiveIntensity:0,roughness:.2,flatShading:true});const tgt=mm(crysGeo(2.2,.45),tgtM,7.6,.2,4.5);
+ const sign2=qLabel('LIGHT THE CRYSTAL','#2a2448','#ffe08a');sign2.position.set(0,3.2,-7.4);sign2.rotation.y=Math.PI;mg.add(sign2);
+ const MR=[[2,0],[2,2],[0,2],[0,3],[1,1],[3,1],[3,0]].map(([c,r])=>{const g=new T.Group();g.position.set((c-1.5)*3,.3,(r-1.5)*3);mg.add(g);
+   const pane=new T.Mesh(new T.BoxGeometry(2.6,1.8,.12),new T.MeshStandardMaterial({color:0xd8e8ff,metalness:.6,roughness:.05,emissive:col(0x8a9aff),emissiveIntensity:.25}));pane.position.y=.9;g.add(pane);
+   const base=new T.Mesh(new T.CylinderGeometry(.35,.45,.3,8),STD(0x6a6278,{flatShading:true}));base.position.y=.15;g.add(base);const w=new T.Vector3(0,0,0);g.localToWorld(w);return{c,r,m:0,g,x:w.x,z:w.z,ry:0}});
+ Q.dbg.mr=MR;
+ const BEAM=[];const beamMat=new T.MeshBasicMaterial({color:new T.Color(2.6,2.2,1.2),transparent:true,opacity:.85,blending:T.AdditiveBlending,depthWrite:false});
+ const trace=()=>{let c=-1,r=0,dc=1,dr=0;const pts=[[-1.5*3-3,0*3-4.5]];for(let n=0;n<40;n++){c+=dc;r+=dr;if(c<0||c>3||r<0||r>3){pts.push([(c-1.5)*3-dc*1.5,(r-1.5)*3-dr*1.5]);return{pts,win:c>3&&r===3}}
+     const m=MR.find(q=>q.c===c&&q.r===r);if(m){pts.push([(c-1.5)*3,(r-1.5)*3]);if(m.m===0){const t=dc;dc=dr;dr=t}else{const t=dc;dc=-dr;dr=-t}}}return{pts,win:false}};
+ Q.dbg.mtrace=trace;
+ const drawBeam=()=>{BEAM.forEach(b=>mg.remove(b));BEAM.length=0;const T0=trace();for(let i=0;i<T0.pts.length-1;i++){const [x0,z0]=T0.pts[i],[x1,z1]=T0.pts[i+1],L=Math.hypot(x1-x0,z1-z0);if(L<.01)continue;
+     const b=new T.Mesh(new T.CylinderGeometry(.09,.09,L,6),beamMat);b.position.set((x0+x1)/2,1.2,(z0+z1)/2);b.rotation.set(Math.PI/2,0,0);b.rotation.y=0;b.lookAt(mg.localToWorld(new T.Vector3(x1,1.2,z1)));b.rotateX(Math.PI/2);mg.add(b);BEAM.push(b)}return T0.win};
+ do{MR.forEach(m=>m.m=Math.random()<.5?0:1)}while(trace().win);MR.forEach(m=>m.ry=m.m?Math.PI/4:-Math.PI/4);
+ const setRot=()=>MR.forEach(m=>m.g.rotation.y=m.ry);setRot();let lit=drawBeam();
+ MR.forEach((m,i)=>qAdd(a,m,1.5,()=>qDone(a,2)?'':'<kbd>E</kbd>Turn the mirror',()=>{if(qDone(a,2))return;m.m^=1;blip(m.m?760:600,.2);lit=drawBeam();if(lit){qReward(a,2,'CRYSTAL LIT!');flash(new T.Vector3(tgt.getWorldPosition(new T.Vector3()).x,M0.y+3,tgt.getWorldPosition(new T.Vector3()).z),6)}}));
+ Q.dbg.mtoggle=i=>{MR[i].m^=1;lit=drawBeam();if(lit&&!qDone(a,2))qReward(a,2,'CRYSTAL LIT!')};
+ qAdd(a,M0,8,()=>qDone(a,2)||QNEAR?'':'Turn the mirrors so the beam of light reaches the dark crystal',()=>{});
+ qTicks.push((dt,t)=>{MR.forEach(m=>{const want=m.m?Math.PI/4:-Math.PI/4;m.ry+=(want-m.ry)*Math.min(1,dt*10);m.g.rotation.y=m.ry});tgtM.emissiveIntensity+=(((qDone(a,2)||lit)?1.6+Math.sin(t*3)*.3:0)-tgtM.emissiveIntensity)*Math.min(1,dt*4);beamMat.opacity=.7+Math.sin(t*9)*.15})}
 
 // keep scenery out of the walkways: nothing solid to clip through on the far side except these
 function questBlock(x,z){for(const it of QBLOCK)if(Math.hypot(x-it.x,z-it.z)<it.r)return true;return false}

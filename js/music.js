@@ -210,11 +210,37 @@ function barCandy(t,sec,i,nextCh,rep){const quiet=sec==='Q';const ch=quiet?'F':P
   if(popLvl>.02){const up=tones.map(m=>m+24),run=[0,1,2,1,2,0,1,2];for(let s=0;s<8;s++)musicBox(up[run[s]],at(s),.02,popG);if(Math.random()<.5)bubble(at(3),.025)}
   if(torLvl>.02){for(let s=0;s<8;s+=2)tom(at(s),.1,tornG);for(let s=1;s<8;s+=2)snap(at(s),.06)}}
 
+// ---------- Crystal Caverns: slow, echoing and glassy. Bell melody over long pads, a soft heartbeat bass, dripping chimes ----------
+const CH5={Em:[64,67,71],C:[64,67,72],G:[62,67,71],D:[62,66,69],Am:[64,69,72],Bm:[62,66,71],Cmaj7:[64,67,71]};
+const BASS5={Em:40,C:36,G:43,D:38,Am:45,Bm:47,Cmaj7:36};
+const MA5=[[[0,76,3],[3,79,1],[4,78,4]],[[0,76,2],[2,74,2],[4,71,4]],[[0,74,3],[3,76,1],[4,79,2],[6,78,2]],[[0,76,8]],[[0,83,3],[3,81,1],[4,79,4]],[[0,78,2],[2,79,2],[4,76,4]],[[0,74,2],[2,76,2],[4,78,2],[6,79,2]],[[0,76,8]]];
+const MB5=[[[0,72,2],[2,76,2],[4,79,4]],[[0,81,3],[3,79,1],[4,76,4]],[[0,71,2],[2,74,2],[4,79,4]],[[0,78,4],[4,74,4]],[[0,72,2],[2,79,2],[4,84,4]],[[0,83,3],[3,81,1],[4,79,4]],[[0,81,2],[2,79,2],[4,78,4]],[[0,78,4],[4,81,4]]];
+const PROG5={I:['Em','Cmaj7','Em','Cmaj7'],A:['Em','C','G','D','Em','C','Am','Bm'],B:['C','G','D','Em','C','G','Am','D'],O:['Em','Cmaj7','Em','Em']};
+function drip(t,v){const o=ac.createOscillator(),g=ac.createGain();o.type='sine';const f=1400+Math.random()*900;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*.55,t+.08);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+.16);o.connect(g);g.connect(drm);const r=ac.createGain();r.gain.value=.8;g.connect(r).connect(revIn);o.start(t);o.stop(t+.2)}
+function barCrystal(t,sec,i,nextCh,rep){const quiet=sec==='Q';const ch=quiet?'Em':PROG5[sec][i],tones=CH5[ch],bs=BASS5[ch];const soft=sec==='O'?.6:1;
+  const at=s=>t+s*E+(Math.random()-.5)*.006;
+  // long shimmering pad under everything (quiet too)
+  pad(tones.map(m=>m-12),t,8*E,(quiet?.008:.013)*soft);
+  if(!quiet){
+    // heartbeat bass: a low pluck on 1 and the and-of-1, a fifth on 5
+    pizz(bs,at(0),.12*soft);pizz(bs,at(1),.06*soft);pizz(bs+7,at(4),.08*soft);
+    // slow glassy arpeggio high up, one note per beat
+    const up=tones.map(m=>m+12),run=[0,1,2,1,0,2,1,2];for(let s=0;s<8;s+=sec==='I'?2:1)musicBox(up[run[s]],at(s),.014*soft,mar);
+    // drips in the dark, a soft brush on 3 and 7
+    if(Math.random()<.7)drip(at(Math.floor(Math.random()*8)),.025);if(sec!=='I'){brush(at(2),.01);brush(at(6),.01);if(sec==='B')tom(at(0),.04)}
+    // bell melody, doubled an octave up on repeats
+    const mel=sec==='A'?MA5[i]:sec==='B'?MB5[i]:null;if(mel)mel.forEach(([s,mm,l])=>{const tt=at(s);bell(mm,tt,.05,lead);if(rep)bell(mm+12,tt+.012,.014,harm);if(l>=4)bell(mm+7,tt+l*E*.5,.016,harm)})}
+  else if(Math.random()<.5)drip(at(Math.floor(Math.random()*8)),.02);
+  // while popping: a cascade of glassy notes
+  if(popLvl>.02){const up=tones.map(m=>m+24),run=[2,1,0,1,2,1,0,2];for(let s=0;s<8;s++)musicBox(up[run[s]],at(s),.018,popG);if(Math.random()<.5)drip(at(3),.02)}
+  if(torLvl>.02){for(let s=0;s<8;s+=2)tom(at(s),.1,tornG)}}
+
 const THEMES=[{bpm:92,swing:.2,root:55,scale:[0,2,4,5,7,9,11],form:FORM0,prog:PROG0,quiet:'G',bar:barGulch},
   {bpm:84,swing:.08,root:62,scale:[0,2,3,5,7,9,10],form:FORM1,prog:PROG1,quiet:'Dm',bar:barBad},
   {bpm:132,swing:0,root:65,scale:[0,2,4,5,7,9,11],form:FORM2,prog:PROG2,quiet:'F',bar:barFrozen,steps:6},
   {bpm:104,swing:.14,root:60,scale:[0,2,4,5,7,9,11],form:FORM3,prog:PROG3,quiet:'C',bar:barJungle},
-  {bpm:112,swing:.12,root:65,scale:[0,2,4,5,7,9,11],form:FORM0,prog:PROG4,quiet:'F',bar:barCandy}];
+  {bpm:112,swing:.12,root:65,scale:[0,2,4,5,7,9,11],form:FORM0,prog:PROG4,quiet:'F',bar:barCandy},
+  {bpm:76,swing:0,root:64,scale:[0,2,3,5,7,9,10],form:FORM0,prog:PROG5,quiet:'Em',bar:barCrystal}];
 let themeI=0;const TH=()=>THEMES[themeI];
 function useTheme(i){themeI=i;E=60/THEMES[i].bpm/2;SWING=THEMES[i].swing;if(echoDl)echoDl.delayTime.setValueAtTime(E*3+SWING*E,ac.currentTime)}
 // ---------- scheduler ----------

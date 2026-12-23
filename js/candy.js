@@ -102,7 +102,7 @@ if(CA>=0){const a=CA,s0=SB[a],s1=Math.min(SB[a+1],SEND),sm=S_MID[a],o={};seed=12
   const inst=(geo,mat,list,f,cols)=>{const im=new T.InstancedMesh(geo,mat,Math.max(1,list.length));list.forEach((p,i)=>{f(p,i);dum.updateMatrix();im.setMatrixAt(i,dum.matrix);if(cols)im.setColorAt(i,col(cols[i%cols.length]))});im.count=list.length;im.castShadow=true;im.receiveShadow=true;scene.add(im);return im};
   const many=(n,r,d0,d1,side)=>{const L=[];for(let i=0;i<n;i++){const p=spot(r,d0,d1,side);if(p)L.push(p)}return L};
   // chocolate river over the canyon floor
-  {const pos=[],idx=[],n=Math.ceil((SEND+20-s0)/2);for(let i=0;i<=n;i++){const s=s0-4+i*2;[-6.9,6.9].forEach(d=>{P2W(s,d,o);pos.push(o.x,-.18,o.z)})}for(let i=0;i<n;i++){const q=i*2;idx.push(q,q+2,q+1,q+1,q+2,q+3)}
+  {const pos=[],idx=[],n=Math.ceil((SEND+2-s0)/2);for(let i=0;i<=n;i++){const s=s0-4+i*2;[-6.9,6.9].forEach(d=>{P2W(s,d,o);pos.push(o.x,-.18,o.z)})}for(let i=0;i<n;i++){const q=i*2;idx.push(q,q+2,q+1,q+1,q+2,q+3)}
    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();CRIVER=new T.Mesh(g,STD(0x5a2e16,{roughness:.12,metalness:.15,emissive:col(0x2a1004),emissiveIntensity:.5}));scene.add(CRIVER)}
   // cotton candy trees: a white stick and a big fluffy puff, pink / blue / mint / lilac
   {const stick=new T.CylinderGeometry(.12,.16,4.2,8);stick.translate(0,2.1,0);const L=many(70,2.2,3,40);
