@@ -257,13 +257,37 @@ function barReef(t,sec,i,nextCh,rep){const quiet=sec==='Q';const ch=quiet?'D':PR
   if(popLvl>.02){const up=tones.map(m=>m+12),run=[0,1,2,1,2,0,1,2];for(let s=0;s<8;s++)steel(up[run[s]],at(s),.02,popG);if(Math.random()<.6)bubble(at(5),.03)}
   if(torLvl>.02){for(let s=0;s<8;s+=2)tom(at(s),.1,tornG)}}
 
+// ---------- Sky Islands: breezy and bright. A breathy flute over harp arpeggios, plucked bass, shakers and wind ----------
+function flute(m,t,dur,vol,out){const f=mtof(m),o=ac.createOscillator(),g=ac.createGain(),v=ac.createOscillator(),vg=ac.createGain();o.type='sine';o.frequency.value=f;v.frequency.value=5.2;vg.gain.setValueAtTime(0,t);vg.gain.linearRampToValueAtTime(f*.006,t+dur*.6);v.connect(vg).connect(o.frequency);
+  const o2=ac.createOscillator(),g2=ac.createGain();o2.type='triangle';o2.frequency.value=f*2;g2.gain.value=.12;o2.connect(g2).connect(g);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.06);g.gain.setValueAtTime(vol*.85,t+dur*.8);g.gain.exponentialRampToValueAtTime(.0001,t+dur+.15);o.connect(g);g.connect(out||bus);const r=ac.createGain();r.gain.value=.4;g.connect(r).connect(revIn);
+  [o,o2,v].forEach(x=>{x.start(t);x.stop(t+dur+.2)});noise(t,.08,vol*.25,'bandpass',f*2,2,out||bus)}
+const CH7={G:[67,71,74],C:[67,72,76],D:[66,69,74],Em:[67,71,76],Am:[69,72,76],D7:[66,69,72]};
+const BASS7={G:43,C:36,D:38,Em:40,Am:45,D7:38};
+const MA7=[[[0,79,3],[3,81,1],[4,83,2],[6,81,2]],[[0,79,2],[2,76,2],[4,74,4]],[[0,74,2],[2,78,2],[4,81,3],[7,79,1]],[[0,79,6]],[[0,83,3],[3,84,1],[4,86,2],[6,83,2]],[[0,84,2],[2,81,2],[4,79,4]],[[0,76,2],[2,79,2],[4,78,2],[6,74,2]],[[0,79,6]]];
+const MB7=[[[0,76,2],[2,79,2],[4,83,4]],[[0,81,2],[2,79,2],[4,76,4]],[[0,72,2],[2,76,2],[4,79,2],[6,84,2]],[[0,83,4],[4,81,4]],[[0,76,2],[2,79,2],[4,84,3],[7,83,1]],[[0,81,2],[2,79,2],[4,76,4]],[[0,74,2],[2,78,2],[4,81,2],[6,84,2]],[[0,83,4],[4,86,4]]];
+const PROG7={I:['G','C','G','D'],A:['G','C','D','G','G','C','D7','G'],B:['Em','C','G','D','Em','Am','D','D7'],O:['G','C','D','G']};
+function barSky(t,sec,i,nextCh,rep){const quiet=sec==='Q';const ch=quiet?'G':PROG7[sec][i],tones=CH7[ch],bs=BASS7[ch];const soft=sec==='O'?.6:1;
+  const at=s=>t+s*E+(s%2?SWING*E:0)+(Math.random()-.5)*.008;
+  if(!quiet){
+    pizz(bs,at(0),.12*soft);pizz(bs+7,at(3),.07*soft);pizz(bs+12,at(4),.09*soft);pizz(bs+7,at(6),.06*soft);
+    // harp arpeggio rolling up and down
+    const up=[tones[0]-12,tones[1]-12,tones[2]-12,tones[0],tones[1],tones[2],tones[1],tones[0]];for(let s=0;s<8;s++)musicBox(up[s],at(s),.016*soft,mar);
+    if(sec!=='I'||i>1){for(let s=0;s<8;s++)brush(at(s),s%2?.012:.008);if(sec==='B'){tom(at(0),.05);snap(at(4),.04)}}
+    if(sec==='B'||(sec==='A'&&rep))pad(tones.map(m=>m-12),t,8*E,sec==='B'?.012:.008);
+    const mel=sec==='A'?MA7[i]:sec==='B'?MB7[i]:null;if(mel)mel.forEach(([s,m,l])=>{const tt=at(s);flute(m,tt,l*E*.95,sec==='B'?.045:.05,lead);if(rep)bell(m+12,tt+.01,.012,harm)})}
+  else noise(at(0),2.2,.012,'bandpass',600,.6);
+  if(popLvl>.02){const up=tones.map(m=>m+12),run=[0,1,2,1,2,0,1,2];for(let s=0;s<8;s++)musicBox(up[run[s]],at(s),.02,popG)}
+  if(torLvl>.02){for(let s=0;s<8;s+=2)tom(at(s),.1,tornG)}}
+
 const THEMES=[{bpm:92,swing:.2,root:55,scale:[0,2,4,5,7,9,11],form:FORM0,prog:PROG0,quiet:'G',bar:barGulch},
   {bpm:84,swing:.08,root:62,scale:[0,2,3,5,7,9,10],form:FORM1,prog:PROG1,quiet:'Dm',bar:barBad},
   {bpm:132,swing:0,root:65,scale:[0,2,4,5,7,9,11],form:FORM2,prog:PROG2,quiet:'F',bar:barFrozen,steps:6},
   {bpm:104,swing:.14,root:60,scale:[0,2,4,5,7,9,11],form:FORM3,prog:PROG3,quiet:'C',bar:barJungle},
   {bpm:112,swing:.12,root:65,scale:[0,2,4,5,7,9,11],form:FORM0,prog:PROG4,quiet:'F',bar:barCandy},
   {bpm:76,swing:0,root:64,scale:[0,2,3,5,7,9,10],form:FORM0,prog:PROG5,quiet:'Em',bar:barCrystal},
-  {bpm:96,swing:.16,root:62,scale:[0,2,4,5,7,9,11],form:FORM0,prog:PROG6,quiet:'D',bar:barReef}];
+  {bpm:96,swing:.16,root:62,scale:[0,2,4,5,7,9,11],form:FORM0,prog:PROG6,quiet:'D',bar:barReef},
+  {bpm:120,swing:.1,root:67,scale:[0,2,4,5,7,9,11],form:FORM0,prog:PROG7,quiet:'G',bar:barSky}];
 let themeI=0;const TH=()=>THEMES[themeI];
 function useTheme(i){themeI=i;E=60/THEMES[i].bpm/2;SWING=THEMES[i].swing;if(echoDl)echoDl.delayTime.setValueAtTime(E*3+SWING*E,ac.currentTime)}
 // ---------- scheduler ----------
